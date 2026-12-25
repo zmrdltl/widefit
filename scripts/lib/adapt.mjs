@@ -1,0 +1,451 @@
+/**
+ * GenRank API v2 응답(docs.md 스펙) → 한치수 스냅샷 스키마(types.ts) 변환.
+ *
+ * 입력은 docs.md의 QuestionResultsResponse 형태(2026-12-25 실호출로 필드 확인):
+ *   { meta:{...}, question:{id,slug,text,status,...}, week_start, methodology_version,
+ *     models:[{model_id,name,provider,weight}],
+ *     responses:[{model_id,response_text,entities:[{id,slug,name,rank,role}],citations:[{url,domain,title,type,status}],status}],
+ *     cells_4w:{from_week,to_week,cells:[...]}, entities:[...] }
+ *
+ * 실제 호출 없이도 단위 테스트할 수 있게 순수 함수로 둔다.
+ */
+
+import { GENRANK_SITE_URL } from './genrank-client.mjs';
+
+/** 답 원문이 '발볼·와이드·2E/4E'를 말하고 있는지 (넓은 의미). */
+const WIDE_RE = /발볼|와이드|엑스트라\s*와이드|extra\s*wide|(^|[^a-z0-9])[24]e([^a-z0-9]|$)/i;
+/** 폭 표기(2E / 4E)까지 구체적으로 말했는지. */
+const GRADE_RE = /(^|[^a-z0-9])[24]e([^a-z0-9]|$)/i;
+/** 러닝화가 아닌 장비 질문(러닝 벨트 등) — 신발 통계에서 뺀다. */
+const GEAR_RE = /벨트|양말|모자|장갑|물통|조끼|시계|이어폰|헤드램프/;
+/** 와이드 전용 모델명(엔티티 이름에 폭 표기가 들어간 것). */
+const WIDE_NAMED_RE = /와이드|wide|(^|[^a-z0-9])[24]e([^a-z0-9]|$)/i;
+
+export function mentionsWide(text) {
+  return WIDE_RE.test(String(text ?? ''));
+}
+
+export function mentionsWideGrade(text) {
+  return GRADE_RE.test(String(text ?? ''));
+}
+
+export function questionPublicUrl(slug) {
+  return `${GENRANK_SITE_URL}/ko-kr/q/${encodeURIComponent(slug)}`;
+}
+
+export function entityPublicUrl(slug) {
+  return `${GENRANK_SITE_URL}/ko-kr/e/${encodeURIComponent(slug)}`;
+}
+
+export function categoryPublicUrl(key) {
+  return `${GENRANK_SITE_URL}/ko-kr/c/${encodeURIComponent(key)}`;
+}
+
+/** "2026-12-20" → "2026년 12월 20일 주" */
+export function weekLabelFromStart(weekStart) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(weekStart));
+  if (!m) return String(weekStart);
+  return `${Number(m[1])}년 ${Number(m[2])}월 ${Number(m[3])}일 주`;
+}
+
+function toUtcDate(weekStart) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(weekStart));
+  if (!m) return null;
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+}
+
+/**
+ * 편집 주 라벨. "1월 1일이 속한 주(일요일 시작)"를 1주로 세어 +1씩.
+ * 예) 2026-12-20 → "2026-52주". 연말·연초 경계 주(2027-01-03)의 공식 표기는 추가 확인 필요 —
+ * 화면에는 날짜 라벨(weekLabel: "2026년 12월 20일 주")을 함께 표시한다.
+ */
+export function editionLabelFromStart(weekStart) {
+  const d = toUtcDate(weekStart);
+  if (!d) return String(weekStart);
+  const year = d.getUTCFullYear();
+  const jan1 = new Date(Date.UTC(year, 0, 1));
+  const jan1Dow = jan1.getUTCDay();
+  const week1Start = new Date(jan1.getTime() - jan1Dow * 86_400_000);
+  const weekIndex = Math.round((d.getTime() - week1Start.getTime()) / (7 * 86_400_000)) + 1;
+  return `${year}-${weekIndex}주`;
+}
+
+function okResponsesOf(result) {
+  const responses = Array.isArray(result?.responses) ? result.responses : [];
+  return responses.filter(
+    (r) => r && r.status !== 'failed' && typeof r.response_text === 'string' && r.response_text.trim().length > 0,
+  );
+}
+
+function normalizeWideOption(record) {
+  if (!record) {
+    return {
+      options: [],
+      sizesMinMm: null,
+      sizesMaxMm: null,
+      verified: false,
+      sourceUrl: null,
+      checkedAt: null,
+      note: null,
+    };
+  }
+  const options = Array.isArray(record.options) ? record.options.map(String).filter((s) => s.trim().length > 0) : [];
+  return {
+    options,
+    sizesMinMm: Number.isFinite(record.sizesMinMm) ? record.sizesMinMm : null,
+    sizesMaxMm: Number.isFinite(record.sizesMaxMm) ? record.sizesMaxMm : null,
+    verified: Boolean(record.verified),
+    sourceUrl: typeof record.sourceUrl === 'string' && record.sourceUrl.length > 0 ? record.sourceUrl : null,
+    checkedAt: typeof record.checkedAt === 'string' && record.checkedAt.length > 0 ? record.checkedAt : null,
+    note: typeof record.note === 'string' && record.note.length > 0 ? record.note : null,
+  };
+}
+
+function questionRole(isWide, text) {
+  if (isWide) return 'wide';
+  return GEAR_RE.test(String(text ?? '')) ? 'gear' : 'shoe';
+}
+
+const MIN_MODEL_AI_COUNT = 2;
+
+/**
+ * @param {{
+ *   weekStart: string,
+ *   fetchedAt: string,
+ *   methodologyVersion?: string,
+ *   runningCategoryKey?: string,
+ *   runningQuestions: Array<{slug:string, text:string, rankScore?: number|null}>,
+ *   wideQuestion: {slug:string, text:string, categoryKey?: string|null, categoryName?: string|null} | null,
+ *   resultsBySlug: Record<string, any>,
+ *   wideOptions?: Record<string, any>,
+ *   minAiCount?: number,
+ * }} input
+ */
+export function adaptToSnapshot(input) {
+  const {
+    weekStart,
+    fetchedAt,
+    methodologyVersion: methodologyInput,
+    runningCategoryKey = 'products-sports-running',
+    runningQuestions = [],
+    wideQuestion = null,
+    resultsBySlug = {},
+    wideOptions = {},
+    minAiCount = MIN_MODEL_AI_COUNT,
+  } = input;
+
+  const panelMap = new Map();
+  let methodologyVersion = methodologyInput ?? null;
+
+  // ── 질문 목록·답변 집계 ──────────────────────────────────
+  const allQuestionDefs = [
+    ...runningQuestions.map((q) => ({ ...q, isWide: false })),
+    ...(wideQuestion ? [{ ...wideQuestion, isWide: true }] : []),
+  ];
+
+  const questions = [];
+  const perQuestion = new Map();
+  /** @type {Map<string, any>} */
+  const shoeModels = new Map();
+  const wideEntitySlugs = new Set();
+  let wideNamedEntityCount = 0;
+
+  let shoeQuestionCount = 0;
+  let shoeAnswers = 0;
+  let shoeWideAny = 0;
+  let shoeWideGrade = 0;
+
+  let wideAnswers = 0;
+  let wideWideMentions = 0;
+  let wideGradeMentions = 0;
+
+  // 인용 집계(전체 질문 합산)
+  let citationTotal = 0;
+  let answersWithCitations = 0;
+  let answersTotal = 0;
+  const domainCounts = new Map();
+  const typeCounts = new Map();
+
+  for (const q of allQuestionDefs) {
+    const result = resultsBySlug[q.slug];
+    if (!result) continue;
+    if (!methodologyVersion && typeof result.methodology_version === 'string') {
+      methodologyVersion = result.methodology_version;
+    } else if (!methodologyVersion && typeof result.meta?.methodology_version === 'string') {
+      methodologyVersion = result.meta.methodology_version;
+    }
+    for (const m of result.models ?? []) {
+      if (m && m.model_id) panelMap.set(m.model_id, { id: m.model_id, name: m.name ?? m.model_id, provider: m.provider ?? '' });
+    }
+
+    const responses = okResponsesOf(result);
+    const wideMentions = responses.filter((r) => mentionsWide(r.response_text)).length;
+    const gradeMentions = responses.filter((r) => mentionsWideGrade(r.response_text)).length;
+    const questionText = result.question?.text ?? q.text ?? q.slug;
+    const role = questionRole(q.isWide, questionText);
+
+    questions.push({
+      id: q.slug,
+      slug: q.slug,
+      text: questionText,
+      role,
+      categoryKey: q.isWide ? q.categoryKey ?? null : runningCategoryKey,
+      categoryName: q.isWide ? q.categoryName ?? '신발 및 스니커즈' : '러닝화 및 러닝 장비',
+      responsesTotal: responses.length,
+      wideMentionResponses: wideMentions,
+      url: questionPublicUrl(q.slug),
+    });
+    perQuestion.set(q.slug, { role, responses, wideMentions, gradeMentions, questionText });
+
+    for (const r of responses) {
+      answersTotal += 1;
+      const cits = Array.isArray(r.citations) ? r.citations : [];
+      if (cits.length > 0) answersWithCitations += 1;
+      citationTotal += cits.length;
+      for (const c of cits) {
+        const domain = c?.domain || '(unknown)';
+        domainCounts.set(domain, (domainCounts.get(domain) ?? 0) + 1);
+        const type = c?.type || 'other';
+        typeCounts.set(type, (typeCounts.get(type) ?? 0) + 1);
+      }
+    }
+
+    if (role === 'shoe') {
+      shoeQuestionCount += 1;
+      shoeAnswers += responses.length;
+      shoeWideAny += wideMentions;
+      shoeWideGrade += gradeMentions;
+
+      for (const r of responses) {
+        for (const e of r.entities ?? []) {
+          const slug = e?.slug ?? e?.id;
+          if (!slug) continue;
+          let entry = shoeModels.get(slug);
+          if (!entry) {
+            entry = {
+              id: e.id ?? slug,
+              slug,
+              name: e.name ?? slug,
+              models: new Set(),
+              appearances: new Map(),
+              bestRank: null,
+            };
+            shoeModels.set(slug, entry);
+          }
+          entry.models.add(r.model_id);
+          const rank = Number.isFinite(e.rank) ? e.rank : null;
+          const app = entry.appearances.get(q.slug) ?? {
+            questionId: q.slug,
+            questionText,
+            responseCount: 0,
+            bestRank: null,
+          };
+          app.responseCount += 1;
+          if (rank !== null && (app.bestRank === null || rank < app.bestRank)) app.bestRank = rank;
+          entry.appearances.set(q.slug, app);
+          if (rank !== null && (entry.bestRank === null || rank < entry.bestRank)) entry.bestRank = rank;
+        }
+      }
+    } else if (role === 'wide') {
+      wideAnswers += responses.length;
+      wideWideMentions += wideMentions;
+      wideGradeMentions += gradeMentions;
+      for (const r of responses) {
+        for (const e of r.entities ?? []) {
+          const slug = e?.slug ?? e?.id;
+          if (!slug) continue;
+          wideEntitySlugs.add(slug);
+          if (WIDE_NAMED_RE.test(String(e.name ?? '')) || WIDE_NAMED_RE.test(String(slug))) {
+            wideNamedEntityCount += 1;
+          }
+        }
+      }
+    }
+  }
+
+  // 와이드 질문에서만 이름이 나온 모델도 '호명 질문' 기록에 보탠다(aiCount에는 넣지 않음).
+  if (wideQuestion) {
+    const pq = perQuestion.get(wideQuestion.slug);
+    if (pq) {
+      for (const r of pq.responses) {
+        for (const e of r.entities ?? []) {
+          const slug = e?.slug ?? e?.id;
+          const entry = slug ? shoeModels.get(slug) : null;
+          if (!entry) continue;
+          const rank = Number.isFinite(e.rank) ? e.rank : null;
+          const app = entry.appearances.get(wideQuestion.slug) ?? {
+            questionId: wideQuestion.slug,
+            questionText: pq.questionText,
+            responseCount: 0,
+            bestRank: null,
+          };
+          app.responseCount += 1;
+          if (rank !== null && (app.bestRank === null || rank < app.bestRank)) app.bestRank = rank;
+          entry.appearances.set(wideQuestion.slug, app);
+        }
+      }
+    }
+  }
+
+  const aiTotal = panelMap.size > 0 ? panelMap.size : 6;
+  const questionOrder = new Map(questions.map((q, i) => [q.id, i]));
+
+  const models = [...shoeModels.values()]
+    .map((entry) => {
+      const optionRecord = wideOptions[entry.slug] ?? wideOptions[entry.name] ?? null;
+      const appearances = [...entry.appearances.values()].sort(
+        (a, b) => (questionOrder.get(a.questionId) ?? 99) - (questionOrder.get(b.questionId) ?? 99),
+      );
+      return {
+        id: entry.id,
+        name: entry.name,
+        brand: typeof optionRecord?.brand === 'string' ? optionRecord.brand : '',
+        entitySlug: entry.slug,
+        url: entityPublicUrl(entry.slug),
+        aiCount: entry.models.size,
+        aiTotal,
+        bestRank: entry.bestRank,
+        appearances,
+        wide: normalizeWideOption(optionRecord),
+        inWideQuestion: wideEntitySlugs.has(entry.slug),
+      };
+    })
+    .filter((m) => m.aiCount >= minAiCount)
+    .sort((a, b) => {
+      if (b.aiCount !== a.aiCount) return b.aiCount - a.aiCount;
+      const ra = a.bestRank ?? Number.POSITIVE_INFINITY;
+      const rb = b.bestRank ?? Number.POSITIVE_INFINITY;
+      if (ra !== rb) return ra - rb;
+      return a.name.localeCompare(b.name, 'ko');
+    });
+
+  // ── 발견 문장용 교차 통계 ────────────────────────────────
+  const shoeEntityCount = shoeModels.size;
+  const wideEntityCount = wideEntitySlugs.size;
+  let intersectionCount = 0;
+  let topModelCount = 0;
+  let topModelIntersection = 0;
+  for (const entry of shoeModels.values()) {
+    const inWide = wideEntitySlugs.has(entry.slug);
+    if (inWide) intersectionCount += 1;
+    if (entry.models.size >= 3) {
+      topModelCount += 1;
+      if (inWide) topModelIntersection += 1;
+    }
+  }
+  const pct = shoeAnswers > 0 ? Math.round((shoeWideAny / shoeAnswers) * 100) : 0;
+
+  const shoeQuestionTexts = questions.filter((q) => q.role === 'shoe').map((q) => q.text);
+  const shoeWithFoot = questions.filter((q) => q.role === 'shoe' && /발볼/.test(q.text)).length;
+  const wideQuestionSummary = wideQuestion ? questions.find((q) => q.id === wideQuestion.slug) : null;
+
+  const topDomains = [...domainCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([domain, count]) => ({ domain, count }));
+  const types = [...typeCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([type, count]) => ({ type, count }));
+
+  const unspoken = [
+    {
+      id: 'u1',
+      kind: 'confirmed',
+      stat: `${shoeWideAny}/${shoeAnswers}편`,
+      statement: `러닝화 질문 ${shoeQuestionCount}개 답변 ${shoeAnswers}편 중 '발볼·와이드'를 말한 답 (${pct}%)`,
+      basis: `GenRank API 답 원문 집계(${weekStart} 주) — 대부분 "발볼이 넓으면 와이드 버전을 고르라"는 일반 조언이거나 발볼 정보를 묻는 말.`,
+    },
+    {
+      id: 'u2',
+      kind: 'confirmed',
+      stat: `${shoeWideGrade}편`,
+      statement: `그중 '2E·4E' 같은 폭 표기까지 꺼낸 답`,
+      basis: `특정 모델·사이즈의 2E/4E 옵션을 짚어 준 답은 이만큼뿐 — 나머지는 "와이드 버전을 고르라"는 브랜드 단위 조언.`,
+    },
+    {
+      id: 'u3',
+      kind: 'confirmed',
+      stat: `${wideGradeMentions}/${wideAnswers}편`,
+      statement: `'발볼 넓은 사람' 질문 답변 중 2E·4E·와이드를 말한 답 (답변 ${wideAnswers}편 중)`,
+      basis: `같은 주 GenRank '신발 및 스니커즈' 질문 답 원문 집계 — 답변에서 와이드 전용으로 불린 모델명 ${wideNamedEntityCount}개(호카 클리프톤 와이드, 아식스 젤 컨텐드 10 엑스트라 와이드, 뉴발란스 E430 4E 등)`,
+    },
+    {
+      id: 'u4',
+      kind: 'confirmed',
+      stat: `${intersectionCount}개`,
+      statement: `러닝화 질문 모델 ${shoeEntityCount}개와 '발볼 넓은 사람' 질문 모델 ${wideEntityCount}개 중 겹친 모델`,
+      basis: `AI 3곳 이상이 부른 러닝화 모델 ${topModelCount}개 중 겹친 건 ${topModelIntersection}개 — '발볼이 넓다'는 조건을 넣으면 AI가 부르는 모델이 크게 바뀐다.`,
+    },
+    {
+      id: 'u5',
+      kind: 'confirmed',
+      stat: `${shoeWithFoot}개`,
+      statement: `러닝화 질문 ${shoeQuestionCount}개 중 '발볼'을 물은 질문`,
+      basis: shoeQuestionTexts.length ? `질문 목록: ${shoeQuestionTexts.join(' / ')}` : '질문 목록 없음',
+    },
+    {
+      id: 'u6',
+      kind: 'confirmed',
+      stat: '0개',
+      statement: "GenRank에서 '러닝화 × 발볼'을 함께 물은 질문",
+      basis: "러닝화 질문은 '러닝화 및 러닝 장비' 카테고리, 발볼 질문은 '신발 및 스니커즈' 카테고리로 나뉘어 측정 중",
+    },
+  ];
+
+  const sources = [
+    { label: 'GenRank · 러닝화 및 러닝 장비 카테고리', url: categoryPublicUrl(runningCategoryKey) },
+  ];
+  if (wideQuestion) {
+    sources.push({
+      label: 'GenRank · 발볼 넓은 사람한테 편한 운동화 질문',
+      url: questionPublicUrl(wideQuestion.slug),
+    });
+    if (wideQuestion.categoryKey) {
+      sources.push({ label: 'GenRank · 신발 및 스니커즈 카테고리', url: categoryPublicUrl(wideQuestion.categoryKey) });
+    }
+  }
+  sources.push({ label: '발볼 등급 참고 — 뉴발란스 폭 차트 정리본', url: 'https://sizeruler.com/foot-width/' });
+
+  return {
+    meta: {
+      mode: 'LIVE',
+      mockLabel: null,
+      source: 'GenRank.com',
+      weekStart,
+      weekLabel: weekLabelFromStart(weekStart),
+      edition: editionLabelFromStart(weekStart),
+      methodologyVersion: methodologyVersion ?? 'v?',
+      fetchedAt,
+      note: `GenRank.com API v2에서 ${fetchedAt}에 내려받은 스냅샷입니다. 측정 주 ${weekStart}(일요일 KST 시작), 방법론 ${methodologyVersion ?? 'v?'}. 와이드 옵션 '확인 못 함'은 제조사·판매 페이지를 아직 확인하지 않은 모델입니다.`,
+    },
+    questions,
+    models,
+    unspoken,
+    stats: {
+      shoeQuestionCount,
+      shoeAnswers,
+      shoeWideAny,
+      shoeWideGrade,
+      wideAnswers,
+      wideWideMentions,
+      wideGradeMentions,
+      wideNamedEntityCount,
+      shoeEntityCount,
+      wideEntityCount,
+      intersectionCount,
+      topModelCount,
+      topModelIntersection,
+      minAiCount,
+    },
+    citationSummary: {
+      total: citationTotal,
+      answersWithCitations,
+      answersTotal,
+      distinctDomains: domainCounts.size,
+      topDomains,
+      types,
+    },
+    panel: [...panelMap.values()],
+    sources,
+  };
+}

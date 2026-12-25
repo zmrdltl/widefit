@@ -1,0 +1,143 @@
+import './style.css';
+import { snapshot, mockLabelOf } from './data/snapshot';
+import type { RecommendationModel } from './data/types';
+import type { GradeResult, WidthGrade } from './lib/grade';
+import { needsWideOption } from './lib/grade';
+import type { MeasurementResult } from './lib/measure';
+import { filterModelsForFoot, sortModels } from './lib/recommend';
+import { qs, qsa } from './ui/dom';
+import { mountCrossTable } from './ui/cross-table';
+import { mountMeasureView } from './ui/measure-view';
+import { mountStoreCard } from './ui/store-card-view';
+import { mountUnspoken } from './ui/unspoken';
+
+interface AppState {
+  measurement: MeasurementResult | null;
+  grade: GradeResult | null;
+  filterMine: boolean;
+  selectedId: string | null;
+}
+
+const state: AppState = {
+  measurement: null,
+  grade: null,
+  filterMine: false,
+  selectedId: null,
+};
+
+const MOCK_LABEL = mockLabelOf(snapshot);
+const mock = snapshot.meta.mode === 'MOCK';
+
+// ── 정적 자리표시자 채우기 ──────────────────────────────
+document.documentElement.dataset.dataMode = snapshot.meta.mode;
+
+for (const el of qsa(document, '[data-meta="weekLabel"]')) {
+  el.textContent = `${snapshot.meta.weekLabel} 측정`;
+}
+for (const el of qsa(document, '[data-meta="edition"]')) {
+  el.textContent = `${snapshot.meta.edition} · 방법론 ${snapshot.meta.methodologyVersion}`;
+}
+for (const el of qsa(document, '[data-meta="mockBadge"]')) {
+  if (MOCK_LABEL) {
+    el.textContent = MOCK_LABEL;
+    el.hidden = false;
+  } else {
+    el.hidden = true;
+  }
+}
+for (const el of qsa(document, '[data-mock-slot]')) {
+  if (MOCK_LABEL) {
+    el.textContent = `[${MOCK_LABEL}]`;
+    el.hidden = false;
+  } else {
+    el.hidden = true;
+  }
+}
+
+const sourceList = qs(document, '[data-sources]');
+for (const s of snapshot.sources) {
+  const li = document.createElement('li');
+  const a = document.createElement('a');
+  a.href = s.url;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.textContent = `${s.label} ↗`;
+  li.append(a);
+  sourceList.append(li);
+}
+
+// ── 뷰 ────────────────────────────────────────────────
+const crossView = mountCrossTable(qs(document, '#cross-table-root'), snapshot, {
+  onToggleFilter: (mine) => {
+    state.filterMine = mine;
+    reconcileSelection();
+    render();
+  },
+  onSelect: (modelId) => {
+    state.selectedId = modelId;
+    render();
+  },
+});
+
+function visibleModels(grade: WidthGrade | null): RecommendationModel[] {
+  return grade ? filterModelsForFoot(snapshot.models, grade) : sortModels(snapshot.models);
+}
+
+function reconcileSelection(): void {
+  const grade = state.grade ? state.grade.grade : null;
+  const visible = state.filterMine && grade ? visibleModels(grade) : sortModels(snapshot.models);
+  if (state.selectedId && !visible.some((m) => m.id === state.selectedId)) {
+    state.selectedId = null;
+  }
+  if (!state.selectedId && state.measurement) {
+    state.selectedId = visible[0]?.id ?? null;
+  }
+}
+
+function render(): void {
+  crossView.update({
+    grade: state.grade,
+    filterMine: state.filterMine,
+    selectedId: state.selectedId,
+  });
+
+  const model = snapshot.models.find((m) => m.id === state.selectedId) ?? null;
+  let alternate: RecommendationModel | null = null;
+  if (model) {
+    const fitting = filterModelsForFoot(snapshot.models, state.grade ? state.grade.grade : null);
+    alternate = fitting.find((m) => m.id !== model.id) ?? null;
+  }
+
+  storeView.update({
+    measurement: state.measurement,
+    grade: state.grade,
+    model,
+    alternate,
+  });
+}
+
+const storeView = mountStoreCard(qs(document, '#store-card-root'), snapshot);
+
+mountMeasureView(qs(document, '#measure-root'), {
+  onChange: ({ measurement, grade }) => {
+    const prevGrade = state.grade ? state.grade.grade : null;
+    const nextGrade = grade ? grade.grade : null;
+    state.measurement = measurement;
+    state.grade = grade;
+
+    // 등급이 새로 정해지거나 바뀔 때만 필터를 자동으로 맞춘다(드래그 중 임의 전환 방지).
+    if (prevGrade !== nextGrade) {
+      state.filterMine = nextGrade !== null && needsWideOption(nextGrade);
+    }
+    reconcileSelection();
+    render();
+  },
+});
+
+mountUnspoken(qs(document, '#unspoken-root'), snapshot);
+
+// 첫 렌더 (측정 전: 전체 모델 목록 + 빈 매장 카드)
+crossView.update({ grade: null, filterMine: false, selectedId: null });
+storeView.update({ measurement: null, grade: null, model: null, alternate: null });
+
+export { mock, MOCK_LABEL };

@@ -1,0 +1,212 @@
+{
+  "meta": {
+    "mode": "MOCK",
+    "mockLabel": "샘플 데이터 — API 프로브 대기",
+    "source": "GenRank.com",
+    "weekStart": "2026-12-20",
+    "weekLabel": "2026년 12월 20일 주",
+    "edition": "2026-52주",
+    "methodologyVersion": "v7.2",
+    "fetchedAt": "2026-12-25T19:30:00+09:00",
+    "note": "API 키 발급 전 화면 확인용 샘플입니다. 모델별 AI 호명 수·순위·답변 수·와이드 옵션은 실제 API 응답이 아니며, 프로브(fetch-genrank.mjs) 후 실제 값으로 교체됩니다."
+  },
+  "questions": [
+    { "id": "q1", "slug": null, "text": "러닝 입문자에게 좋은 러닝화는?", "categoryKey": "products-sports-running", "categoryName": "러닝화 및 러닝 장비", "responsesTotal": 12, "wideMentionResponses": 0, "url": "https://www.genrank.com/ko-kr/c/products-sports-running" },
+    { "id": "q2", "slug": null, "text": "요즘 많이 신는 러닝화는?", "categoryKey": "products-sports-running", "categoryName": "러닝화 및 러닝 장비", "responsesTotal": 12, "wideMentionResponses": 0, "url": "https://www.genrank.com/ko-kr/c/products-sports-running" },
+    { "id": "q3", "slug": null, "text": "가성비 좋은 러닝화는?", "categoryKey": "products-sports-running", "categoryName": "러닝화 및 러닝 장비", "responsesTotal": 12, "wideMentionResponses": 0, "url": "https://www.genrank.com/ko-kr/c/products-sports-running" },
+    { "id": "q4", "slug": null, "text": "무릎에 부담이 적은 러닝화는?", "categoryKey": "products-sports-running", "categoryName": "러닝화 및 러닝 장비", "responsesTotal": 12, "wideMentionResponses": 0, "url": "https://www.genrank.com/ko-kr/c/products-sports-running" },
+    { "id": "q5", "slug": null, "text": "마라톤에 좋은 카본 러닝화는?", "categoryKey": "products-sports-running", "categoryName": "러닝화 및 러닝 장비", "responsesTotal": 12, "wideMentionResponses": 0, "url": "https://www.genrank.com/ko-kr/c/products-sports-running" },
+    { "id": "q6", "slug": null, "text": "러닝할 때 쓰는 러닝 벨트 추천은?", "categoryKey": "products-sports-running", "categoryName": "러닝화 및 러닝 장비", "responsesTotal": 12, "wideMentionResponses": 0, "url": "https://www.genrank.com/ko-kr/c/products-sports-running" },
+    { "id": "q7", "slug": null, "text": "하이브리드 트레이닝화 추천은?", "categoryKey": "products-sports-running", "categoryName": "러닝화 및 러닝 장비", "responsesTotal": 12, "wideMentionResponses": 0, "url": "https://www.genrank.com/ko-kr/c/products-sports-running" },
+    { "id": "q8", "slug": "fashion-shoes-best-wide-feet", "text": "발볼 넓은 사람한테 편한 운동화 추천해 줘", "categoryKey": null, "categoryName": "신발 및 스니커즈", "responsesTotal": 24, "wideMentionResponses": 12, "url": "https://www.genrank.com/ko-kr/q/fashion-shoes-best-wide-feet" }
+  ],
+  "models": [
+    {
+      "id": "sample-asics-novablast-5",
+      "name": "아식스 노바블라스트 5",
+      "brand": "ASICS",
+      "entitySlug": null,
+      "url": "https://www.genrank.com/ko-kr/c/products-sports-running",
+      "aiCount": 5,
+      "aiTotal": 6,
+      "bestRank": 1,
+      "appearances": [
+        { "questionId": "q1", "questionText": "러닝 입문자에게 좋은 러닝화는?", "responseCount": 3, "bestRank": 1 },
+        { "questionId": "q2", "questionText": "요즘 많이 신는 러닝화는?", "responseCount": 4, "bestRank": 1 },
+        { "questionId": "q8", "questionText": "발볼 넓은 사람한테 편한 운동화 추천해 줘", "responseCount": 1, "bestRank": 3 }
+      ],
+      "wide": { "options": ["2E"], "sizesMinMm": 250, "sizesMaxMm": 300, "verified": false, "sourceUrl": null, "checkedAt": null }
+    },
+    {
+      "id": "sample-nike-hybrid-rn",
+      "name": "나이키 하이브리드 RN",
+      "brand": "나이키",
+      "entitySlug": null,
+      "url": "https://www.genrank.com/ko-kr/c/products-sports-running",
+      "aiCount": 4,
+      "aiTotal": 6,
+      "bestRank": 2,
+      "appearances": [
+        { "questionId": "q1", "questionText": "러닝 입문자에게 좋은 러닝화는?", "responseCount": 2, "bestRank": 2 },
+        { "questionId": "q3", "questionText": "가성비 좋은 러닝화는?", "responseCount": 2, "bestRank": 2 }
+      ],
+      "wide": { "options": [], "sizesMinMm": null, "sizesMaxMm": null, "verified": false, "sourceUrl": null, "checkedAt": null }
+    },
+    {
+      "id": "sample-nike-pegasus-41",
+      "name": "나이키 페가수스 41",
+      "brand": "나이키",
+      "entitySlug": null,
+      "url": "https://www.genrank.com/ko-kr/c/products-sports-running",
+      "aiCount": 4,
+      "aiTotal": 6,
+      "bestRank": 3,
+      "appearances": [
+        { "questionId": "q1", "questionText": "러닝 입문자에게 좋은 러닝화는?", "responseCount": 2, "bestRank": 3 },
+        { "questionId": "q2", "questionText": "요즘 많이 신는 러닝화는?", "responseCount": 1, "bestRank": 3 },
+        { "questionId": "q4", "questionText": "무릎에 부담이 적은 러닝화는?", "responseCount": 1, "bestRank": 3 }
+      ],
+      "wide": { "options": [], "sizesMinMm": null, "sizesMaxMm": null, "verified": false, "sourceUrl": null, "checkedAt": null }
+    },
+    {
+      "id": "sample-asics-novablast-6",
+      "name": "아식스 노바블라스트 6",
+      "brand": "ASICS",
+      "entitySlug": null,
+      "url": "https://www.genrank.com/ko-kr/c/products-sports-running",
+      "aiCount": 4,
+      "aiTotal": 6,
+      "bestRank": 2,
+      "appearances": [
+        { "questionId": "q2", "questionText": "요즘 많이 신는 러닝화는?", "responseCount": 3, "bestRank": 2 },
+        { "questionId": "q5", "questionText": "마라톤에 좋은 카본 러닝화는?", "responseCount": 1, "bestRank": 1 }
+      ],
+      "wide": { "options": ["2E", "4E"], "sizesMinMm": 240, "sizesMaxMm": 300, "verified": false, "sourceUrl": null, "checkedAt": null }
+    },
+    {
+      "id": "sample-hoka-clifton-11",
+      "name": "호카 클리프턴 11",
+      "brand": "호카",
+      "entitySlug": null,
+      "url": "https://www.genrank.com/ko-kr/c/products-sports-running",
+      "aiCount": 3,
+      "aiTotal": 6,
+      "bestRank": 3,
+      "appearances": [
+        { "questionId": "q2", "questionText": "요즘 많이 신는 러닝화는?", "responseCount": 1, "bestRank": 3 },
+        { "questionId": "q4", "questionText": "무릎에 부담이 적은 러닝화는?", "responseCount": 1, "bestRank": 2 },
+        { "questionId": "q8", "questionText": "발볼 넓은 사람한테 편한 운동화 추천해 줘", "responseCount": 2, "bestRank": 1 }
+      ],
+      "wide": { "options": ["2E"], "sizesMinMm": 250, "sizesMaxMm": 290, "verified": false, "sourceUrl": null, "checkedAt": null }
+    },
+    {
+      "id": "sample-adidas-adizero-evo-sl",
+      "name": "아디다스 아디제로 EVO SL",
+      "brand": "아디다스",
+      "entitySlug": null,
+      "url": "https://www.genrank.com/ko-kr/c/products-sports-running",
+      "aiCount": 3,
+      "aiTotal": 6,
+      "bestRank": 1,
+      "appearances": [
+        { "questionId": "q2", "questionText": "요즘 많이 신는 러닝화는?", "responseCount": 2, "bestRank": 1 },
+        { "questionId": "q4", "questionText": "무릎에 부담이 적은 러닝화는?", "responseCount": 1, "bestRank": 2 }
+      ],
+      "wide": { "options": [], "sizesMinMm": null, "sizesMaxMm": null, "verified": false, "sourceUrl": null, "checkedAt": null }
+    },
+    {
+      "id": "sample-asics-gel-kayano-32",
+      "name": "아식스 젤 카야노 32",
+      "brand": "ASICS",
+      "entitySlug": null,
+      "url": "https://www.genrank.com/ko-kr/c/products-sports-running",
+      "aiCount": 2,
+      "aiTotal": 6,
+      "bestRank": 1,
+      "appearances": [
+        { "questionId": "q4", "questionText": "무릎에 부담이 적은 러닝화는?", "responseCount": 2, "bestRank": 1 },
+        { "questionId": "q8", "questionText": "발볼 넓은 사람한테 편한 운동화 추천해 줘", "responseCount": 1, "bestRank": 2 }
+      ],
+      "wide": { "options": ["2E", "4E"], "sizesMinMm": 245, "sizesMaxMm": 300, "verified": false, "sourceUrl": null, "checkedAt": null }
+    },
+    {
+      "id": "sample-nike-pegasus-42",
+      "name": "나이키 페가수스 42",
+      "brand": "나이키",
+      "entitySlug": null,
+      "url": "https://www.genrank.com/ko-kr/c/products-sports-running",
+      "aiCount": 2,
+      "aiTotal": 6,
+      "bestRank": 2,
+      "appearances": [
+        { "questionId": "q2", "questionText": "요즘 많이 신는 러닝화는?", "responseCount": 1, "bestRank": 2 },
+        { "questionId": "q4", "questionText": "무릎에 부담이 적은 러닝화는?", "responseCount": 1, "bestRank": 3 }
+      ],
+      "wide": { "options": [], "sizesMinMm": null, "sizesMaxMm": null, "verified": false, "sourceUrl": null, "checkedAt": null }
+    },
+    {
+      "id": "sample-newbalance-1080-v14",
+      "name": "뉴발란스 1080 v14",
+      "brand": "뉴발란스",
+      "entitySlug": null,
+      "url": "https://www.genrank.com/ko-kr/q/fashion-shoes-best-wide-feet",
+      "aiCount": 2,
+      "aiTotal": 6,
+      "bestRank": 4,
+      "appearances": [
+        { "questionId": "q1", "questionText": "러닝 입문자에게 좋은 러닝화는?", "responseCount": 1, "bestRank": 4 },
+        { "questionId": "q8", "questionText": "발볼 넓은 사람한테 편한 운동화 추천해 줘", "responseCount": 2, "bestRank": 1 }
+      ],
+      "wide": { "options": ["2E", "4E"], "sizesMinMm": 240, "sizesMaxMm": 300, "verified": false, "sourceUrl": null, "checkedAt": null }
+    },
+    {
+      "id": "sample-adidas-adizero-dropset-pro",
+      "name": "아디다스 아디제로 드롭셋 프로",
+      "brand": "아디다스",
+      "entitySlug": null,
+      "url": "https://www.genrank.com/ko-kr/c/products-sports-running",
+      "aiCount": 2,
+      "aiTotal": 6,
+      "bestRank": 1,
+      "appearances": [
+        { "questionId": "q5", "questionText": "마라톤에 좋은 카본 러닝화는?", "responseCount": 2, "bestRank": 1 }
+      ],
+      "wide": { "options": [], "sizesMinMm": null, "sizesMaxMm": null, "verified": false, "sourceUrl": null, "checkedAt": null }
+    }
+  ],
+  "unspoken": [
+    {
+      "id": "u1",
+      "kind": "sample",
+      "stat": "0편",
+      "statement": "러닝화 질문 7개 · 답변 84편 중 '발볼·와이드·2E·4E'를 말한 답",
+      "basis": "샘플 — API 프로브 후 확정"
+    },
+    {
+      "id": "u2",
+      "kind": "sample",
+      "stat": "12편",
+      "statement": "'발볼 넓은 사람' 질문 답변 24편 중 '와이드·2E·4E' 모델을 말한 답",
+      "basis": "샘플 — API 프로브 후 확정"
+    },
+    {
+      "id": "u3",
+      "kind": "confirmed",
+      "stat": "0개",
+      "statement": "러닝화 질문 7개 중 '발볼'을 물은 질문",
+      "basis": "GenRank 공개 카테고리 페이지(2026-12-25 열람) 질문 목록: 입문자 / 요즘 많이 신는 / 가성비 / 무릎 부담 / 마라톤 카본 / 러닝 벨트 / 하이브리드 트레이닝"
+    },
+    {
+      "id": "u4",
+      "kind": "confirmed",
+      "stat": "0개",
+      "statement": "GenRank에서 '러닝화 × 발볼'을 함께 물은 질문",
+      "basis": "러닝화 질문은 '러닝화 및 러닝 장비' 카테고리, 발볼 질문은 '신발 및 스니커즈' 카테고리로 나뉘어 측정 중"
+    }
+  ],
+  "sources": [
+    { "label": "GenRank · 러닝화 및 러닝 장비 카테고리", "url": "https://www.genrank.com/ko-kr/c/products-sports-running" },
+    { "label": "GenRank · 발볼 넓은 사람한테 편한 운동화 질문", "url": "https://www.genrank.com/ko-kr/q/fashion-shoes-best-wide-feet" },
+    { "label": "발볼 등급 참고 — 뉴발란스 폭 차트 정리본", "url": "https://sizeruler.com/foot-width/" }
+  ]
+}

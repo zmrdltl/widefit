@@ -1,0 +1,21 @@
+node_modules/
+dist/
+
+# 비밀값: API 키는 환경변수로만. .env 는 절대 커밋하지 않는다.
+.env
+.env.*
+!.env.example
+
+# 원문 API 응답(대용량)은 로컬 보관만. 화면용 스냅샷(data/genrank-*.snapshot.json, src/data/snapshot.json)은
+# API 키가 없고 정적 빌드에 필요하므로 커밋한다.
+data/genrank-*.raw.json
+data/.quota-state.json
+
+# 로컬 검증 캡처·시연 영상 작업물 (대표 캡처는 docs/screenshots/ 에 별도 복사)
+/screenshots/
+/demo/
+
+# OS·편집기·로그
+.DS_Store
+Thumbs.db
+*.log

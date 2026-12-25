@@ -1,0 +1,53 @@
+/**
+ * 03 AI가 말하지 않은 것 — 답 원문에서 센 수치. 샘플과 공개 페이지에서 확인한 사실을
+ * 태그로 구분해 보여준다. 아래 접이식 블록에 인용 출처 요약을 붙인다.
+ */
+
+import type { Snapshot } from '../data/types';
+import { el } from './dom';
+
+export function mountUnspoken(root: HTMLElement, snapshot: Snapshot): void {
+  const mockLabel = snapshot.meta.mockLabel ?? '[샘플 데이터 — API 프로브 대기]';
+  const list = el('ol', { class: 'unspoken-list' });
+
+  for (const fact of snapshot.unspoken) {
+    const tagText = fact.kind === 'sample' ? mockLabel : 'GenRank API 실측';
+    const li = el('li', { class: 'unspoken-fact', 'data-kind': fact.kind }, [
+      el('div', { class: 'fact-head' }, [el('span', { class: 'fact-tag' }, [tagText])]),
+      el('p', { class: 'fact-stat' }, [fact.stat]),
+      el('p', { class: 'fact-statement' }, [fact.statement]),
+      el('p', { class: 'fact-basis' }, [fact.basis]),
+    ]);
+    list.append(li);
+  }
+
+  const children: Node[] = [list];
+
+  const citations = snapshot.citationSummary;
+  if (citations) {
+    const details = el('details', { class: 'citation-index' });
+    details.append(
+      el('summary', {}, [
+        `인용 출처 살펴보기 `,
+        el('span', { class: 'summary-note' }, [
+          `(답변 ${citations.answersTotal}편이 ${citations.total}건 인용 · 도메인 ${citations.distinctDomains}곳)`,
+        ]),
+      ]),
+    );
+
+    const domList = el('ol', { class: 'citation-domains' });
+    for (const d of citations.topDomains) {
+      domList.append(
+        el('li', {}, [el('span', { class: 'citation-domain' }, [d.domain]), el('span', { class: 'citation-count' }, [`${d.count}건`])]),
+      );
+    }
+    details.append(el('p', { class: 'micro' }, ['상위 인용 도메인']), domList);
+
+    const typeLine = citations.types.map((t) => `${t.type} ${t.count}`).join(' · ');
+    details.append(el('p', { class: 'citation-types' }, [`유형별: ${typeLine}`]));
+
+    children.push(details);
+  }
+
+  root.replaceChildren(...children);
+}

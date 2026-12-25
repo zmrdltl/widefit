@@ -1,0 +1,1319 @@
+{
+  "meta": {
+    "mode": "LIVE",
+    "mockLabel": null,
+    "source": "GenRank.com",
+    "weekStart": "2026-12-20",
+    "weekLabel": "2026년 12월 20일 주",
+    "edition": "2026-52주",
+    "methodologyVersion": "7.2",
+    "fetchedAt": "2026-12-25T10:42:21.418Z",
+    "note": "GenRank.com API v2에서 2026-12-25T10:42:21.418Z에 내려받은 스냅샷입니다. 측정 주 2026-12-20(일요일 KST 시작), 방법론 7.2. 와이드 옵션 '확인 못 함'은 제조사·판매 페이지를 아직 확인하지 않은 모델입니다."
+  },
+  "questions": [
+    {
+      "id": "running-shoes-beginners-ko",
+      "slug": "running-shoes-beginners-ko",
+      "text": "러닝 입문자에게 좋은 러닝화는?",
+      "role": "shoe",
+      "categoryKey": "products-sports-running",
+      "categoryName": "러닝화 및 러닝 장비",
+      "responsesTotal": 6,
+      "wideMentionResponses": 4,
+      "url": "https://www.genrank.com/ko-kr/q/running-shoes-beginners-ko"
+    },
+    {
+      "id": "sports-running-best-general",
+      "slug": "sports-running-best-general",
+      "text": "요즘 많이 신는 러닝화 추천해 줘",
+      "role": "shoe",
+      "categoryKey": "products-sports-running",
+      "categoryName": "러닝화 및 러닝 장비",
+      "responsesTotal": 6,
+      "wideMentionResponses": 6,
+      "url": "https://www.genrank.com/ko-kr/q/sports-running-best-general"
+    },
+    {
+      "id": "running-shoes-offer-value-money-ko",
+      "slug": "running-shoes-offer-value-money-ko",
+      "text": "가성비 좋은 러닝화는?",
+      "role": "shoe",
+      "categoryKey": "products-sports-running",
+      "categoryName": "러닝화 및 러닝 장비",
+      "responsesTotal": 6,
+      "wideMentionResponses": 6,
+      "url": "https://www.genrank.com/ko-kr/q/running-shoes-offer-value-money-ko"
+    },
+    {
+      "id": "sports-running-best-general-3",
+      "slug": "sports-running-best-general-3",
+      "text": "무릎 부담 적은 쿠션 러닝화 추천해 줘",
+      "role": "shoe",
+      "categoryKey": "products-sports-running",
+      "categoryName": "러닝화 및 러닝 장비",
+      "responsesTotal": 6,
+      "wideMentionResponses": 6,
+      "url": "https://www.genrank.com/ko-kr/q/sports-running-best-general-3"
+    },
+    {
+      "id": "sports-running-best-general-2",
+      "slug": "sports-running-best-general-2",
+      "text": "마라톤 대회용 카본 러닝화 추천해 줘",
+      "role": "shoe",
+      "categoryKey": "products-sports-running",
+      "categoryName": "러닝화 및 러닝 장비",
+      "responsesTotal": 6,
+      "wideMentionResponses": 4,
+      "url": "https://www.genrank.com/ko-kr/q/sports-running-best-general-2"
+    },
+    {
+      "id": "sports-running-best-general-4",
+      "slug": "sports-running-best-general-4",
+      "text": "러닝할 때 쓰기 좋은 러닝 벨트 추천해 줘",
+      "role": "gear",
+      "categoryKey": "products-sports-running",
+      "categoryName": "러닝화 및 러닝 장비",
+      "responsesTotal": 6,
+      "wideMentionResponses": 3,
+      "url": "https://www.genrank.com/ko-kr/q/sports-running-best-general-4"
+    },
+    {
+      "id": "proposal-ko-4f8bf187",
+      "slug": "proposal-ko-4f8bf187",
+      "text": "러닝과 근력 운동을 같이 하는 하이브리드 트레이닝용 운동화 추천해 줘",
+      "role": "shoe",
+      "categoryKey": "products-sports-running",
+      "categoryName": "러닝화 및 러닝 장비",
+      "responsesTotal": 6,
+      "wideMentionResponses": 2,
+      "url": "https://www.genrank.com/ko-kr/q/proposal-ko-4f8bf187"
+    },
+    {
+      "id": "fashion-shoes-best-wide-feet",
+      "slug": "fashion-shoes-best-wide-feet",
+      "text": "발볼 넓은 사람한테 편한 운동화 추천해 줘",
+      "role": "wide",
+      "categoryKey": "products-fashion-shoes",
+      "categoryName": "신발 및 스니커즈",
+      "responsesTotal": 6,
+      "wideMentionResponses": 6,
+      "url": "https://www.genrank.com/ko-kr/q/fashion-shoes-best-wide-feet"
+    }
+  ],
+  "models": [
+    {
+      "id": "5c0f3cdf-f583-4a25-905f-5f49a5bd92ee",
+      "name": "나이키 하이브리드 RN",
+      "brand": "나이키",
+      "entitySlug": "나이키-하이브리드-rn",
+      "url": "https://www.genrank.com/ko-kr/e/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%95%98%EC%9D%B4%EB%B8%8C%EB%A6%AC%EB%93%9C-rn",
+      "aiCount": 6,
+      "aiTotal": 6,
+      "bestRank": 1,
+      "appearances": [
+        {
+          "questionId": "proposal-ko-4f8bf187",
+          "questionText": "러닝과 근력 운동을 같이 하는 하이브리드 트레이닝용 운동화 추천해 줘",
+          "responseCount": 6,
+          "bestRank": 1
+        }
+      ],
+      "wide": {
+        "options": [],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%95%98%EC%9D%B4%EB%B8%8C%EB%A6%AC%EB%93%9C-rn-%EB%82%A8%EC%84%B1-%ED%8A%B8%EB%A0%88%EC%9D%B4%EB%8B%9D%ED%99%94-yH11ycXI",
+        "checkedAt": "2026-12-25",
+        "note": "나이키 코리아 남·여 판매 페이지에 와이드 표기 없음(표준 폭만). KREAM·현대Hmall 매물도 단일 폭."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "60ff4df4-a733-498a-9309-f0be6268e1de",
+      "name": "아디다스 아디오스 프로 4",
+      "brand": "",
+      "entitySlug": "아디다스-아디오스-프로-4",
+      "url": "https://www.genrank.com/ko-kr/e/%EC%95%84%EB%94%94%EB%8B%A4%EC%8A%A4-%EC%95%84%EB%94%94%EC%98%A4%EC%8A%A4-%ED%94%84%EB%A1%9C-4",
+      "aiCount": 6,
+      "aiTotal": 6,
+      "bestRank": 1,
+      "appearances": [
+        {
+          "questionId": "sports-running-best-general",
+          "questionText": "요즘 많이 신는 러닝화 추천해 줘",
+          "responseCount": 1,
+          "bestRank": 5
+        },
+        {
+          "questionId": "sports-running-best-general-2",
+          "questionText": "마라톤 대회용 카본 러닝화 추천해 줘",
+          "responseCount": 6,
+          "bestRank": 1
+        }
+      ],
+      "wide": {
+        "options": [],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": false,
+        "sourceUrl": null,
+        "checkedAt": null,
+        "note": null
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "9fed2056-0186-46ce-859c-f12fdc62ca1b",
+      "name": "아식스 노바블라스트5",
+      "brand": "ASICS",
+      "entitySlug": "아식스-노바블라스트5",
+      "url": "https://www.genrank.com/ko-kr/e/%EC%95%84%EC%8B%9D%EC%8A%A4-%EB%85%B8%EB%B0%94%EB%B8%94%EB%9D%BC%EC%8A%A4%ED%8A%B85",
+      "aiCount": 5,
+      "aiTotal": 6,
+      "bestRank": 1,
+      "appearances": [
+        {
+          "questionId": "running-shoes-beginners-ko",
+          "questionText": "러닝 입문자에게 좋은 러닝화는?",
+          "responseCount": 3,
+          "bestRank": 1
+        },
+        {
+          "questionId": "sports-running-best-general",
+          "questionText": "요즘 많이 신는 러닝화 추천해 줘",
+          "responseCount": 2,
+          "bestRank": 1
+        },
+        {
+          "questionId": "running-shoes-offer-value-money-ko",
+          "questionText": "가성비 좋은 러닝화는?",
+          "responseCount": 3,
+          "bestRank": 6
+        },
+        {
+          "questionId": "sports-running-best-general-3",
+          "questionText": "무릎 부담 적은 쿠션 러닝화 추천해 줘",
+          "responseCount": 2,
+          "bestRank": 4
+        }
+      ],
+      "wide": {
+        "options": [
+          "2E"
+        ],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://kream.co.kr/products/433210",
+        "checkedAt": "2026-12-25",
+        "note": "2E 와이드 실물 매물 확인(KREAM·롯데ON). KR 사이즈 범위는 미확인."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "8d7698e4-dee2-40f3-88a1-6c6d52d68bd8",
+      "name": "Adidas Adizero Evo SL",
+      "brand": "아디다스",
+      "entitySlug": "adidas-adizero-evo-sl-2",
+      "url": "https://www.genrank.com/ko-kr/e/adidas-adizero-evo-sl-2",
+      "aiCount": 5,
+      "aiTotal": 6,
+      "bestRank": 2,
+      "appearances": [
+        {
+          "questionId": "sports-running-best-general",
+          "questionText": "요즘 많이 신는 러닝화 추천해 줘",
+          "responseCount": 2,
+          "bestRank": 2
+        },
+        {
+          "questionId": "running-shoes-offer-value-money-ko",
+          "questionText": "가성비 좋은 러닝화는?",
+          "responseCount": 1,
+          "bestRank": 11
+        },
+        {
+          "questionId": "sports-running-best-general-3",
+          "questionText": "무릎 부담 적은 쿠션 러닝화 추천해 줘",
+          "responseCount": 1,
+          "bestRank": 2
+        },
+        {
+          "questionId": "sports-running-best-general-2",
+          "questionText": "마라톤 대회용 카본 러닝화 추천해 줘",
+          "responseCount": 1,
+          "bestRank": 5
+        },
+        {
+          "questionId": "proposal-ko-4f8bf187",
+          "questionText": "러닝과 근력 운동을 같이 하는 하이브리드 트레이닝용 운동화 추천해 줘",
+          "responseCount": 1,
+          "bestRank": 5
+        }
+      ],
+      "wide": {
+        "options": [],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://allrunabout.com/blog/adidas-adizero-evo-sl-vs-asics-novablast-6-daily-2026",
+        "checkedAt": "2026-12-25",
+        "note": "아디다스 공식몰 'evo sl 와이드' 검색 결과 없음(2026-12-07 확인). 해외 리뷰도 단일 폭으로 표기."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "eaea5ce1-b0f6-4fd2-9b01-dbaf07fc3729",
+      "name": "나이키 페가수스 41",
+      "brand": "나이키",
+      "entitySlug": "나이키-페가수스-41",
+      "url": "https://www.genrank.com/ko-kr/e/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%8E%98%EA%B0%80%EC%88%98%EC%8A%A4-41",
+      "aiCount": 4,
+      "aiTotal": 6,
+      "bestRank": 1,
+      "appearances": [
+        {
+          "questionId": "running-shoes-beginners-ko",
+          "questionText": "러닝 입문자에게 좋은 러닝화는?",
+          "responseCount": 2,
+          "bestRank": 2
+        },
+        {
+          "questionId": "sports-running-best-general",
+          "questionText": "요즘 많이 신는 러닝화 추천해 줘",
+          "responseCount": 2,
+          "bestRank": 1
+        },
+        {
+          "questionId": "running-shoes-offer-value-money-ko",
+          "questionText": "가성비 좋은 러닝화는?",
+          "responseCount": 3,
+          "bestRank": 1
+        }
+      ],
+      "wide": {
+        "options": [
+          "와이드",
+          "엑스트라 와이드"
+        ],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://www.nike.com/kr/a/best-shoes-for-wide-feet",
+        "checkedAt": "2026-12-25",
+        "note": "나이키 코리아 와이드 안내 + 와이드(HQ/KREAM)·엑스트라 와이드(FN4932-002, 다나와) 확인."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "203bb721-44f4-4e67-b4c4-b5b454318df6",
+      "name": "아디다스 아디제로 드롭셋 프로",
+      "brand": "아디다스",
+      "entitySlug": "아디다스-아디제로-드롭셋-프로",
+      "url": "https://www.genrank.com/ko-kr/e/%EC%95%84%EB%94%94%EB%8B%A4%EC%8A%A4-%EC%95%84%EB%94%94%EC%A0%9C%EB%A1%9C-%EB%93%9C%EB%A1%AD%EC%85%8B-%ED%94%84%EB%A1%9C",
+      "aiCount": 4,
+      "aiTotal": 6,
+      "bestRank": 1,
+      "appearances": [
+        {
+          "questionId": "proposal-ko-4f8bf187",
+          "questionText": "러닝과 근력 운동을 같이 하는 하이브리드 트레이닝용 운동화 추천해 줘",
+          "responseCount": 4,
+          "bestRank": 1
+        }
+      ],
+      "wide": {
+        "options": [],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://www.alastairrunning.com/adidas-adizero-dropset-pro-review/",
+        "checkedAt": "2026-12-25",
+        "note": "와이드 옵션 없음(표준 폭만) — 리뷰·RunRepeat 표기."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "2bce50f2-eebe-401b-a055-895d9fc3be55",
+      "name": "Nike Alphafly 3",
+      "brand": "나이키",
+      "entitySlug": "nike-alphafly-3-2",
+      "url": "https://www.genrank.com/ko-kr/e/nike-alphafly-3-2",
+      "aiCount": 4,
+      "aiTotal": 6,
+      "bestRank": 1,
+      "appearances": [
+        {
+          "questionId": "sports-running-best-general",
+          "questionText": "요즘 많이 신는 러닝화 추천해 줘",
+          "responseCount": 1,
+          "bestRank": 9
+        },
+        {
+          "questionId": "sports-running-best-general-2",
+          "questionText": "마라톤 대회용 카본 러닝화 추천해 줘",
+          "responseCount": 4,
+          "bestRank": 1
+        }
+      ],
+      "wide": {
+        "options": [],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://www.sneakerlens.com/sizing/nike-alphafly-3/",
+        "checkedAt": "2026-12-25",
+        "note": "와이드(2E) 옵션 없음 — 표준 폭만."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "76cde348-8eff-4c4c-accc-6bb6eb732b7c",
+      "name": "나이키 줌X 베이퍼플라이 4",
+      "brand": "나이키",
+      "entitySlug": "나이키-줌x-베이퍼플라이-4",
+      "url": "https://www.genrank.com/ko-kr/e/%EB%82%98%EC%9D%B4%ED%82%A4-%EC%A4%8Cx-%EB%B2%A0%EC%9D%B4%ED%8D%BC%ED%94%8C%EB%9D%BC%EC%9D%B4-4",
+      "aiCount": 4,
+      "aiTotal": 6,
+      "bestRank": 2,
+      "appearances": [
+        {
+          "questionId": "sports-running-best-general-2",
+          "questionText": "마라톤 대회용 카본 러닝화 추천해 줘",
+          "responseCount": 4,
+          "bestRank": 2
+        }
+      ],
+      "wide": {
+        "options": [],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://runrepeat.com/nike-vaporfly-4",
+        "checkedAt": "2026-12-25",
+        "note": "Normal 폭만(RunRepeat 실측·스펙)."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "8769ce11-8b58-489d-a5ce-c6a7addc9c4c",
+      "name": "나이키 보메로 플러스",
+      "brand": "나이키",
+      "entitySlug": "나이키-보메로-플러스",
+      "url": "https://www.genrank.com/ko-kr/e/%EB%82%98%EC%9D%B4%ED%82%A4-%EB%B3%B4%EB%A9%94%EB%A1%9C-%ED%94%8C%EB%9F%AC%EC%8A%A4",
+      "aiCount": 3,
+      "aiTotal": 6,
+      "bestRank": 1,
+      "appearances": [
+        {
+          "questionId": "sports-running-best-general-3",
+          "questionText": "무릎 부담 적은 쿠션 러닝화 추천해 줘",
+          "responseCount": 3,
+          "bestRank": 1
+        }
+      ],
+      "wide": {
+        "options": [
+          "와이드",
+          "엑스트라 와이드"
+        ],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%EB%B3%B4%EB%A9%94%EB%A1%9C-%ED%94%8C%EB%9F%AC%EC%8A%A4-%EB%82%A8%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-SUmL0LYm",
+        "checkedAt": "2026-12-25",
+        "note": "나이키 코리아 와이드 페이지 + 미국 Extra Wide(IH3251-404) 확인."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "a2fefe46-9c73-4fc1-a10c-755b8ee6cbfd",
+      "name": "호카 본디 9",
+      "brand": "호카",
+      "entitySlug": "호카-본디-9",
+      "url": "https://www.genrank.com/ko-kr/e/%ED%98%B8%EC%B9%B4-%EB%B3%B8%EB%94%94-9",
+      "aiCount": 3,
+      "aiTotal": 6,
+      "bestRank": 1,
+      "appearances": [
+        {
+          "questionId": "sports-running-best-general",
+          "questionText": "요즘 많이 신는 러닝화 추천해 줘",
+          "responseCount": 1,
+          "bestRank": 7
+        },
+        {
+          "questionId": "sports-running-best-general-3",
+          "questionText": "무릎 부담 적은 쿠션 러닝화 추천해 줘",
+          "responseCount": 2,
+          "bestRank": 1
+        },
+        {
+          "questionId": "fashion-shoes-best-wide-feet",
+          "questionText": "발볼 넓은 사람한테 편한 운동화 추천해 줘",
+          "responseCount": 2,
+          "bestRank": 3
+        }
+      ],
+      "wide": {
+        "options": [
+          "와이드",
+          "엑스트라 와이드"
+        ],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://run.roundr.co.kr/products/hoka-bondi-9",
+        "checkedAt": "2026-12-25",
+        "note": "호카 공식 설명 기준 일반·와이드·엑스트라 와이드. 국내 KREAM '엑스트라 와이드' 매물 확인."
+      },
+      "inWideQuestion": true
+    },
+    {
+      "id": "646c4311-41be-485c-82a7-747649dcee75",
+      "name": "ASICS Novablast 6",
+      "brand": "ASICS",
+      "entitySlug": "asics-novablast-6-2",
+      "url": "https://www.genrank.com/ko-kr/e/asics-novablast-6-2",
+      "aiCount": 3,
+      "aiTotal": 6,
+      "bestRank": 1,
+      "appearances": [
+        {
+          "questionId": "running-shoes-beginners-ko",
+          "questionText": "러닝 입문자에게 좋은 러닝화는?",
+          "responseCount": 1,
+          "bestRank": 5
+        },
+        {
+          "questionId": "sports-running-best-general",
+          "questionText": "요즘 많이 신는 러닝화 추천해 줘",
+          "responseCount": 1,
+          "bestRank": 1
+        },
+        {
+          "questionId": "running-shoes-offer-value-money-ko",
+          "questionText": "가성비 좋은 러닝화는?",
+          "responseCount": 1,
+          "bestRank": 1
+        },
+        {
+          "questionId": "sports-running-best-general-3",
+          "questionText": "무릎 부담 적은 쿠션 러닝화 추천해 줘",
+          "responseCount": 1,
+          "bestRank": 8
+        }
+      ],
+      "wide": {
+        "options": [
+          "2E"
+        ],
+        "sizesMinMm": 250,
+        "sizesMaxMm": 290,
+        "verified": true,
+        "sourceUrl": "https://kream.co.kr/products/983745",
+        "checkedAt": "2026-12-25",
+        "note": "2E 와이드 KR 250~290(롯데ON 표기) 확인."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "e3d0542f-5ab9-4bc1-af9c-a1c9d489bfc9",
+      "name": "나이키 페가수스42",
+      "brand": "나이키",
+      "entitySlug": "나이키-페가수스42",
+      "url": "https://www.genrank.com/ko-kr/e/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%8E%98%EA%B0%80%EC%88%98%EC%8A%A442",
+      "aiCount": 3,
+      "aiTotal": 6,
+      "bestRank": 2,
+      "appearances": [
+        {
+          "questionId": "running-shoes-beginners-ko",
+          "questionText": "러닝 입문자에게 좋은 러닝화는?",
+          "responseCount": 3,
+          "bestRank": 2
+        },
+        {
+          "questionId": "running-shoes-offer-value-money-ko",
+          "questionText": "가성비 좋은 러닝화는?",
+          "responseCount": 2,
+          "bestRank": 2
+        }
+      ],
+      "wide": {
+        "options": [
+          "와이드"
+        ],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%8E%98%EA%B0%80%EC%88%98%EC%8A%A4-42-%EB%82%A8%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-XuHjeH83/IR1228-108",
+        "checkedAt": "2026-12-25",
+        "note": "나이키 코리아 남·여 '와이드' 확인(IR1228-108·IR1228-001, IH1847-113). 엑스트라 와이드는 국내 출시 확인 안 됨."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "5e07149b-0f48-4248-99ed-fd0264c5fd73",
+      "name": "뉴발란스 1080 v15",
+      "brand": "뉴발란스",
+      "entitySlug": "뉴발란스-1080-v15",
+      "url": "https://www.genrank.com/ko-kr/e/%EB%89%B4%EB%B0%9C%EB%9E%80%EC%8A%A4-1080-v15",
+      "aiCount": 3,
+      "aiTotal": 6,
+      "bestRank": 2,
+      "appearances": [
+        {
+          "questionId": "sports-running-best-general",
+          "questionText": "요즘 많이 신는 러닝화 추천해 줘",
+          "responseCount": 1,
+          "bestRank": 4
+        },
+        {
+          "questionId": "running-shoes-offer-value-money-ko",
+          "questionText": "가성비 좋은 러닝화는?",
+          "responseCount": 2,
+          "bestRank": 3
+        },
+        {
+          "questionId": "sports-running-best-general-3",
+          "questionText": "무릎 부담 적은 쿠션 러닝화 추천해 줘",
+          "responseCount": 2,
+          "bestRank": 2
+        }
+      ],
+      "wide": {
+        "options": [
+          "2E",
+          "4E"
+        ],
+        "sizesMinMm": 250,
+        "sizesMaxMm": 300,
+        "verified": true,
+        "sourceUrl": "https://www.nbkorea.com/product/searchResult.action?schWord=1080V15MEN",
+        "checkedAt": "2026-12-25",
+        "note": "뉴발란스 공식몰 남성 2E·4E 확인."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "8f947a09-00a0-460e-af61-d63d6ae103e3",
+      "name": "리복 나노 X5",
+      "brand": "리복",
+      "entitySlug": "리복-나노-x5",
+      "url": "https://www.genrank.com/ko-kr/e/%EB%A6%AC%EB%B3%B5-%EB%82%98%EB%85%B8-x5",
+      "aiCount": 3,
+      "aiTotal": 6,
+      "bestRank": 3,
+      "appearances": [
+        {
+          "questionId": "proposal-ko-4f8bf187",
+          "questionText": "러닝과 근력 운동을 같이 하는 하이브리드 트레이닝용 운동화 추천해 줘",
+          "responseCount": 3,
+          "bestRank": 3
+        }
+      ],
+      "wide": {
+        "options": [],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://runrepeat.com/reebok-nano-x-5",
+        "checkedAt": "2026-12-25",
+        "note": "남성은 표준 폭만(여성 와이드 있음)."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "540e4424-ea43-4bef-b6d0-1028dab5e8c1",
+      "name": "New Balance Fresh Foam X 1080 시리즈",
+      "brand": "뉴발란스",
+      "entitySlug": "new-balance-fresh-foam-x-1080-시리즈",
+      "url": "https://www.genrank.com/ko-kr/e/new-balance-fresh-foam-x-1080-%EC%8B%9C%EB%A6%AC%EC%A6%88",
+      "aiCount": 3,
+      "aiTotal": 6,
+      "bestRank": 3,
+      "appearances": [
+        {
+          "questionId": "running-shoes-beginners-ko",
+          "questionText": "러닝 입문자에게 좋은 러닝화는?",
+          "responseCount": 3,
+          "bestRank": 3
+        },
+        {
+          "questionId": "fashion-shoes-best-wide-feet",
+          "questionText": "발볼 넓은 사람한테 편한 운동화 추천해 줘",
+          "responseCount": 2,
+          "bestRank": 2
+        }
+      ],
+      "wide": {
+        "options": [
+          "2E",
+          "4E"
+        ],
+        "sizesMinMm": 250,
+        "sizesMaxMm": 300,
+        "verified": true,
+        "sourceUrl": "https://www.nbkorea.com/product/searchResult.action?schWord=1080V15MEN",
+        "checkedAt": "2026-12-25",
+        "note": "1080 v15(2E·4E) 공식몰 확인 기준. 시리즈 구버전은 폭 구성이 다를 수 있음."
+      },
+      "inWideQuestion": true
+    },
+    {
+      "id": "188e8b5a-ebe1-4c34-bde1-a7001626333b",
+      "name": "나이키 페가수스 시리즈",
+      "brand": "나이키",
+      "entitySlug": "나이키-페가수스-시리즈",
+      "url": "https://www.genrank.com/ko-kr/e/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%8E%98%EA%B0%80%EC%88%98%EC%8A%A4-%EC%8B%9C%EB%A6%AC%EC%A6%88",
+      "aiCount": 2,
+      "aiTotal": 6,
+      "bestRank": 1,
+      "appearances": [
+        {
+          "questionId": "running-shoes-beginners-ko",
+          "questionText": "러닝 입문자에게 좋은 러닝화는?",
+          "responseCount": 2,
+          "bestRank": 1
+        },
+        {
+          "questionId": "sports-running-best-general",
+          "questionText": "요즘 많이 신는 러닝화 추천해 줘",
+          "responseCount": 1,
+          "bestRank": 2
+        },
+        {
+          "questionId": "running-shoes-offer-value-money-ko",
+          "questionText": "가성비 좋은 러닝화는?",
+          "responseCount": 1,
+          "bestRank": 3
+        }
+      ],
+      "wide": {
+        "options": [
+          "와이드",
+          "엑스트라 와이드"
+        ],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://www.nike.com/kr/w/wide-running-shoes-37v7jz7n28vzy7ok",
+        "checkedAt": "2026-12-25",
+        "note": "시리즈 기준 — 페가수스 41 와이드·엑스트라 와이드, 42 와이드. 나이키 코리아 와이드 러닝화 목록에서 확인."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "b1749576-5773-4380-a8fb-d1f6cd0e68b9",
+      "name": "아식스 젤 님버스",
+      "brand": "ASICS",
+      "entitySlug": "아식스-젤-님버스",
+      "url": "https://www.genrank.com/ko-kr/e/%EC%95%84%EC%8B%9D%EC%8A%A4-%EC%A0%A4-%EB%8B%98%EB%B2%84%EC%8A%A4",
+      "aiCount": 2,
+      "aiTotal": 6,
+      "bestRank": 1,
+      "appearances": [
+        {
+          "questionId": "sports-running-best-general-3",
+          "questionText": "무릎 부담 적은 쿠션 러닝화 추천해 줘",
+          "responseCount": 2,
+          "bestRank": 1
+        }
+      ],
+      "wide": {
+        "options": [
+          "2E",
+          "4E"
+        ],
+        "sizesMinMm": 250,
+        "sizesMaxMm": 295,
+        "verified": true,
+        "sourceUrl": "https://www.asics.co.kr/p/AKR_112630227-251",
+        "checkedAt": "2026-12-25",
+        "note": "시리즈 기준 — 젤 님버스 28 2E(112630226)·4E(1011C145) 확인, KR 250~295."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "114ae82d-632b-4297-aeea-93cd5b774b1a",
+      "name": "아식스 젤 님버스 28",
+      "brand": "ASICS",
+      "entitySlug": "아식스-젤-님버스-28",
+      "url": "https://www.genrank.com/ko-kr/e/%EC%95%84%EC%8B%9D%EC%8A%A4-%EC%A0%A4-%EB%8B%98%EB%B2%84%EC%8A%A4-28",
+      "aiCount": 2,
+      "aiTotal": 6,
+      "bestRank": 1,
+      "appearances": [
+        {
+          "questionId": "sports-running-best-general-3",
+          "questionText": "무릎 부담 적은 쿠션 러닝화 추천해 줘",
+          "responseCount": 2,
+          "bestRank": 1
+        },
+        {
+          "questionId": "fashion-shoes-best-wide-feet",
+          "questionText": "발볼 넓은 사람한테 편한 운동화 추천해 줘",
+          "responseCount": 1,
+          "bestRank": 4
+        }
+      ],
+      "wide": {
+        "options": [
+          "2E",
+          "4E"
+        ],
+        "sizesMinMm": 250,
+        "sizesMaxMm": 295,
+        "verified": true,
+        "sourceUrl": "https://www.asics.co.kr/p/AKR_112630227-251",
+        "checkedAt": "2026-12-25",
+        "note": "아식스 공식몰 4E(1011C145) + 2E(112630226) 확인, KR 250~295."
+      },
+      "inWideQuestion": true
+    },
+    {
+      "id": "0351141b-5c22-41ca-9e4a-d927c215ea56",
+      "name": "ASICS Metaspeed Sky Paris",
+      "brand": "ASICS",
+      "entitySlug": "asics-metaspeed-sky-paris",
+      "url": "https://www.genrank.com/ko-kr/e/asics-metaspeed-sky-paris",
+      "aiCount": 2,
+      "aiTotal": 6,
+      "bestRank": 1,
+      "appearances": [
+        {
+          "questionId": "sports-running-best-general-2",
+          "questionText": "마라톤 대회용 카본 러닝화 추천해 줘",
+          "responseCount": 2,
+          "bestRank": 1
+        }
+      ],
+      "wide": {
+        "options": [],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://www.asics.com/nz/en-nz/media/wysiwyg/pdf/AS-0429_TechSheets_SS25_Performance_Run.pdf",
+        "checkedAt": "2026-12-25",
+        "note": "ASICS SS25 기술시트 WIDTHS STD — 표준 폭만."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "2e0ba51b-4cdd-4507-aa95-a2fc3571b881",
+      "name": "나이키 레볼루션 시리즈 8",
+      "brand": "나이키",
+      "entitySlug": "나이키-레볼루션-시리즈-8",
+      "url": "https://www.genrank.com/ko-kr/e/%EB%82%98%EC%9D%B4%ED%82%A4-%EB%A0%88%EB%B3%BC%EB%A3%A8%EC%85%98-%EC%8B%9C%EB%A6%AC%EC%A6%88-8",
+      "aiCount": 2,
+      "aiTotal": 6,
+      "bestRank": 3,
+      "appearances": [
+        {
+          "questionId": "sports-running-best-general",
+          "questionText": "요즘 많이 신는 러닝화 추천해 줘",
+          "responseCount": 1,
+          "bestRank": 3
+        },
+        {
+          "questionId": "running-shoes-offer-value-money-ko",
+          "questionText": "가성비 좋은 러닝화는?",
+          "responseCount": 1,
+          "bestRank": 19
+        },
+        {
+          "questionId": "proposal-ko-4f8bf187",
+          "questionText": "러닝과 근력 운동을 같이 하는 하이브리드 트레이닝용 운동화 추천해 줘",
+          "responseCount": 1,
+          "bestRank": 6
+        },
+        {
+          "questionId": "fashion-shoes-best-wide-feet",
+          "questionText": "발볼 넓은 사람한테 편한 운동화 추천해 줘",
+          "responseCount": 1,
+          "bestRank": 6
+        }
+      ],
+      "wide": {
+        "options": [
+          "와이드"
+        ],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://kream.co.kr/products/683053",
+        "checkedAt": "2026-12-25",
+        "note": "나이키 코리아 와이드(여성) 페이지·남성 와이드(KREAM·Hmall) 확인. 엑스트라 와이드 미확인."
+      },
+      "inWideQuestion": true
+    },
+    {
+      "id": "85b5f357-cc7e-44cf-9280-c200ae514a4b",
+      "name": "뉴발란스 프레시폼 1080 v15",
+      "brand": "뉴발란스",
+      "entitySlug": "뉴발란스-프레시폼-1080-v15",
+      "url": "https://www.genrank.com/ko-kr/e/%EB%89%B4%EB%B0%9C%EB%9E%80%EC%8A%A4-%ED%94%84%EB%A0%88%EC%8B%9C%ED%8F%BC-1080-v15",
+      "aiCount": 2,
+      "aiTotal": 6,
+      "bestRank": 3,
+      "appearances": [
+        {
+          "questionId": "running-shoes-beginners-ko",
+          "questionText": "러닝 입문자에게 좋은 러닝화는?",
+          "responseCount": 2,
+          "bestRank": 3
+        }
+      ],
+      "wide": {
+        "options": [
+          "2E",
+          "4E"
+        ],
+        "sizesMinMm": 250,
+        "sizesMaxMm": 300,
+        "verified": true,
+        "sourceUrl": "https://www.nbkorea.com/product/searchResult.action?schWord=1080V15MEN",
+        "checkedAt": "2026-12-25",
+        "note": "뉴발란스 공식몰 1080 v15 남성 2E·4E — 1080 v15와 같은 모델(엔티티 표기 차이)."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "9a160ec4-652a-421a-876a-61bce49fac69",
+      "name": "온 클라우드 X4",
+      "brand": "온",
+      "entitySlug": "온-클라우드-x4",
+      "url": "https://www.genrank.com/ko-kr/e/%EC%98%A8-%ED%81%B4%EB%9D%BC%EC%9A%B0%EB%93%9C-x4",
+      "aiCount": 2,
+      "aiTotal": 6,
+      "bestRank": 3,
+      "appearances": [
+        {
+          "questionId": "proposal-ko-4f8bf187",
+          "questionText": "러닝과 근력 운동을 같이 하는 하이브리드 트레이닝용 운동화 추천해 줘",
+          "responseCount": 2,
+          "bestRank": 3
+        }
+      ],
+      "wide": {
+        "options": [],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://runrepeat.com/on-cloud-x-4",
+        "checkedAt": "2026-12-25",
+        "note": "RunRepeat 실측 리뷰 — Widths available: Normal, 와이드 옵션 없음."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "ee94f2fc-caef-404b-a5f7-d623600f9fad",
+      "name": "adidas Supernova Rise 3",
+      "brand": "아디다스",
+      "entitySlug": "adidas-supernova-rise-3",
+      "url": "https://www.genrank.com/ko-kr/e/adidas-supernova-rise-3",
+      "aiCount": 2,
+      "aiTotal": 6,
+      "bestRank": 3,
+      "appearances": [
+        {
+          "questionId": "running-shoes-beginners-ko",
+          "questionText": "러닝 입문자에게 좋은 러닝화는?",
+          "responseCount": 1,
+          "bestRank": 7
+        },
+        {
+          "questionId": "sports-running-best-general-3",
+          "questionText": "무릎 부담 적은 쿠션 러닝화 추천해 줘",
+          "responseCount": 1,
+          "bestRank": 3
+        }
+      ],
+      "wide": {
+        "options": [
+          "와이드"
+        ],
+        "sizesMinMm": 245,
+        "sizesMaxMm": 280,
+        "verified": true,
+        "sourceUrl": "https://kream.co.kr/products/923308",
+        "checkedAt": "2026-12-25",
+        "note": "국내 공식판매처 '슈퍼노바 라이즈 3 와이드'(JQ5953) 확인 — KR 245~280, 엑스트라 와이드 미확인."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "d77b1fed-05d6-4a58-bedb-c6059e3be331",
+      "name": "노스랜드 카본 마라톤화",
+      "brand": "",
+      "entitySlug": "노스랜드-카본-마라톤화",
+      "url": "https://www.genrank.com/ko-kr/e/%EB%85%B8%EC%8A%A4%EB%9E%9C%EB%93%9C-%EC%B9%B4%EB%B3%B8-%EB%A7%88%EB%9D%BC%ED%86%A4%ED%99%94",
+      "aiCount": 2,
+      "aiTotal": 6,
+      "bestRank": 4,
+      "appearances": [
+        {
+          "questionId": "sports-running-best-general-2",
+          "questionText": "마라톤 대회용 카본 러닝화 추천해 줘",
+          "responseCount": 2,
+          "bestRank": 4
+        }
+      ],
+      "wide": {
+        "options": [],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": false,
+        "sourceUrl": null,
+        "checkedAt": null,
+        "note": null
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "366443da-8bb6-4dda-a640-c6d0b3be865d",
+      "name": "뉴발란스 퓨어셀 레벨 v4",
+      "brand": "뉴발란스",
+      "entitySlug": "뉴발란스-퓨어셀-레벨-v4",
+      "url": "https://www.genrank.com/ko-kr/e/%EB%89%B4%EB%B0%9C%EB%9E%80%EC%8A%A4-%ED%93%A8%EC%96%B4%EC%85%80-%EB%A0%88%EB%B2%A8-v4",
+      "aiCount": 2,
+      "aiTotal": 6,
+      "bestRank": 4,
+      "appearances": [
+        {
+          "questionId": "sports-running-best-general",
+          "questionText": "요즘 많이 신는 러닝화 추천해 줘",
+          "responseCount": 1,
+          "bestRank": 4
+        },
+        {
+          "questionId": "running-shoes-offer-value-money-ko",
+          "questionText": "가성비 좋은 러닝화는?",
+          "responseCount": 1,
+          "bestRank": 5
+        },
+        {
+          "questionId": "fashion-shoes-best-wide-feet",
+          "questionText": "발볼 넓은 사람한테 편한 운동화 추천해 줘",
+          "responseCount": 1,
+          "bestRank": 5
+        }
+      ],
+      "wide": {
+        "options": [
+          "2E"
+        ],
+        "sizesMinMm": 250,
+        "sizesMaxMm": 300,
+        "verified": true,
+        "sourceUrl": "https://kream.co.kr/products/416390",
+        "checkedAt": "2026-12-25",
+        "note": "KREAM '퓨어셀 레벨 v4 - 2E 와이드'(MFCXLG4 등) 매물 확인 — KR 250~300, 4E 미확인."
+      },
+      "inWideQuestion": true
+    },
+    {
+      "id": "6213f2d4-b3ee-4170-af63-dd0be212f13f",
+      "name": "호카 가비오타 6",
+      "brand": "호카",
+      "entitySlug": "호카-가비오타-6",
+      "url": "https://www.genrank.com/ko-kr/e/%ED%98%B8%EC%B9%B4-%EA%B0%80%EB%B9%84%EC%98%A4%ED%83%80-6",
+      "aiCount": 2,
+      "aiTotal": 6,
+      "bestRank": 4,
+      "appearances": [
+        {
+          "questionId": "sports-running-best-general-3",
+          "questionText": "무릎 부담 적은 쿠션 러닝화 추천해 줘",
+          "responseCount": 2,
+          "bestRank": 4
+        }
+      ],
+      "wide": {
+        "options": [
+          "와이드",
+          "엑스트라 와이드"
+        ],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://au.hoka.com/products/gaviota-6-wide-1171934-sdstb-sdstb",
+        "checkedAt": "2026-12-25",
+        "note": "HOKA 공식몰 Gaviota 6 Wide + 미국 판매처 Extra Wide(4E) 확인."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "45f34e64-d9b6-4f94-87d6-73c42b09e041",
+      "name": "호카 클리프턴",
+      "brand": "호카",
+      "entitySlug": "호카-클리프턴",
+      "url": "https://www.genrank.com/ko-kr/e/%ED%98%B8%EC%B9%B4-%ED%81%B4%EB%A6%AC%ED%94%84%ED%84%B4",
+      "aiCount": 2,
+      "aiTotal": 6,
+      "bestRank": 4,
+      "appearances": [
+        {
+          "questionId": "running-shoes-beginners-ko",
+          "questionText": "러닝 입문자에게 좋은 러닝화는?",
+          "responseCount": 2,
+          "bestRank": 4
+        }
+      ],
+      "wide": {
+        "options": [
+          "와이드"
+        ],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://kream.co.kr/products/1000982",
+        "checkedAt": "2026-12-25",
+        "note": "클리프턴 10·11 와이드(2E) KREAM·크로켓 매물 확인 — 시리즈 기준."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "26ec700c-a9f2-4c52-95e9-09bc63eb8183",
+      "name": "ASICS Metaspeed Sky Tokyo",
+      "brand": "ASICS",
+      "entitySlug": "asics-metaspeed-sky-tokyo",
+      "url": "https://www.genrank.com/ko-kr/e/asics-metaspeed-sky-tokyo",
+      "aiCount": 2,
+      "aiTotal": 6,
+      "bestRank": 4,
+      "appearances": [
+        {
+          "questionId": "sports-running-best-general-2",
+          "questionText": "마라톤 대회용 카본 러닝화 추천해 줘",
+          "responseCount": 2,
+          "bestRank": 4
+        }
+      ],
+      "wide": {
+        "options": [],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://pairgood.com/shoes/asics-metaspeed-sky-tokyo",
+        "checkedAt": "2026-12-25",
+        "note": "ASICS SS26 기술시트 Width STD, RunRepeat Widths available: Normal — 표준 폭만."
+      },
+      "inWideQuestion": false
+    },
+    {
+      "id": "b5fd4743-bf60-4b5c-b9e2-5f079424491e",
+      "name": "New Balance 480",
+      "brand": "뉴발란스",
+      "entitySlug": "new-balance-480-general-model",
+      "url": "https://www.genrank.com/ko-kr/e/new-balance-480-general-model",
+      "aiCount": 2,
+      "aiTotal": 6,
+      "bestRank": 5,
+      "appearances": [
+        {
+          "questionId": "sports-running-best-general",
+          "questionText": "요즘 많이 신는 러닝화 추천해 줘",
+          "responseCount": 1,
+          "bestRank": 5
+        },
+        {
+          "questionId": "running-shoes-offer-value-money-ko",
+          "questionText": "가성비 좋은 러닝화는?",
+          "responseCount": 1,
+          "bestRank": 6
+        }
+      ],
+      "wide": {
+        "options": [
+          "4E"
+        ],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": true,
+        "sourceUrl": "https://www.nbkorea.com/product/searchResult.action?schWord=480",
+        "checkedAt": "2026-12-25",
+        "note": "뉴발란스 코리아 480v5(여성) 4E(XX와이드) 확인 — 남성 와이드는 확인 못 함."
+      },
+      "inWideQuestion": false
+    }
+  ],
+  "unspoken": [
+    {
+      "id": "u1",
+      "kind": "confirmed",
+      "stat": "28/36편",
+      "statement": "러닝화 질문 6개 답변 36편 중 '발볼·와이드'를 말한 답 (78%)",
+      "basis": "GenRank API 답 원문 집계(2026-12-20 주) — 대부분 \"발볼이 넓으면 와이드 버전을 고르라\"는 일반 조언이거나 발볼 정보를 묻는 말."
+    },
+    {
+      "id": "u2",
+      "kind": "confirmed",
+      "stat": "5편",
+      "statement": "그중 '2E·4E' 같은 폭 표기까지 꺼낸 답",
+      "basis": "특정 모델·사이즈의 2E/4E 옵션을 짚어 준 답은 이만큼뿐 — 나머지는 \"와이드 버전을 고르라\"는 브랜드 단위 조언."
+    },
+    {
+      "id": "u3",
+      "kind": "confirmed",
+      "stat": "6/6편",
+      "statement": "'발볼 넓은 사람' 질문 답변 중 2E·4E·와이드를 말한 답 (답변 6편 중)",
+      "basis": "같은 주 GenRank '신발 및 스니커즈' 질문 답 원문 집계 — 답변에서 와이드 전용으로 불린 모델명 14개(호카 클리프톤 와이드, 아식스 젤 컨텐드 10 엑스트라 와이드, 뉴발란스 E430 4E 등)"
+    },
+    {
+      "id": "u4",
+      "kind": "confirmed",
+      "stat": "8개",
+      "statement": "러닝화 질문 모델 150개와 '발볼 넓은 사람' 질문 모델 40개 중 겹친 모델",
+      "basis": "AI 3곳 이상이 부른 러닝화 모델 15개 중 겹친 건 2개 — '발볼이 넓다'는 조건을 넣으면 AI가 부르는 모델이 크게 바뀐다."
+    },
+    {
+      "id": "u5",
+      "kind": "confirmed",
+      "stat": "0개",
+      "statement": "러닝화 질문 6개 중 '발볼'을 물은 질문",
+      "basis": "질문 목록: 러닝 입문자에게 좋은 러닝화는? / 요즘 많이 신는 러닝화 추천해 줘 / 가성비 좋은 러닝화는? / 무릎 부담 적은 쿠션 러닝화 추천해 줘 / 마라톤 대회용 카본 러닝화 추천해 줘 / 러닝과 근력 운동을 같이 하는 하이브리드 트레이닝용 운동화 추천해 줘"
+    },
+    {
+      "id": "u6",
+      "kind": "confirmed",
+      "stat": "0개",
+      "statement": "GenRank에서 '러닝화 × 발볼'을 함께 물은 질문",
+      "basis": "러닝화 질문은 '러닝화 및 러닝 장비' 카테고리, 발볼 질문은 '신발 및 스니커즈' 카테고리로 나뉘어 측정 중"
+    }
+  ],
+  "stats": {
+    "shoeQuestionCount": 6,
+    "shoeAnswers": 36,
+    "shoeWideAny": 28,
+    "shoeWideGrade": 5,
+    "wideAnswers": 6,
+    "wideWideMentions": 6,
+    "wideGradeMentions": 6,
+    "wideNamedEntityCount": 14,
+    "shoeEntityCount": 150,
+    "wideEntityCount": 40,
+    "intersectionCount": 8,
+    "topModelCount": 15,
+    "topModelIntersection": 2,
+    "minAiCount": 2
+  },
+  "citationSummary": {
+    "total": 313,
+    "answersWithCitations": 48,
+    "answersTotal": 48,
+    "distinctDomains": 99,
+    "topDomains": [
+      {
+        "domain": "product.shopping.naver.com",
+        "count": 69
+      },
+      {
+        "domain": "blog.naver.com",
+        "count": 33
+      },
+      {
+        "domain": "youtube.com",
+        "count": 24
+      },
+      {
+        "domain": "m.blog.naver.com",
+        "count": 9
+      },
+      {
+        "domain": "shopping.google.com",
+        "count": 9
+      },
+      {
+        "domain": "news.jkn.co.kr",
+        "count": 9
+      },
+      {
+        "domain": "reddit.com",
+        "count": 9
+      },
+      {
+        "domain": "runningwikii.com",
+        "count": 8
+      }
+    ],
+    "types": [
+      {
+        "type": "other",
+        "count": 108
+      },
+      {
+        "type": "shopping",
+        "count": 89
+      },
+      {
+        "type": "portal",
+        "count": 51
+      },
+      {
+        "type": "social",
+        "count": 27
+      },
+      {
+        "type": "community",
+        "count": 20
+      },
+      {
+        "type": "media",
+        "count": 18
+      }
+    ]
+  },
+  "panel": [
+    {
+      "id": "anthropic/claude-haiku-5.5",
+      "name": "Claude Haiku 5.5",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "google/gemini-3.5-flash-lite",
+      "name": "Gemini 3.5 Flash-Lite",
+      "provider": "Google"
+    },
+    {
+      "id": "openai/gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "serpapi/google-ai-overview",
+      "name": "Google AI Overviews",
+      "provider": "Google"
+    },
+    {
+      "id": "serpapi/naver-ai-mode",
+      "name": "Naver AI Tab",
+      "provider": "Naver"
+    },
+    {
+      "id": "serpapi/naver-ai-overview",
+      "name": "Naver AI Briefing",
+      "provider": "Naver"
+    }
+  ],
+  "sources": [
+    {
+      "label": "GenRank · 러닝화 및 러닝 장비 카테고리",
+      "url": "https://www.genrank.com/ko-kr/c/products-sports-running"
+    },
+    {
+      "label": "GenRank · 발볼 넓은 사람한테 편한 운동화 질문",
+      "url": "https://www.genrank.com/ko-kr/q/fashion-shoes-best-wide-feet"
+    },
+    {
+      "label": "GenRank · 신발 및 스니커즈 카테고리",
+      "url": "https://www.genrank.com/ko-kr/c/products-fashion-shoes"
+    },
+    {
+      "label": "발볼 등급 참고 — 뉴발란스 폭 차트 정리본",
+      "url": "https://sizeruler.com/foot-width/"
+    }
+  ]
+}

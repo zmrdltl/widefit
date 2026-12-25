@@ -1,0 +1,181 @@
+/**
+ * 발볼 등급 판정 — 발 길이별 '뉴발란스 폭 차트(남성/여성)' 기준값을 선형 보간해
+ * 내 발볼(mm)이 어느 폭 칸에 가장 가까운지 고른다.
+ *
+ * 출처: sizeruler.com '발볼 넓은 기준' 문서에 정리된 뉴발란스 폭별 발 너비 차트
+ *        (https://sizeruler.com/foot-width/, 2026-12-25 열람).
+ * 브랜드마다 러스트(골)가 달라 같은 2E도 다르므로, 이 등급은 '매장에서 확인할 기준'이지
+ * 구매 확정값이 아니다. 등급 표기는 뉴발란스 기준(남성 B·D·2E·4E / 여성 2A·B·D·2E)이다.
+ */
+
+export type Sex = 'men' | 'women';
+export type WidthGrade = 'narrow' | 'standard' | 'wide' | 'extraWide';
+
+export interface WidthRow {
+  lengthMm: number;
+  narrow: number;
+  standard: number;
+  wide: number;
+  extraWide: number;
+}
+
+export interface WidthChart {
+  codes: readonly [string, string, string, string];
+  rows: readonly WidthRow[];
+  sourceUrl: string;
+  sourceLabel: string;
+}
+
+const SOURCE_URL = 'https://sizeruler.com/foot-width/';
+const SOURCE_LABEL = '뉴발란스 공개 폭 차트(정리본) 기준';
+
+export const WIDTH_CHARTS: Record<Sex, WidthChart> = {
+  men: {
+    codes: ['B', 'D', '2E', '4E'],
+    rows: [
+      { lengthMm: 250, narrow: 96, standard: 99, wide: 103, extraWide: 106 },
+      { lengthMm: 255, narrow: 97, standard: 100, wide: 104, extraWide: 107 },
+      { lengthMm: 260, narrow: 98, standard: 101, wide: 105, extraWide: 108 },
+      { lengthMm: 265, narrow: 99, standard: 102, wide: 106, extraWide: 109 },
+      { lengthMm: 270, narrow: 100, standard: 104, wide: 107, extraWide: 110 },
+      { lengthMm: 275, narrow: 101, standard: 105, wide: 108, extraWide: 111 },
+      { lengthMm: 280, narrow: 102, standard: 106, wide: 109, extraWide: 113 },
+      { lengthMm: 285, narrow: 103, standard: 107, wide: 110, extraWide: 114 },
+      { lengthMm: 290, narrow: 104, standard: 108, wide: 111, extraWide: 115 },
+      { lengthMm: 295, narrow: 105, standard: 109, wide: 113, extraWide: 116 },
+      { lengthMm: 300, narrow: 106, standard: 110, wide: 114, extraWide: 117 },
+    ],
+    sourceUrl: SOURCE_URL,
+    sourceLabel: SOURCE_LABEL,
+  },
+  women: {
+    codes: ['2A', 'B', 'D', '2E'],
+    rows: [
+      { lengthMm: 220, narrow: 78, standard: 81, wide: 85, extraWide: 88 },
+      { lengthMm: 225, narrow: 79, standard: 83, wide: 86, extraWide: 89 },
+      { lengthMm: 230, narrow: 80, standard: 84, wide: 87, extraWide: 90 },
+      { lengthMm: 235, narrow: 81, standard: 85, wide: 88, extraWide: 92 },
+      { lengthMm: 240, narrow: 82, standard: 86, wide: 89, extraWide: 93 },
+      { lengthMm: 245, narrow: 83, standard: 87, wide: 90, extraWide: 94 },
+      { lengthMm: 250, narrow: 84, standard: 88, wide: 92, extraWide: 95 },
+      { lengthMm: 255, narrow: 85, standard: 89, wide: 93, extraWide: 96 },
+      { lengthMm: 260, narrow: 86, standard: 90, wide: 94, extraWide: 97 },
+      { lengthMm: 265, narrow: 87, standard: 91, wide: 95, extraWide: 98 },
+      { lengthMm: 270, narrow: 88, standard: 92, wide: 96, extraWide: 99 },
+    ],
+    sourceUrl: SOURCE_URL,
+    sourceLabel: SOURCE_LABEL,
+  },
+};
+
+export const GRADE_KO: Record<WidthGrade, string> = {
+  narrow: '좁음',
+  standard: '보통',
+  wide: '넓음',
+  extraWide: '아주 넓음',
+};
+
+export interface WidthThresholds {
+  narrow: number;
+  standard: number;
+  wide: number;
+  extraWide: number;
+}
+
+/** 표 범위 밖이면 끝값으로 고정, 안이면 인접 두 행을 선형 보간(0.1mm 단위). */
+export function interpolateThresholds(lengthMm: number, sex: Sex): WidthThresholds {
+  const { rows } = WIDTH_CHARTS[sex];
+  const first = rows[0]!;
+  const last = rows[rows.length - 1]!;
+  if (!Number.isFinite(lengthMm) || lengthMm <= first.lengthMm) {
+    return { narrow: first.narrow, standard: first.standard, wide: first.wide, extraWide: first.extraWide };
+  }
+  if (lengthMm >= last.lengthMm) {
+    return { narrow: last.narrow, standard: last.standard, wide: last.wide, extraWide: last.extraWide };
+  }
+  for (let i = 0; i < rows.length - 1; i++) {
+    const lo = rows[i]!;
+    const hi = rows[i + 1]!;
+    if (lengthMm >= lo.lengthMm && lengthMm <= hi.lengthMm) {
+      const t = (lengthMm - lo.lengthMm) / (hi.lengthMm - lo.lengthMm);
+      const mix = (k: keyof Omit<WidthRow, 'lengthMm'>) =>
+        Math.round((lo[k] + (hi[k] - lo[k]) * t) * 10) / 10;
+      return { narrow: mix('narrow'), standard: mix('standard'), wide: mix('wide'), extraWide: mix('extraWide') };
+    }
+  }
+  return { narrow: last.narrow, standard: last.standard, wide: last.wide, extraWide: last.extraWide };
+}
+
+export interface GradeResult {
+  sex: Sex;
+  grade: WidthGrade;
+  /** 예: 'D' / '2E' */
+  gradeCode: string;
+  /** 예: '보통' / '넓음' */
+  gradeLabel: string;
+  /** 예: '2E · 넓음' */
+  label: string;
+  ratioPct: number;
+  thresholds: WidthThresholds;
+  /** 같은 발 길이의 '표준(D/B)' 기준값과 비교한 차이(mm). +면 표준보다 넓음 */
+  deltaFromStandardMm: number;
+  /** 내 발볼과 가장 가까운 기준값의 차이(mm) */
+  nearestDistanceMm: number;
+  sourceUrl: string;
+  sourceLabel: string;
+}
+
+/** 발볼(mm)이 어느 폭 칸에 가장 가까운지 고른다. */
+export function classifyWidth(lengthMm: number, widthMm: number, sex: Sex): GradeResult {
+  const chart = WIDTH_CHARTS[sex];
+  const thresholds = interpolateThresholds(lengthMm, sex);
+  const candidates: Array<[WidthGrade, number]> = [
+    ['narrow', thresholds.narrow],
+    ['standard', thresholds.standard],
+    ['wide', thresholds.wide],
+    ['extraWide', thresholds.extraWide],
+  ];
+  let best: [WidthGrade, number] = candidates[0]!;
+  let bestDist = Math.abs(widthMm - best[1]);
+  for (const c of candidates.slice(1)) {
+    const d = Math.abs(widthMm - c[1]);
+    if (d < bestDist) {
+      best = c;
+      bestDist = d;
+    }
+  }
+  const idx = candidates.findIndex((c) => c[0] === best[0]);
+  const grade = best[0];
+  const gradeCode = chart.codes[idx]!;
+  const gradeLabel = GRADE_KO[grade];
+  return {
+    sex,
+    grade,
+    gradeCode,
+    gradeLabel,
+    label: `${gradeCode} · ${gradeLabel}`,
+    ratioPct: (widthMm / lengthMm) * 100,
+    thresholds,
+    deltaFromStandardMm: widthMm - thresholds.standard,
+    nearestDistanceMm: bestDist,
+    sourceUrl: chart.sourceUrl,
+    sourceLabel: chart.sourceLabel,
+  };
+}
+
+/** 검색·필터용: 이 등급이 '와이드(2E)·아주 넓음(4E)' 쪽인지. */
+export function needsWideOption(grade: WidthGrade): boolean {
+  return grade === 'wide' || grade === 'extraWide';
+}
+
+/**
+ * 발 길이(mm)로 매장에서 물어볼 신발 사이즈 후보 2개(KR mm 표기).
+ * 5mm 단위로 올림한 값과 그 +5mm. 예) 268 → [270, 275], 270 → [270, 275].
+ * 브랜드 여유분(+5~10mm)은 매장에서 확인하도록 안내한다.
+ */
+export function suggestShoeSizes(lengthMm: number): [number, number] {
+  const rounded = Math.ceil(lengthMm / 5) * 5;
+  const firstSize = Math.min(320, Math.max(210, rounded));
+  const secondSize = Math.min(325, firstSize + 5);
+  return [firstSize, secondSize];
+}

@@ -1,0 +1,375 @@
+{
+  "meta": {
+    "checkedAt": "2026-12-25",
+    "note": "GenRank 엔티티 slug별 공식 와이드 옵션 확인표. 제조사 공식몰·공식 판매 페이지·주요 판매처 매물을 직접 검색해 확인한 것만 verified:true. verified:false(표에 없음)는 화면에서 '확인 못 함'으로 표시한다. checkedAt·sourceUrl은 확인 시점의 근거이며 재고·판매 여부를 보장하지 않는다.",
+    "sources": "제조사 공식몰(asics.co.kr, nike.com/kr, nbkorea.com, hoka.com, adidas.co.kr) + 국내 판매처·리뷰(KREAM, 현대Hmall, 다나와, 무신사, RunRepeat, ASICS 기술시트 PDF)"
+  },
+  "models": {
+    "아식스-노바블라스트5": {
+      "brand": "ASICS",
+      "options": [
+        "2E"
+      ],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://kream.co.kr/products/433210",
+      "checkedAt": "2026-12-25",
+      "note": "2E 와이드 실물 매물 확인(KREAM·롯데ON). KR 사이즈 범위는 미확인."
+    },
+    "호카-본디-9": {
+      "brand": "호카",
+      "options": [
+        "와이드",
+        "엑스트라 와이드"
+      ],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://run.roundr.co.kr/products/hoka-bondi-9",
+      "checkedAt": "2026-12-25",
+      "note": "호카 공식 설명 기준 일반·와이드·엑스트라 와이드. 국내 KREAM '엑스트라 와이드' 매물 확인."
+    },
+    "adidas-adizero-evo-sl-2": {
+      "brand": "아디다스",
+      "options": [],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://allrunabout.com/blog/adidas-adizero-evo-sl-vs-asics-novablast-6-daily-2026",
+      "checkedAt": "2026-12-25",
+      "note": "아디다스 공식몰 'evo sl 와이드' 검색 결과 없음(2026-12-07 확인). 해외 리뷰도 단일 폭으로 표기."
+    },
+    "nike-alphafly-3-2": {
+      "brand": "나이키",
+      "options": [],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://www.sneakerlens.com/sizing/nike-alphafly-3/",
+      "checkedAt": "2026-12-25",
+      "note": "와이드(2E) 옵션 없음 — 표준 폭만."
+    },
+    "나이키-페가수스-41": {
+      "brand": "나이키",
+      "options": [
+        "와이드",
+        "엑스트라 와이드"
+      ],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://www.nike.com/kr/a/best-shoes-for-wide-feet",
+      "checkedAt": "2026-12-25",
+      "note": "나이키 코리아 와이드 안내 + 와이드(HQ/KREAM)·엑스트라 와이드(FN4932-002, 다나와) 확인."
+    },
+    "아디다스-아디제로-드롭셋-프로": {
+      "brand": "아디다스",
+      "options": [],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://www.alastairrunning.com/adidas-adizero-dropset-pro-review/",
+      "checkedAt": "2026-12-25",
+      "note": "와이드 옵션 없음(표준 폭만) — 리뷰·RunRepeat 표기."
+    },
+    "나이키-줌x-베이퍼플라이-4": {
+      "brand": "나이키",
+      "options": [],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://runrepeat.com/nike-vaporfly-4",
+      "checkedAt": "2026-12-25",
+      "note": "Normal 폭만(RunRepeat 실측·스펙)."
+    },
+    "asics-novablast-6-2": {
+      "brand": "ASICS",
+      "options": [
+        "2E"
+      ],
+      "sizesMinMm": 250,
+      "sizesMaxMm": 290,
+      "verified": true,
+      "sourceUrl": "https://kream.co.kr/products/983745",
+      "checkedAt": "2026-12-25",
+      "note": "2E 와이드 KR 250~290(롯데ON 표기) 확인."
+    },
+    "나이키-보메로-플러스": {
+      "brand": "나이키",
+      "options": [
+        "와이드",
+        "엑스트라 와이드"
+      ],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%EB%B3%B4%EB%A9%94%EB%A1%9C-%ED%94%8C%EB%9F%AC%EC%8A%A4-%EB%82%A8%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-SUmL0LYm",
+      "checkedAt": "2026-12-25",
+      "note": "나이키 코리아 와이드 페이지 + 미국 Extra Wide(IH3251-404) 확인."
+    },
+    "아식스-젤-님버스-28": {
+      "brand": "ASICS",
+      "options": [
+        "2E",
+        "4E"
+      ],
+      "sizesMinMm": 250,
+      "sizesMaxMm": 295,
+      "verified": true,
+      "sourceUrl": "https://www.asics.co.kr/p/AKR_112630227-251",
+      "checkedAt": "2026-12-25",
+      "note": "아식스 공식몰 4E(1011C145) + 2E(112630226) 확인, KR 250~295."
+    },
+    "뉴발란스-1080-v15": {
+      "brand": "뉴발란스",
+      "options": [
+        "2E",
+        "4E"
+      ],
+      "sizesMinMm": 250,
+      "sizesMaxMm": 300,
+      "verified": true,
+      "sourceUrl": "https://www.nbkorea.com/product/searchResult.action?schWord=1080V15MEN",
+      "checkedAt": "2026-12-25",
+      "note": "뉴발란스 공식몰 남성 2E·4E 확인."
+    },
+    "뉴발란스-880-v15": {
+      "brand": "뉴발란스",
+      "options": [
+        "2E",
+        "4E"
+      ],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://kream.co.kr/products/416388",
+      "checkedAt": "2026-12-25",
+      "note": "2E(KREAM·뉴발 공식몰) + 4E(크로켓) 확인."
+    },
+    "나이키-레볼루션-시리즈-8": {
+      "brand": "나이키",
+      "options": [
+        "와이드"
+      ],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://kream.co.kr/products/683053",
+      "checkedAt": "2026-12-25",
+      "note": "나이키 코리아 와이드(여성) 페이지·남성 와이드(KREAM·Hmall) 확인. 엑스트라 와이드 미확인."
+    },
+    "리복-나노-x5": {
+      "brand": "리복",
+      "options": [],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://runrepeat.com/reebok-nano-x-5",
+      "checkedAt": "2026-12-25",
+      "note": "남성은 표준 폭만(여성 와이드 있음)."
+    },
+    "brooks-adrenaline-gts": {
+      "brand": "브룩스",
+      "options": [
+        "2E",
+        "4E"
+      ],
+      "sizesMinMm": 250,
+      "sizesMaxMm": 300,
+      "verified": true,
+      "sourceUrl": "https://brooksrunning.com.sg/products/mens-adrenaline-gts-25",
+      "checkedAt": "2026-12-25",
+      "note": "브룩스 공식 D·2E·4E 폭 옵션 확인. KR 2E 250~300(플릿러너)."
+    },
+    "호카-클리프톤-와이드": {
+      "brand": "호카",
+      "options": [
+        "와이드"
+      ],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://kream.co.kr/products/1000982",
+      "checkedAt": "2026-12-25",
+      "note": "호카 클리프톤 11 와이드(2E) 국내 매물 확인."
+    },
+    "나이키-rev-8-wide": {
+      "brand": "나이키",
+      "options": [
+        "와이드"
+      ],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://kream.co.kr/products/683053",
+      "checkedAt": "2026-12-25",
+      "note": "나이키 레볼루션 8 와이드."
+    },
+    "new-balance-fresh-foam-x-1080-시리즈": {
+      "brand": "뉴발란스",
+      "options": [
+        "2E",
+        "4E"
+      ],
+      "sizesMinMm": 250,
+      "sizesMaxMm": 300,
+      "verified": true,
+      "sourceUrl": "https://www.nbkorea.com/product/searchResult.action?schWord=1080V15MEN",
+      "checkedAt": "2026-12-25",
+      "note": "1080 v15(2E·4E) 공식몰 확인 기준. 시리즈 구버전은 폭 구성이 다를 수 있음."
+    },
+    "나이키-하이브리드-rn": {
+      "brand": "나이키",
+      "options": [],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%95%98%EC%9D%B4%EB%B8%8C%EB%A6%AC%EB%93%9C-rn-%EB%82%A8%EC%84%B1-%ED%8A%B8%EB%A0%88%EC%9D%B4%EB%8B%9D%ED%99%94-yH11ycXI",
+      "checkedAt": "2026-12-25",
+      "note": "나이키 코리아 남·여 판매 페이지에 와이드 표기 없음(표준 폭만). KREAM·현대Hmall 매물도 단일 폭."
+    },
+    "나이키-페가수스42": {
+      "brand": "나이키",
+      "options": [
+        "와이드"
+      ],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%8E%98%EA%B0%80%EC%88%98%EC%8A%A4-42-%EB%82%A8%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-XuHjeH83/IR1228-108",
+      "checkedAt": "2026-12-25",
+      "note": "나이키 코리아 남·여 '와이드' 확인(IR1228-108·IR1228-001, IH1847-113). 엑스트라 와이드는 국내 출시 확인 안 됨."
+    },
+    "나이키-페가수스-시리즈": {
+      "brand": "나이키",
+      "options": [
+        "와이드",
+        "엑스트라 와이드"
+      ],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://www.nike.com/kr/w/wide-running-shoes-37v7jz7n28vzy7ok",
+      "checkedAt": "2026-12-25",
+      "note": "시리즈 기준 — 페가수스 41 와이드·엑스트라 와이드, 42 와이드. 나이키 코리아 와이드 러닝화 목록에서 확인."
+    },
+    "아식스-젤-님버스": {
+      "brand": "ASICS",
+      "options": [
+        "2E",
+        "4E"
+      ],
+      "sizesMinMm": 250,
+      "sizesMaxMm": 295,
+      "verified": true,
+      "sourceUrl": "https://www.asics.co.kr/p/AKR_112630227-251",
+      "checkedAt": "2026-12-25",
+      "note": "시리즈 기준 — 젤 님버스 28 2E(112630226)·4E(1011C145) 확인, KR 250~295."
+    },
+    "asics-metaspeed-sky-paris": {
+      "brand": "ASICS",
+      "options": [],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://www.asics.com/nz/en-nz/media/wysiwyg/pdf/AS-0429_TechSheets_SS25_Performance_Run.pdf",
+      "checkedAt": "2026-12-25",
+      "note": "ASICS SS25 기술시트 WIDTHS STD — 표준 폭만."
+    },
+    "뉴발란스-프레시폼-1080-v15": {
+      "brand": "뉴발란스",
+      "options": [
+        "2E",
+        "4E"
+      ],
+      "sizesMinMm": 250,
+      "sizesMaxMm": 300,
+      "verified": true,
+      "sourceUrl": "https://www.nbkorea.com/product/searchResult.action?schWord=1080V15MEN",
+      "checkedAt": "2026-12-25",
+      "note": "뉴발란스 공식몰 1080 v15 남성 2E·4E — 1080 v15와 같은 모델(엔티티 표기 차이)."
+    },
+    "온-클라우드-x4": {
+      "brand": "온",
+      "options": [],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://runrepeat.com/on-cloud-x-4",
+      "checkedAt": "2026-12-25",
+      "note": "RunRepeat 실측 리뷰 — Widths available: Normal, 와이드 옵션 없음."
+    },
+    "adidas-supernova-rise-3": {
+      "brand": "아디다스",
+      "options": [
+        "와이드"
+      ],
+      "sizesMinMm": 245,
+      "sizesMaxMm": 280,
+      "verified": true,
+      "sourceUrl": "https://kream.co.kr/products/923308",
+      "checkedAt": "2026-12-25",
+      "note": "국내 공식판매처 '슈퍼노바 라이즈 3 와이드'(JQ5953) 확인 — KR 245~280, 엑스트라 와이드 미확인."
+    },
+    "뉴발란스-퓨어셀-레벨-v4": {
+      "brand": "뉴발란스",
+      "options": [
+        "2E"
+      ],
+      "sizesMinMm": 250,
+      "sizesMaxMm": 300,
+      "verified": true,
+      "sourceUrl": "https://kream.co.kr/products/416390",
+      "checkedAt": "2026-12-25",
+      "note": "KREAM '퓨어셀 레벨 v4 - 2E 와이드'(MFCXLG4 등) 매물 확인 — KR 250~300, 4E 미확인."
+    },
+    "호카-가비오타-6": {
+      "brand": "호카",
+      "options": [
+        "와이드",
+        "엑스트라 와이드"
+      ],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://au.hoka.com/products/gaviota-6-wide-1171934-sdstb-sdstb",
+      "checkedAt": "2026-12-25",
+      "note": "HOKA 공식몰 Gaviota 6 Wide + 미국 판매처 Extra Wide(4E) 확인."
+    },
+    "호카-클리프턴": {
+      "brand": "호카",
+      "options": [
+        "와이드"
+      ],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://kream.co.kr/products/1000982",
+      "checkedAt": "2026-12-25",
+      "note": "클리프턴 10·11 와이드(2E) KREAM·크로켓 매물 확인 — 시리즈 기준."
+    },
+    "asics-metaspeed-sky-tokyo": {
+      "brand": "ASICS",
+      "options": [],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://pairgood.com/shoes/asics-metaspeed-sky-tokyo",
+      "checkedAt": "2026-12-25",
+      "note": "ASICS SS26 기술시트 Width STD, RunRepeat Widths available: Normal — 표준 폭만."
+    },
+    "new-balance-480-general-model": {
+      "brand": "뉴발란스",
+      "options": [
+        "4E"
+      ],
+      "sizesMinMm": null,
+      "sizesMaxMm": null,
+      "verified": true,
+      "sourceUrl": "https://www.nbkorea.com/product/searchResult.action?schWord=480",
+      "checkedAt": "2026-12-25",
+      "note": "뉴발란스 코리아 480v5(여성) 4E(XX와이드) 확인 — 남성 와이드는 확인 못 함."
+    }
+  }
+}

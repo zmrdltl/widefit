@@ -1,0 +1,141 @@
+/**
+ * 화면이 읽는 스냅샷 스키마.
+ *
+ * - 지금 저장소에 들어 있는 값은 `snapshot.sample.json` (mode: "MOCK") — API 키 발급 전 화면 확인용 샘플.
+ * - API 키가 도착하면 `scripts/fetch-genrank.mjs` 가 `data/genrank-{week}.snapshot.json` (mode: "LIVE")을
+ *   만들고, 그 파일을 `snapshot.sample.json` 자리에 덮어써 빌드한다. 스키마는 동일하다.
+ */
+
+export type DataMode = 'MOCK' | 'LIVE';
+
+export interface SnapshotMeta {
+  mode: DataMode;
+  /** MOCK일 때 화면 모든 데이터 영역에 붙는 배지 문구. LIVE면 null. */
+  mockLabel: string | null;
+  source: 'GenRank.com';
+  /** 주 시작 일요일(YYYY-MM-DD) */
+  weekStart: string;
+  /** 사람이 읽는 주 표기. 예) "2026년 12월 20일 주" */
+  weekLabel: string;
+  /** 예) "2026-52주" */
+  edition: string;
+  methodologyVersion: string;
+  fetchedAt: string;
+  note: string;
+}
+
+export interface QuestionSummary {
+  id: string;
+  /** API 프로브 전에는 모르는 slug는 null (가짜 주소를 만들지 않는다) */
+  slug: string | null;
+  text: string;
+  /** 'shoe' = 러닝화 질문, 'gear' = 러닝 벨트 등 장비 질문, 'wide' = 발볼 질문 */
+  role?: 'shoe' | 'gear' | 'wide';
+  categoryKey: string | null;
+  categoryName: string;
+  responsesTotal: number;
+  /** 답변 중 '발볼·와이드·2E·4E'를 말한 답의 수 */
+  wideMentionResponses: number;
+  /** GenRank.com 공개 페이지 주소 */
+  url: string;
+}
+
+export interface ModelAppearance {
+  questionId: string;
+  questionText: string;
+  /** 이 질문 답변 중 이 모델을 부른 답의 수 */
+  responseCount: number;
+  /** 이 질문 답변들에서 가장 좋았던 순서 */
+  bestRank: number | null;
+}
+
+export interface WideOptionInfo {
+  /** 공식 와이드 옵션 표기. 예) ["2E", "4E"], ["와이드", "엑스트라 와이드"] */
+  options: string[];
+  sizesMinMm: number | null;
+  sizesMaxMm: number | null;
+  /** 제조사·판매 페이지에서 확인한 모델인지. true + 빈 options = "와이드 옵션 없음", false = "확인 못 함" */
+  verified: boolean;
+  sourceUrl: string | null;
+  checkedAt: string | null;
+  note?: string | null;
+}
+
+export interface RecommendationModel {
+  id: string;
+  name: string;
+  brand: string;
+  entitySlug: string | null;
+  /** GenRank.com 브랜드 페이지 주소 */
+  url: string;
+  /** 6곳 중 몇 곳의 답변이 이 모델을 불렀는지 */
+  aiCount: number;
+  aiTotal: number;
+  /** 러닝화 질문들에서의 최고 순서 (1이 가장 먼저) */
+  bestRank: number | null;
+  appearances: ModelAppearance[];
+  wide: WideOptionInfo;
+  /** 발볼 넓은 사람 질문에서도 호명된 모델인지 */
+  inWideQuestion?: boolean;
+}
+
+export interface UnspokenFact {
+  id: string;
+  /** 'confirmed' = 공개 페이지에서 직접 확인한 사실, 'sample' = API 프로브 전 샘플 값 */
+  kind: 'confirmed' | 'sample';
+  stat: string;
+  statement: string;
+  basis: string;
+}
+
+export interface SourceLink {
+  label: string;
+  url: string;
+}
+
+export interface SnapshotStats {
+  shoeQuestionCount: number;
+  shoeAnswers: number;
+  shoeWideAny: number;
+  shoeWideGrade: number;
+  wideAnswers: number;
+  wideWideMentions: number;
+  wideGradeMentions: number;
+  wideNamedEntityCount: number;
+  shoeEntityCount: number;
+  wideEntityCount: number;
+  intersectionCount: number;
+  topModelCount: number;
+  topModelIntersection: number;
+  minAiCount: number;
+}
+
+export interface CitationSummary {
+  total: number;
+  answersWithCitations: number;
+  answersTotal: number;
+  distinctDomains: number;
+  topDomains: Array<{ domain: string; count: number }>;
+  types: Array<{ type: string; count: number }>;
+}
+
+export interface PanelModel {
+  id: string;
+  name: string;
+  provider: string;
+}
+
+export interface Snapshot {
+  meta: SnapshotMeta;
+  questions: QuestionSummary[];
+  models: RecommendationModel[];
+  unspoken: UnspokenFact[];
+  sources: SourceLink[];
+  stats?: SnapshotStats;
+  citationSummary?: CitationSummary;
+  panel?: PanelModel[];
+}
+
+export function isMock(snapshot: Snapshot): boolean {
+  return snapshot.meta.mode === 'MOCK';
+}

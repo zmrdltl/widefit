@@ -1,0 +1,25 @@
+{
+  "name": "hanchisu",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "한치수 — 신용카드로 발 길이·발볼을 재서 AI 6곳 추천 러닝화의 와이드(2E/4E) 옵션과 맞춰 보는 모바일 웹",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "fetch:genrank": "node scripts/fetch-genrank.mjs",
+    "probe:genrank": "node scripts/fetch-genrank.mjs --probe",
+    "screenshots": "python3 scripts/screenshots.py",
+    "snapshot:from-raw": "node scripts/fetch-genrank.mjs --from-raw data/genrank-2026-12-20.raw.json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
