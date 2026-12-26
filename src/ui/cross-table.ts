@@ -5,13 +5,26 @@
 
 import type { RecommendationModel, Snapshot } from '../data/types';
 import type { GradeResult } from '../lib/grade';
-import { filterModelsForFoot, sortModels, WIDE_TIER_LABEL, wideSourceTier, wideTierLabel, wideSummary } from '../lib/recommend';
+import { needsWideOption } from '../lib/grade';
+import {
+  partitionModelsForFoot,
+  sizeRangeBadge,
+  sizeRangeStatus,
+  sortModels,
+  WIDE_TIER_LABEL,
+  wideSourceTier,
+  wideTierLabel,
+  wideSummary,
+  type SizeRangeStatus,
+} from '../lib/recommend';
 import { el, qs } from './dom';
 
 export interface CrossTableState {
   grade: GradeResult | null;
   filterMine: boolean;
   selectedId: string | null;
+  /** 추천 발 사이즈 첫 값(mm) — 확인 범위(최소/최대 mm) 비교용 */
+  requestedSizeMm?: number | null;
 }
 
 export interface CrossTableCallbacks {
@@ -52,10 +65,15 @@ export function mountCrossTable(
         <button type="button" class="seg-btn" data-filter="all" aria-pressed="true">전체</button>
       </div>
       <p class="cross-count" data-out="count"></p>
+      <p class="cross-notice" data-out="notice" hidden></p>
     </div>
     <ol class="model-list" data-out="list"></ol>
     <button type="button" class="btn btn-small btn-more" data-act="more" hidden></button>
     <p class="cross-empty" data-out="empty" hidden></p>
+    <section class="excluded-block" data-out="excludedBlock" hidden aria-label="확인 범위 초과 — 추천에서 제외">
+      <h3 class="excluded-title" data-out="excludedTitle"></h3>
+      <ul class="excluded-list" data-out="excludedList"></ul>
+    </section>
     <details class="question-index">
       <summary>이번 주 측정 질문 <span class="summary-note" data-out="qcount"></span></summary>
       <ol class="question-list" data-out="questions"></ol>
@@ -66,9 +84,13 @@ export function mountCrossTable(
   const btnMine = qs<HTMLButtonElement>(root, '[data-filter="mine"]');
   const btnAll = qs<HTMLButtonElement>(root, '[data-filter="all"]');
   const countEl = qs(root, '[data-out="count"]');
+  const noticeEl = qs(root, '[data-out="notice"]');
   const listEl = qs<HTMLOListElement>(root, '[data-out="list"]');
   const btnMore = qs<HTMLButtonElement>(root, '[data-act="more"]');
   const emptyEl = qs(root, '[data-out="empty"]');
+  const excludedBlock = qs(root, '[data-out="excludedBlock"]');
+  const excludedTitle = qs(root, '[data-out="excludedTitle"]');
+  const excludedList = qs<HTMLUListElement>(root, '[data-out="excludedList"]');
   const qListEl = qs<HTMLOListElement>(root, '[data-out="questions"]');
   const qCountEl = qs(root, '[data-out="qcount"]');
 
@@ -111,6 +133,50 @@ export function mountCrossTable(
     const id = target.dataset.modelId;
     if (id) callbacks.onSelect(id);
   });
+
+  function sizeBadgeFor(
+    model: RecommendationModel,
+    state: CrossTableState,
+  ): { text: string; status: SizeRangeStatus } | null {
+    const grade = state.grade;
+    const req = state.requestedSizeMm ?? null;
+    if (!grade || req == null) return null;
+    const options = model.wide.options.filter((o) => o.trim().length > 0);
+    if (options.length === 0) return null;
+    if (grade.sex === 'women' && needsWideOption(grade.grade)) {
+      return { text: `제조사 여성 와이드·${grade.gradeCode} 표기 확인 필요`, status: 'unknown' };
+    }
+    if (!needsWideOption(grade.grade)) return null;
+    const text = sizeRangeBadge(model.wide, req);
+    if (!text) return null;
+    return { text, status: sizeRangeStatus(model.wide, req) };
+  }
+
+  function renderExcludedRow(model: RecommendationModel, state: CrossTableState): HTMLLIElement {
+    const req = state.requestedSizeMm ?? null;
+    const status = sizeRangeStatus(model.wide, req);
+    const text = sizeRangeBadge(model.wide, req) ?? '확인 범위 밖';
+    const li = el('li', { class: 'excluded-row', 'data-size-status': status });
+    const head = el('div', { class: 'excluded-head' }, [
+      el('span', { class: 'excluded-name' }, [model.name]),
+      el('span', { class: 'size-check', 'data-size-status': status }, [text]),
+    ]);
+    const range =
+      model.wide.sizesMinMm != null && model.wide.sizesMaxMm != null
+        ? ` · 확인 범위 ${model.wide.sizesMinMm}–${model.wide.sizesMaxMm}mm`
+        : '';
+    const meta = el('p', { class: 'excluded-meta' }, [
+      `${model.brand} · 와이드 ${model.wide.options.join(' · ')}${range} · 추천에서 제외`,
+    ]);
+    const link = el('a', {
+      class: 'model-link',
+      href: model.url,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+    }, ['GenRank에서 보기 ', el('span', { 'aria-hidden': 'true' }, ['↗'])]);
+    li.append(head, meta, link);
+    return li;
+  }
 
   function renderRow(model: RecommendationModel, index: number, state: CrossTableState): HTMLLIElement {
     const selected = state.selectedId === model.id;
@@ -160,6 +226,10 @@ export function mountCrossTable(
         wideParts.push(el('span', { class: 'wide-size' }, [`${model.wide.sizesMinMm}–${model.wide.sizesMaxMm}mm`]));
       }
       wideParts.push(badge(wideTierLabel(model.wide, mock)));
+      const sizeInfo = sizeBadgeFor(model, state);
+      if (sizeInfo) {
+        wideParts.push(el('span', { class: 'size-check', 'data-size-status': sizeInfo.status }, [sizeInfo.text]));
+      }
     } else {
       const noneTag = el('span', { class: 'wide-tag wide-none' }, [wideSummary(model.wide, mock)]);
       if (model.wide.note) noneTag.setAttribute('title', model.wide.note);
@@ -188,23 +258,51 @@ export function mountCrossTable(
 
   function update(state: CrossTableState): void {
     lastState = state;
-    const canFilter = state.grade !== null;
+    const gradeInfo = state.grade;
+    const canFilter = gradeInfo !== null;
     btnMine.disabled = !canFilter;
     btnMine.setAttribute('aria-pressed', String(state.filterMine && canFilter));
     btnAll.setAttribute('aria-pressed', String(!state.filterMine || !canFilter));
 
-    const grade = state.grade ? state.grade.grade : null;
-    const useFilter = state.filterMine && grade !== null;
-    const allShown = useFilter ? filterModelsForFoot(snapshot.models, grade) : sortModels(snapshot.models);
+    const requestedSizeMm = state.requestedSizeMm ?? null;
+    const result = gradeInfo
+      ? partitionModelsForFoot(snapshot.models, {
+          sex: gradeInfo.sex,
+          grade: gradeInfo.grade,
+          requestedSizeMm,
+        })
+      : null;
+    const useFilter = state.filterMine && gradeInfo !== null && result !== null;
+    const allShown = useFilter && result ? result.recommended : sortModels(snapshot.models);
+    const excluded = useFilter && result ? result.outOfRange : [];
     const hasMore = allShown.length > COLLAPSED_LIMIT;
     const shown = hasMore && !showAll ? allShown.slice(0, COLLAPSED_LIMIT) : allShown;
 
-    if (useFilter && state.grade) {
-      countEl.textContent = `전체 ${total}개 중 ${allShown.length}개 — ${state.grade.label} 기준, 와이드 옵션이 있는 모델만`;
-    } else if (!canFilter) {
+    if (useFilter && gradeInfo && result) {
+      if (result.womenWideUnverified) {
+        countEl.textContent = `전체 ${total}개 중 0개 — ${gradeInfo.label} 기준 · 확인된 와이드 옵션 데이터가 남성 기준이라 여성 추천은 보류했습니다`;
+      } else if (result.allWidthBasis) {
+        countEl.textContent = `전체 ${total}개 표시 — ${gradeInfo.label} 기준(와이드 옵션 미확인 포함)`;
+      } else {
+        const req = result.requestedSizeMm != null ? ` · 요청 ${result.requestedSizeMm}mm` : '';
+        const ex = excluded.length > 0 ? ` · 확인 범위 초과 ${excluded.length}개 제외` : '';
+        countEl.textContent = `전체 ${total}개 중 ${allShown.length}개 — ${gradeInfo.label} 기준${req}${ex}`;
+      }
+    } else if (!gradeInfo) {
       countEl.textContent = `러닝화 질문에서 2곳 이상의 AI가 부른 모델 ${total}개 · 발을 재면 '내 발에 맞는 모델만'으로 좁혀집니다`;
     } else {
-      countEl.textContent = `러닝화 질문에서 2곳 이상의 AI가 부른 모델 ${total}개 · 내 발볼 등급은 ${state.grade!.label}`;
+      const req = result && result.requestedSizeMm != null && needsWideOption(gradeInfo.grade)
+        ? ` · 요청 ${result.requestedSizeMm}mm 비교`
+        : '';
+      countEl.textContent = `러닝화 질문에서 2곳 이상의 AI가 부른 모델 ${total}개 · 내 발볼 등급은 ${gradeInfo.label}${req}`;
+    }
+
+    if (gradeInfo && result && result.womenWideUnverified) {
+      noticeEl.hidden = false;
+      noticeEl.textContent = `확인된 와이드 옵션 데이터는 남성 기준입니다 — 여성 ${gradeInfo.gradeCode}(${gradeInfo.gradeLabel}) 기준 추천은 보류하고, 제조사 여성 와이드·${gradeInfo.gradeCode} 표기 확인이 필요합니다.`;
+    } else {
+      noticeEl.hidden = true;
+      noticeEl.textContent = '';
     }
 
     listEl.replaceChildren(...shown.map((m, i) => renderRow(m, i, state)));
@@ -214,12 +312,28 @@ export function mountCrossTable(
       btnMore.textContent = showAll ? '접기' : `나머지 ${allShown.length - COLLAPSED_LIMIT}개 모델 더 보기`;
     }
 
+    if (useFilter && excluded.length > 0) {
+      excludedBlock.hidden = false;
+      excludedTitle.textContent = `확인 범위 초과 — 추천에서 제외 (${excluded.length}개)`;
+      excludedList.replaceChildren(...excluded.map((m) => renderExcludedRow(m, state)));
+    } else {
+      excludedBlock.hidden = true;
+      excludedTitle.textContent = '';
+      excludedList.replaceChildren();
+    }
+
     if (shown.length === 0) {
       emptyEl.hidden = false;
-      const needs4E = grade === 'extraWide';
-      emptyEl.textContent = needs4E
-        ? '아주 넓음(4E)에 맞는 4E 옵션 모델이 아직 확인되지 않았어요. “전체”로 바꿔 확인 못 한 모델을 보거나, 매장에서 4E·와이드 재고를 물어보세요.'
-        : '내 발볼에 맞는 모델이 없어요. “전체”로 바꾸거나 확인 못 한 모델을 매장에서 물어보세요.';
+      if (useFilter && gradeInfo && result?.womenWideUnverified) {
+        emptyEl.textContent = `여성 ${gradeInfo.gradeCode}(${gradeInfo.gradeLabel}) 기준 — 확인된 와이드 옵션 데이터가 남성 기준이라 자동 추천을 보류했습니다. 제조사 여성 와이드·${gradeInfo.gradeCode} 표기 확인이 필요합니다. “전체”에서 모델별 와이드 옵션을 보고 매장에서 여성 표기를 확인해 보세요.`;
+      } else if (useFilter && excluded.length > 0) {
+        emptyEl.textContent = `확인 범위 내 추천 후보가 없습니다. 요청 ${result?.requestedSizeMm ?? '—'}mm가 확인 범위를 넘는 모델 ${excluded.length}개는 아래 “확인 범위 초과 — 추천에서 제외”에 분리했습니다. “전체”에서 더 보거나 매장에 재고를 물어보세요.`;
+      } else {
+        const needs4E = gradeInfo?.sex === 'men' && gradeInfo.grade === 'extraWide';
+        emptyEl.textContent = needs4E
+          ? '아주 넓음(4E)에 맞는 4E 옵션 모델이 아직 확인되지 않았어요. “전체”로 바꿔 확인 못 한 모델을 보거나, 매장에서 4E·와이드 재고를 물어보세요.'
+          : '내 발볼에 맞는 모델이 없어요. “전체”로 바꾸거나 확인 못 한 모델을 매장에서 물어보세요.';
+      }
     } else {
       emptyEl.hidden = true;
       emptyEl.textContent = '';

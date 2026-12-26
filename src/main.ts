@@ -1,10 +1,10 @@
 import './style.css';
 import { snapshot, mockLabelOf } from './data/snapshot';
 import type { RecommendationModel } from './data/types';
-import type { GradeResult, WidthGrade } from './lib/grade';
-import { needsWideOption } from './lib/grade';
+import type { GradeResult } from './lib/grade';
+import { needsWideOption, suggestShoeSizes } from './lib/grade';
 import type { MeasurementResult } from './lib/measure';
-import { filterModelsForFoot, sortModels } from './lib/recommend';
+import { partitionModelsForFoot, sortModels, type FootFitSpec } from './lib/recommend';
 import { qs, qsa } from './ui/dom';
 import { mountCrossTable } from './ui/cross-table';
 import { mountMeasureView } from './ui/measure-view';
@@ -79,13 +79,23 @@ const crossView = mountCrossTable(qs(document, '#cross-table-root'), snapshot, {
   },
 });
 
-function visibleModels(grade: WidthGrade | null): RecommendationModel[] {
-  return grade ? filterModelsForFoot(snapshot.models, grade) : sortModels(snapshot.models);
+function footSpecOf(grade: GradeResult | null, measurement: MeasurementResult | null): FootFitSpec | null {
+  if (!grade) return null;
+  return {
+    sex: grade.sex,
+    grade: grade.grade,
+    requestedSizeMm: measurement ? suggestShoeSizes(measurement.lengthMm)[0] : null,
+  };
+}
+
+function visibleModels(grade: GradeResult | null, measurement: MeasurementResult | null): RecommendationModel[] {
+  return partitionModelsForFoot(snapshot.models, footSpecOf(grade, measurement)).recommended;
 }
 
 function reconcileSelection(): void {
-  const grade = state.grade ? state.grade.grade : null;
-  const visible = state.filterMine && grade ? visibleModels(grade) : sortModels(snapshot.models);
+  const visible = state.filterMine
+    ? visibleModels(state.grade, state.measurement)
+    : sortModels(snapshot.models);
   if (state.selectedId && !visible.some((m) => m.id === state.selectedId)) {
     state.selectedId = null;
   }
@@ -95,16 +105,18 @@ function reconcileSelection(): void {
 }
 
 function render(): void {
+  const requestedSizeMm = state.measurement ? suggestShoeSizes(state.measurement.lengthMm)[0] : null;
   crossView.update({
     grade: state.grade,
     filterMine: state.filterMine,
     selectedId: state.selectedId,
+    requestedSizeMm,
   });
 
   const model = snapshot.models.find((m) => m.id === state.selectedId) ?? null;
   let alternate: RecommendationModel | null = null;
   if (model) {
-    const fitting = filterModelsForFoot(snapshot.models, state.grade ? state.grade.grade : null);
+    const fitting = visibleModels(state.grade, state.measurement);
     alternate = fitting.find((m) => m.id !== model.id) ?? null;
   }
 

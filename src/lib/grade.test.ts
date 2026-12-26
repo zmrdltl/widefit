@@ -35,11 +35,23 @@ describe('classifyWidth — 뉴발란스 폭 차트 기준', () => {
     expect(classifyWidth(270, 106, 'men').grade).toBe('wide');
   });
 
-  it('여성 표기는 2A·B·D·2E 이다', () => {
+  it('여성 표기는 2A·B·D·2E 이고 라벨에 성별 기준을 밝힌다', () => {
     expect(classifyWidth(240, 82, 'women').gradeCode).toBe('2A');
     expect(classifyWidth(240, 86, 'women').gradeCode).toBe('B');
     expect(classifyWidth(240, 89, 'women').gradeCode).toBe('D');
     expect(classifyWidth(240, 93, 'women').gradeCode).toBe('2E');
+    expect(classifyWidth(250, 95, 'women').label).toBe('여성 2E · 아주 넓음');
+    expect(classifyWidth(270, 104, 'men').label).toBe('D · 보통');
+  });
+
+  it('차트 범위 밖 길이는 chartClamped로 표시한다 (남 300mm 초과 상한 고정)', () => {
+    expect(classifyWidth(270, 104, 'men').chartClamped).toBeNull();
+    const over = classifyWidth(320, 118, 'men');
+    expect(over.chartClamped).toBe('over');
+    expect(over.chartMaxLengthMm).toBe(300);
+    expect(over.thresholds.extraWide).toBe(117);
+    expect(classifyWidth(240, 82, 'men').chartClamped).toBe('under');
+    expect(classifyWidth(240, 82, 'men').chartMinLengthMm).toBe(250);
   });
 
   it('표 사이 길이는 선형 보간한다 (267.5mm → D 103 / 2E 106.5 / 4E 109.5)', () => {

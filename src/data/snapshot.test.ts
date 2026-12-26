@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import liveJson from './snapshot.json';
 import mockJson from './snapshot.mock.json';
 import type { Snapshot } from './types';
-import { filterModelsForFoot } from '../lib/recommend';
+import { classifyWidth } from '../lib/grade';
+import { filterModelsForFoot, partitionModelsForFoot } from '../lib/recommend';
 
 const live = liveJson as unknown as Snapshot;
 const mock = mockJson as unknown as Snapshot;
@@ -110,13 +111,60 @@ describe('실측 스냅샷 (snapshot.json, LIVE)', () => {
     }
 
     // 4E(아주 넓음) 필터 결과 5행 — 중복 행 0건(행 수 = 고유 모델 수)
-    const fourE = filterModelsForFoot(live.models, 'extraWide');
+    const fourE = filterModelsForFoot(live.models, { sex: 'men', grade: 'extraWide' });
     expect(fourE.length).toBe(5);
     expect(new Set(fourE.map((m) => m.entitySlug)).size).toBe(5);
     expect(fourE.filter((m) => m.wide.sourceKind === 'manufacturer').length).toBe(4);
     expect(fourE.filter((m) => m.wide.sourceKind === 'third_party').length).toBe(1);
     // 2E(넓음) 필터 결과 13행
-    expect(filterModelsForFoot(live.models, 'wide').length).toBe(13);
+    expect(filterModelsForFoot(live.models, { sex: 'men', grade: 'wide' }).length).toBe(13);
+  });
+
+  it('회귀: 발볼 필터 엣지케이스 — 여성 2E / 남성 320mm / 보통 폭', () => {
+    // 남성 270/118 → 4E. 요청 270mm가 확인 범위 안이거나 미확인인 5행 유지(중복 0).
+    const men270 = classifyWidth(270, 118, 'men');
+    expect(men270.gradeCode).toBe('4E');
+    const part270 = partitionModelsForFoot(live.models, { sex: men270.sex, grade: men270.grade, requestedSizeMm: 270 });
+    expect(part270.recommended.length).toBe(5);
+    expect(new Set(part270.recommended.map((m) => m.entitySlug)).size).toBe(5);
+    expect(part270.outOfRange).toEqual([]);
+
+    // 남성 320/118 → 4E. 확인 최대 300mm(1080 v15)·295mm(젤 님버스 28)는 추천에서 분리.
+    const men320 = classifyWidth(320, 118, 'men');
+    expect(men320.gradeCode).toBe('4E');
+    expect(men320.chartClamped).toBe('over');
+    const part320 = partitionModelsForFoot(live.models, { sex: men320.sex, grade: men320.grade, requestedSizeMm: 320 });
+    expect(part320.recommended.map((m) => m.name).sort()).toEqual(
+      ['나이키 페가수스 41', '호카 본디 9', '호카 가비오타 6'].sort(),
+    );
+    expect(part320.outOfRange.map((m) => m.name).sort()).toEqual(['뉴발란스 1080 v15', '아식스 젤 님버스 28'].sort());
+    expect(part320.recommended.every((m) => m.wide.sizesMaxMm == null || m.wide.sizesMaxMm >= 320)).toBe(true);
+
+    // 여성 250/95 → 여성 차트 2E(아주 넓음). 남성 4E 모델을 추천하지 않고 보류한다.
+    const women250 = classifyWidth(250, 95, 'women');
+    expect(women250.grade).toBe('extraWide');
+    expect(women250.gradeCode).toBe('2E');
+    expect(women250.label).toBe('여성 2E · 아주 넓음');
+    const partWomen = partitionModelsForFoot(live.models, {
+      sex: women250.sex,
+      grade: women250.grade,
+      requestedSizeMm: 250,
+    });
+    expect(partWomen.womenWideUnverified).toBe(true);
+    expect(partWomen.recommended).toEqual([]);
+    expect(partWomen.outOfRange).toEqual([]);
+
+    // 보통 폭(남성 270/104 → D)은 필터가 좁히지 않고 전체 표시 기준임을 알린다.
+    const standard = classifyWidth(270, 104, 'men');
+    expect(standard.grade).toBe('standard');
+    const partStandard = partitionModelsForFoot(live.models, {
+      sex: standard.sex,
+      grade: standard.grade,
+      requestedSizeMm: 270,
+    });
+    expect(partStandard.allWidthBasis).toBe(true);
+    expect(partStandard.recommended.length).toBe(28);
+    expect(partStandard.outOfRange).toEqual([]);
   });
 
   it('발견 문장 통계가 답 원문 집계와 맞는다', () => {

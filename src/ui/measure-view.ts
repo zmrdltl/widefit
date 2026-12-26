@@ -442,8 +442,15 @@ export function mountMeasureView(
       const codes = state.sex === 'men' ? ['B', 'D', '2E', '4E'] : ['2A', 'B', 'D', '2E'];
       const delta = grade.deltaFromStandardMm;
       const deltaText = `${delta >= 0 ? '+' : '−'}${Math.abs(Math.round(delta * 10) / 10)}mm`;
+      const len = Math.round(measurement.lengthMm);
+      const boundText =
+        grade.chartClamped === 'over'
+          ? `${len}mm(차트 상한 ${grade.chartMaxLengthMm}mm 초과 — ${grade.chartMaxLengthMm}mm 기준값 적용)`
+          : grade.chartClamped === 'under'
+            ? `${len}mm(차트 하한 ${grade.chartMinLengthMm}mm 미만 — ${grade.chartMinLengthMm}mm 기준값 적용)`
+            : `${len}mm 기준`;
       out.gradeDetail.textContent =
-        `${Math.round(measurement.lengthMm)}mm 기준 ${codes[1]} ${Math.round(t.standard)} / ${codes[2]} ${Math.round(t.wide)} / ${codes[3]} ${Math.round(t.extraWide)}mm · 내 발볼은 보통 기준 ${deltaText}`;
+        `${boundText} ${codes[1]} ${Math.round(t.standard)} / ${codes[2]} ${Math.round(t.wide)} / ${codes[3]} ${Math.round(t.extraWide)}mm · 내 발볼은 보통 기준 ${deltaText}`;
     } else {
       out.grade.hidden = true;
       out.gradeChip.textContent = '';

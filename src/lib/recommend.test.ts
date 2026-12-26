@@ -4,6 +4,9 @@ import {
   filterModelsForFoot,
   fitsFoot,
   parseWideOptions,
+  partitionModelsForFoot,
+  sizeRangeBadge,
+  sizeRangeStatus,
   sortModels,
   WIDE_TIER_LABEL,
   wideSourceTier,
@@ -48,40 +51,108 @@ describe('fitsFoot', () => {
   const mWide = makeModel({ id: 'c', name: 'C', wide: { options: ['와이드'], sizesMinMm: null, sizesMaxMm: null, verified: true, sourceUrl: null, checkedAt: null } });
   const mNone = makeModel({ id: 'd', name: 'D' });
 
-  it('wide(2E 등급)에는 2E·4E·와이드 모델이 맞는다', () => {
-    expect(fitsFoot(m2e, 'wide')).toBe(true);
-    expect(fitsFoot(m4e, 'wide')).toBe(true);
-    expect(fitsFoot(mWide, 'wide')).toBe(true);
-    expect(fitsFoot(mNone, 'wide')).toBe(false);
+  it('남성 wide(2E 등급)에는 2E·4E·와이드 모델이 맞는다', () => {
+    expect(fitsFoot(m2e, { sex: 'men', grade: 'wide' })).toBe(true);
+    expect(fitsFoot(m4e, { sex: 'men', grade: 'wide' })).toBe(true);
+    expect(fitsFoot(mWide, { sex: 'men', grade: 'wide' })).toBe(true);
+    expect(fitsFoot(mNone, { sex: 'men', grade: 'wide' })).toBe(false);
   });
-  it('extraWide(4E)에는 4E 모델만 맞는다', () => {
-    expect(fitsFoot(m4e, 'extraWide')).toBe(true);
-    expect(fitsFoot(m2e, 'extraWide')).toBe(false);
-    expect(fitsFoot(mWide, 'extraWide')).toBe(false);
+  it('남성 extraWide(4E)에는 4E 모델만 맞는다', () => {
+    expect(fitsFoot(m4e, { sex: 'men', grade: 'extraWide' })).toBe(true);
+    expect(fitsFoot(m2e, { sex: 'men', grade: 'extraWide' })).toBe(false);
+    expect(fitsFoot(mWide, { sex: 'men', grade: 'extraWide' })).toBe(false);
+  });
+  it('여성 wide(D)·extraWide(2E)는 확인된 데이터가 남성 기준이라 자동 추천하지 않는다', () => {
+    expect(fitsFoot(m4e, { sex: 'women', grade: 'extraWide' })).toBe(false);
+    expect(fitsFoot(m2e, { sex: 'women', grade: 'extraWide' })).toBe(false);
+    expect(fitsFoot(mWide, { sex: 'women', grade: 'wide' })).toBe(false);
+    expect(fitsFoot(mNone, { sex: 'women', grade: 'wide' })).toBe(false);
   });
   it('standard·narrow·측정 전(null)에는 전부 통과', () => {
-    expect(fitsFoot(mNone, 'standard')).toBe(true);
-    expect(fitsFoot(mNone, 'narrow')).toBe(true);
+    expect(fitsFoot(mNone, { sex: 'men', grade: 'standard' })).toBe(true);
+    expect(fitsFoot(mNone, { sex: 'men', grade: 'narrow' })).toBe(true);
+    expect(fitsFoot(mNone, { sex: 'women', grade: 'standard' })).toBe(true);
     expect(fitsFoot(mNone, null)).toBe(true);
   });
 });
 
-describe('sortModels / filterModelsForFoot', () => {
+describe('sizeRangeStatus / sizeRangeBadge — 확인 범위 비교', () => {
+  const range = { sizesMinMm: 250, sizesMaxMm: 300 };
+  const minOnly = { sizesMinMm: 250, sizesMaxMm: null };
+  const maxOnly = { sizesMinMm: null, sizesMaxMm: 300 };
+  const none = { sizesMinMm: null, sizesMaxMm: null };
+
+  it('범위 안·초과·미만·미확인', () => {
+    expect(sizeRangeStatus(range, 270)).toBe('ok');
+    expect(sizeRangeStatus(range, 250)).toBe('ok');
+    expect(sizeRangeStatus(range, 320)).toBe('above');
+    expect(sizeRangeStatus(range, 240)).toBe('below');
+    expect(sizeRangeStatus(minOnly, 270)).toBe('ok');
+    expect(sizeRangeStatus(minOnly, 240)).toBe('below');
+    expect(sizeRangeStatus(maxOnly, 320)).toBe('above');
+    expect(sizeRangeStatus(none, 270)).toBe('unknown');
+    expect(sizeRangeStatus(range, null)).toBe('unknown');
+  });
+
+  it('배지 문구에 확인 최대/최소 mm와 요청 사이즈를 밝힌다', () => {
+    expect(sizeRangeBadge(range, 270)).toBe('요청 270mm 확인 범위 내');
+    expect(sizeRangeBadge(range, 320)).toBe('확인 범위 최대 300mm — 요청 320mm 초과');
+    expect(sizeRangeBadge(range, 240)).toBe('확인 범위 최소 250mm — 요청 240mm 미만');
+    expect(sizeRangeBadge(none, 320)).toBe('사이즈 범위 미확인');
+    expect(sizeRangeBadge(range, null)).toBeNull();
+  });
+});
+
+describe('sortModels / filterModelsForFoot / partitionModelsForFoot', () => {
   const models = [
     makeModel({ id: 'low', name: '낮음', aiCount: 2 }),
     makeModel({ id: 'high', name: '높음', aiCount: 6, bestRank: 2 }),
     makeModel({ id: 'mid', name: '중간', aiCount: 4, bestRank: 1, wide: { options: ['2E'], sizesMinMm: null, sizesMaxMm: null, verified: true, sourceUrl: null, checkedAt: null } }),
     makeModel({ id: 'tie', name: '동률', aiCount: 6, bestRank: 1 }),
+    makeModel({ id: 'max300', name: '최대300', aiCount: 3, wide: { options: ['4E'], sizesMinMm: 250, sizesMaxMm: 300, verified: true, sourceUrl: null, checkedAt: null } }),
   ];
 
   it('AI 호명 수 내림차순, 같으면 최고 순위 오름차순', () => {
-    expect(sortModels(models).map((m) => m.id)).toEqual(['tie', 'high', 'mid', 'low']);
+    expect(sortModels(models).map((m) => m.id)).toEqual(['tie', 'high', 'mid', 'max300', 'low']);
   });
 
-  it('wide 등급이면 와이드 옵션 모델만 남긴다', () => {
-    expect(filterModelsForFoot(models, 'wide').map((m) => m.id)).toEqual(['mid']);
-    expect(filterModelsForFoot(models, 'standard').map((m) => m.id)).toEqual(['tie', 'high', 'mid', 'low']);
-    expect(filterModelsForFoot(models, null).length).toBe(4);
+  it('남성 wide 등급이면 와이드 옵션 모델만 남긴다', () => {
+    expect(filterModelsForFoot(models, { sex: 'men', grade: 'wide' }).map((m) => m.id)).toEqual(['mid', 'max300']);
+    expect(filterModelsForFoot(models, { sex: 'men', grade: 'standard' }).map((m) => m.id)).toEqual([
+      'tie',
+      'high',
+      'mid',
+      'max300',
+      'low',
+    ]);
+    expect(filterModelsForFoot(models, null).length).toBe(5);
+  });
+
+  it('요청 사이즈가 확인 범위 최대를 넘으면 추천에서 분리한다', () => {
+    const part = partitionModelsForFoot(models, { sex: 'men', grade: 'extraWide', requestedSizeMm: 320 });
+    expect(part.recommended.map((m) => m.id)).toEqual([]);
+    expect(part.outOfRange.map((m) => m.id)).toEqual(['max300']);
+    expect(part.womenWideUnverified).toBe(false);
+    expect(part.allWidthBasis).toBe(false);
+
+    // 범위 안(270mm)에서는 같은 모델이 추천 후보
+    const within = partitionModelsForFoot(models, { sex: 'men', grade: 'extraWide', requestedSizeMm: 270 });
+    expect(within.recommended.map((m) => m.id)).toEqual(['max300']);
+    expect(within.outOfRange).toEqual([]);
+  });
+
+  it('보통 폭 필터는 전체를 그대로 두고 allWidthBasis로 표시한다', () => {
+    const part = partitionModelsForFoot(models, { sex: 'men', grade: 'standard', requestedSizeMm: 270 });
+    expect(part.recommended.length).toBe(5);
+    expect(part.allWidthBasis).toBe(true);
+    expect(part.outOfRange).toEqual([]);
+  });
+
+  it('여성 와이드·2E는 자동 추천 보류(womenWideUnverified)로 빈 추천', () => {
+    const part = partitionModelsForFoot(models, { sex: 'women', grade: 'extraWide', requestedSizeMm: 250 });
+    expect(part.recommended).toEqual([]);
+    expect(part.outOfRange).toEqual([]);
+    expect(part.womenWideUnverified).toBe(true);
   });
 });
 

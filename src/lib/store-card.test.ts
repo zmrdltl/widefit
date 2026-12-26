@@ -4,7 +4,11 @@ import { classifyWidth } from './grade';
 import { measureFromManual } from './measure';
 import { buildStoreCard } from './store-card';
 
-function model(name: string, options: string[]): RecommendationModel {
+function model(
+  name: string,
+  options: string[],
+  sizes: { min?: number | null; max?: number | null } = {},
+): RecommendationModel {
   return {
     id: name,
     name,
@@ -15,7 +19,14 @@ function model(name: string, options: string[]): RecommendationModel {
     aiTotal: 6,
     bestRank: 1,
     appearances: [],
-    wide: { options, sizesMinMm: null, sizesMaxMm: null, verified: true, sourceUrl: null, checkedAt: null },
+    wide: {
+      options,
+      sizesMinMm: sizes.min ?? null,
+      sizesMaxMm: sizes.max ?? null,
+      verified: true,
+      sourceUrl: null,
+      checkedAt: null,
+    },
   };
 }
 
@@ -50,6 +61,7 @@ describe('buildStoreCard', () => {
     expect(card.fallback).toBe('없으면 "호카 본디 9 2E 270mm도 보여주세요."');
     expect(card.checks).toEqual([
       '아식스 노바블라스트 5에 2E/4E 와이드 옵션이 있나요?',
+      '이 모델은 와이드 사이즈 범위가 미확인입니다 — 270mm 재고가 있는지 확인해 주세요.',
       '270mm와 275mm 중 발볼이 편한 쪽으로 신어볼 수 있나요?',
       '와이드 옵션이 없으면, 와이드 재고가 있는 다른 모델을 보여주실 수 있나요?',
     ]);
@@ -57,7 +69,7 @@ describe('buildStoreCard', () => {
     expect(card.plainText).toContain('내 발 발 268mm · 발볼 108mm · 2E · 넓음');
     expect(card.plainText).toContain('말해 보세요: "아식스 노바블라스트 5, 2E 270mm 있나요?"');
     expect(card.plainText).toContain('없으면 "호카 본디 9 2E 270mm도 보여주세요."');
-    expect(card.plainText).toContain('3. 와이드 옵션이 없으면');
+    expect(card.plainText).toContain('4. 와이드 옵션이 없으면');
     expect(card.plainText).not.toContain('샘플');
   });
 
@@ -103,5 +115,37 @@ describe('buildStoreCard', () => {
     expect(card.say).toBe('');
     expect(card.fallback).toBeNull();
     expect(card.checks[0]).toBe('이 모델에 2E/4E 와이드 옵션이 있나요?');
+  });
+
+  it('여성 250/95(여성 2E · 아주 넓음)는 남성 4E를 권하지 않고 여성 표기 확인을 안내한다', () => {
+    const gradeWomen = classifyWidth(250, 95, 'women');
+    const card = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 250, widthMm: 95 }),
+      grade: gradeWomen,
+      model: model('나이키 페가수스 41', ['와이드', '엑스트라 와이드']),
+      alternate: null,
+      mock: false,
+    });
+    expect(gradeWomen.gradeCode).toBe('2E');
+    expect(card.measurementLine).toBe('발 250mm · 발볼 95mm · 여성 2E · 아주 넓음');
+    expect(card.say).toContain('여성 2E');
+    expect(card.say).toBe('"나이키 페가수스 41, 여성 2E 250mm 있나요?"');
+    expect(card.plainText).not.toContain('4E');
+    expect(card.checks[0]).toBe('나이키 페가수스 41에 여성 와이드(D)·2E 옵션이 있나요?');
+    expect(card.checks.some((c) => c.includes('제조사 여성 와이드·2E 표기 확인 필요'))).toBe(true);
+  });
+
+  it('남성 320mm(4E) 확인 범위 최대를 넘는 모델은 카드에 초과 경고를 남긴다', () => {
+    const grade320 = classifyWidth(320, 118, 'men');
+    const card = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 320, widthMm: 118 }),
+      grade: grade320,
+      model: model('뉴발란스 1080 v15', ['2E', '4E'], { min: 250, max: 300 }),
+      alternate: null,
+      mock: false,
+    });
+    expect(grade320.chartClamped).toBe('over');
+    expect(card.say).toBe('"뉴발란스 1080 v15, 4E 320mm 있나요?"');
+    expect(card.checks.some((c) => c.includes('확인 범위 최대 300mm — 요청 320mm'))).toBe(true);
   });
 });

@@ -109,11 +109,11 @@ export function interpolateThresholds(lengthMm: number, sex: Sex): WidthThreshol
 export interface GradeResult {
   sex: Sex;
   grade: WidthGrade;
-  /** 예: 'D' / '2E' */
+  /** 예: 'D' / '2E' (여성은 2A·B·D·2E) */
   gradeCode: string;
   /** 예: '보통' / '넓음' */
   gradeLabel: string;
-  /** 예: '2E · 넓음' */
+  /** 예: '2E · 넓음', 여성은 '여성 2E · 아주 넓음' */
   label: string;
   ratioPct: number;
   thresholds: WidthThresholds;
@@ -123,6 +123,10 @@ export interface GradeResult {
   nearestDistanceMm: number;
   sourceUrl: string;
   sourceLabel: string;
+  /** 발 길이가 차트 범위 밖이라 끝값(상한/하한)을 그대로 적용했는지 */
+  chartClamped: 'over' | 'under' | null;
+  chartMinLengthMm: number;
+  chartMaxLengthMm: number;
 }
 
 /** 발볼(mm)이 어느 폭 칸에 가장 가까운지 고른다. */
@@ -148,18 +152,25 @@ export function classifyWidth(lengthMm: number, widthMm: number, sex: Sex): Grad
   const grade = best[0];
   const gradeCode = chart.codes[idx]!;
   const gradeLabel = GRADE_KO[grade];
+  const chartMinLengthMm = chart.rows[0]!.lengthMm;
+  const chartMaxLengthMm = chart.rows[chart.rows.length - 1]!.lengthMm;
+  const chartClamped: GradeResult['chartClamped'] =
+    lengthMm > chartMaxLengthMm ? 'over' : lengthMm < chartMinLengthMm ? 'under' : null;
   return {
     sex,
     grade,
     gradeCode,
     gradeLabel,
-    label: `${gradeCode} · ${gradeLabel}`,
+    label: `${sex === 'women' ? '여성 ' : ''}${gradeCode} · ${gradeLabel}`,
     ratioPct: (widthMm / lengthMm) * 100,
     thresholds,
     deltaFromStandardMm: widthMm - thresholds.standard,
     nearestDistanceMm: bestDist,
     sourceUrl: chart.sourceUrl,
     sourceLabel: chart.sourceLabel,
+    chartClamped,
+    chartMinLengthMm,
+    chartMaxLengthMm,
   };
 }
 

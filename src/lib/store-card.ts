@@ -4,10 +4,10 @@
  */
 
 import type { RecommendationModel } from '../data/types';
-import type { GradeResult, WidthGrade } from './grade';
-import { suggestShoeSizes } from './grade';
+import type { GradeResult } from './grade';
+import { needsWideOption, suggestShoeSizes } from './grade';
 import type { MeasurementResult } from './measure';
-import { wideFlagsOf } from './recommend';
+import { sizeRangeStatus, wideFlagsOf } from './recommend';
 
 export interface StoreCardInput {
   measurement: MeasurementResult | null;
@@ -29,10 +29,14 @@ export interface StoreCardContent {
   mockNote: string | null;
 }
 
-function wideWord(grade: WidthGrade | null, model: RecommendationModel): string {
+function wideWord(grade: GradeResult, model: RecommendationModel): string {
+  // 여성 넓음(D)·아주 넓음(2E): 남성 기준 4E를 권하지 않고 여성 폭 표기로 말한다.
+  if (grade.sex === 'women' && needsWideOption(grade.grade)) {
+    return grade.grade === 'extraWide' ? '여성 2E' : '여성 D(와이드)';
+  }
   const flags = wideFlagsOf(model);
-  if (grade === 'extraWide') return flags.has4E ? '4E' : flags.has2E ? '2E' : '와이드';
-  if (grade === 'wide') {
+  if (grade.grade === 'extraWide') return flags.has4E ? '4E' : flags.has2E ? '2E' : '와이드';
+  if (grade.grade === 'wide') {
     if (flags.has2E) return '2E';
     if (flags.hasWide) return '와이드';
     return flags.has4E ? '4E' : '와이드';
@@ -77,19 +81,37 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
   let say = '';
   let fallback: string | null = null;
   if (model) {
-    const word = wideWord(grade.grade, model);
+    const word = wideWord(grade, model);
     say = `"${model.name}, ${word} ${sizeA}mm 있나요?"`;
     if (alternate) {
-      const altWord = wideWord(grade.grade, alternate);
+      const altWord = wideWord(grade, alternate);
       fallback = `없으면 "${alternate.name} ${altWord} ${sizeA}mm도 보여주세요."`;
     }
   }
 
-  const checks = [
-    model ? `${model.name}에 2E/4E 와이드 옵션이 있나요?` : '이 모델에 2E/4E 와이드 옵션이 있나요?',
-    `${sizeA}mm와 ${sizeB}mm 중 발볼이 편한 쪽으로 신어볼 수 있나요?`,
-    '와이드 옵션이 없으면, 와이드 재고가 있는 다른 모델을 보여주실 수 있나요?',
-  ];
+  const women = grade.sex === 'women';
+  const wideGrade = needsWideOption(grade.grade);
+  const checks: string[] = [];
+  if (women) {
+    checks.push(model ? `${model.name}에 여성 와이드(D)·2E 옵션이 있나요?` : '이 모델에 여성 와이드(D)·2E 옵션이 있나요?');
+    if (wideGrade) {
+      checks.push(`확인된 와이드 옵션은 남성 기준 표기입니다 — 제조사 여성 와이드·${grade.gradeCode} 표기 확인 필요`);
+    }
+  } else {
+    checks.push(model ? `${model.name}에 2E/4E 와이드 옵션이 있나요?` : '이 모델에 2E/4E 와이드 옵션이 있나요?');
+    if (model && wideGrade) {
+      const status = sizeRangeStatus(model.wide, sizeA);
+      if (status === 'above') {
+        checks.push(`확인 범위 최대 ${model.wide.sizesMaxMm}mm — 요청 ${sizeA}mm는 확인 범위를 넘습니다. 다른 모델을 고르세요.`);
+      } else if (status === 'below') {
+        checks.push(`확인 범위 최소 ${model.wide.sizesMinMm}mm — 요청 ${sizeA}mm는 확인 범위 미만입니다. 다른 모델을 고르세요.`);
+      } else if (status === 'unknown') {
+        checks.push(`이 모델은 와이드 사이즈 범위가 미확인입니다 — ${sizeA}mm 재고가 있는지 확인해 주세요.`);
+      }
+    }
+  }
+  checks.push(`${sizeA}mm와 ${sizeB}mm 중 발볼이 편한 쪽으로 신어볼 수 있나요?`);
+  checks.push('와이드 옵션이 없으면, 와이드 재고가 있는 다른 모델을 보여주실 수 있나요?');
 
   const lines: string[] = ['[한치수 · 매장 말하기 카드]', `내 발 ${measurementLine}`, sizeLine];
   if (say) lines.push(`말해 보세요: ${say}`);
