@@ -4,6 +4,7 @@ import {
   effectiveSizeRange,
   filterModelsForFoot,
   fitsFoot,
+  footFilterSummary,
   parseWideOptions,
   partitionModelsForFoot,
   sizeRangeBadge,
@@ -210,6 +211,88 @@ describe('sortModels / filterModelsForFoot / partitionModelsForFoot', () => {
     expect(part.recommended).toEqual([]);
     expect(part.outOfRange).toEqual([]);
     expect(part.womenWideUnverified).toBe(true);
+  });
+});
+
+describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown) 분리', () => {
+  const range4E = (id: string, name: string, minMm: number, maxMm: number) =>
+    makeModel({
+      id,
+      name,
+      wide: { options: ['4E'], sizesMinMm: minMm, sizesMaxMm: maxMm, verified: true, sourceUrl: null, checkedAt: null },
+    });
+  const unknown4E = (id: string, name: string) =>
+    makeModel({
+      id,
+      name,
+      wide: { options: ['4E'], sizesMinMm: null, sizesMaxMm: null, verified: true, sourceUrl: null, checkedAt: null },
+    });
+
+  it('inRange 0 · unknown 3 · 범위 초과 2 → 요청 사이즈가 확인 범위 안에 있는 모델은 없다고 쓴다', () => {
+    const list = [
+      unknown4E('u1', '미확인1'),
+      unknown4E('u2', '미확인2'),
+      unknown4E('u3', '미확인3'),
+      range4E('r1', '범위1', 250, 300),
+      range4E('r2', '범위2', 250, 295),
+    ];
+    const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 320 });
+    expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
+      '전체 28개 중 4E · 아주 넓음 기준에 해당하는 후보는 3개입니다. 요청 320mm가 확인 범위 안에 있는 모델은 없고, 3개 모두 매장 확인이 필요합니다. 확인 범위를 넘는 2개는 아래에 따로 모았습니다.',
+    );
+  });
+
+  it('inRange 2 · unknown 3 → 확인 범위 안 2개와 매장 확인 필요 3개를 나눠 쓴다', () => {
+    const list = [
+      unknown4E('u1', '미확인1'),
+      unknown4E('u2', '미확인2'),
+      unknown4E('u3', '미확인3'),
+      range4E('r1', '범위1', 250, 300),
+      range4E('r2', '범위2', 250, 295),
+    ];
+    const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 270 });
+    expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
+      '전체 28개 중 4E · 아주 넓음 기준 후보는 5개입니다. 요청 270mm가 확인 범위 안에 있는 모델은 2개이고, 3개는 매장 확인이 필요합니다.',
+    );
+  });
+
+  it('inRange 1 · unknown 3 · 범위 미달 1 → 확인 범위를 넘는 1개 안내를 붙인다', () => {
+    const list = [
+      unknown4E('u1', '미확인1'),
+      unknown4E('u2', '미확인2'),
+      unknown4E('u3', '미확인3'),
+      range4E('r1', '범위1', 255, 300),
+      range4E('r2', '범위2', 250, 295),
+    ];
+    const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 250 });
+    expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
+      '전체 28개 중 4E · 아주 넓음 기준 후보는 4개입니다. 요청 250mm가 확인 범위 안에 있는 모델은 1개이고, 3개는 매장 확인이 필요합니다. 확인 범위를 넘는 1개는 아래에 따로 모았습니다.',
+    );
+  });
+
+  it('unknown 0(모두 확인 범위 안) → 후보 수를 그대로 쓴 완성 문장', () => {
+    const list = [range4E('r1', '범위1', 250, 300), range4E('r2', '범위2', 250, 295)];
+    const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 270 });
+    expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
+      '전체 28개 중 4E · 아주 넓음 기준과 요청 270mm에 맞는 모델은 2개입니다.',
+    );
+  });
+
+  it('unknown 0 · 후보 0 · 범위 초과 1 → 맞는 모델이 없다고 쓴다', () => {
+    const list = [range4E('r1', '범위1', 250, 300)];
+    const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 320 });
+    expect(result.recommended).toEqual([]);
+    expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
+      '전체 28개 중 4E · 아주 넓음 기준과 요청 320mm에 맞는 모델은 없습니다. 확인 범위를 넘는 1개는 아래에 따로 모았습니다.',
+    );
+  });
+
+  it('요청 사이즈가 없으면 후보 수만 알린다', () => {
+    const list = [unknown4E('u1', '미확인1'), range4E('r1', '범위1', 250, 300)];
+    const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: null });
+    expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
+      '전체 28개 중 4E · 아주 넓음 기준 후보는 2개입니다.',
+    );
   });
 });
 

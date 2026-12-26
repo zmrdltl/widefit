@@ -3,7 +3,7 @@ import liveJson from './snapshot.json';
 import mockJson from './snapshot.mock.json';
 import type { Snapshot } from './types';
 import { classifyWidth } from '../lib/grade';
-import { filterModelsForFoot, partitionModelsForFoot } from '../lib/recommend';
+import { filterModelsForFoot, footFilterSummary, partitionModelsForFoot } from '../lib/recommend';
 
 const live = liveJson as unknown as Snapshot;
 const mock = mockJson as unknown as Snapshot;
@@ -204,6 +204,26 @@ describe('실측 스냅샷 (snapshot.json, LIVE)', () => {
     );
     const nb255 = part255.recommended.find((m) => m.entitySlug === '뉴발란스-1080-v15');
     expect(nb255?.wide.optionRanges?.['4E']).toEqual({ minMm: 255, maxMm: 300 });
+  });
+
+  it('요약 문구 회귀: 320/118·250/118·270/118에서 확인 범위 안과 미확인을 나눠 쓴다', () => {
+    const at320 = classifyWidth(320, 118, 'men');
+    const part320 = partitionModelsForFoot(live.models, { sex: at320.sex, grade: at320.grade, requestedSizeMm: 320 });
+    expect(footFilterSummary({ total: live.models.length, label: at320.label, grade: at320.grade, result: part320 })).toBe(
+      '전체 28개 중 4E · 아주 넓음 기준에 해당하는 후보는 3개입니다. 요청 320mm가 확인 범위 안에 있는 모델은 없고, 3개 모두 매장 확인이 필요합니다. 확인 범위를 넘는 2개는 아래에 따로 모았습니다.',
+    );
+
+    const at250 = classifyWidth(250, 118, 'men');
+    const part250 = partitionModelsForFoot(live.models, { sex: at250.sex, grade: at250.grade, requestedSizeMm: 250 });
+    expect(footFilterSummary({ total: live.models.length, label: at250.label, grade: at250.grade, result: part250 })).toBe(
+      '전체 28개 중 4E · 아주 넓음 기준 후보는 4개입니다. 요청 250mm가 확인 범위 안에 있는 모델은 1개이고, 3개는 매장 확인이 필요합니다. 확인 범위를 넘는 1개는 아래에 따로 모았습니다.',
+    );
+
+    const at270 = classifyWidth(270, 118, 'men');
+    const part270 = partitionModelsForFoot(live.models, { sex: at270.sex, grade: at270.grade, requestedSizeMm: 270 });
+    expect(footFilterSummary({ total: live.models.length, label: at270.label, grade: at270.grade, result: part270 })).toBe(
+      '전체 28개 중 4E · 아주 넓음 기준 후보는 5개입니다. 요청 270mm가 확인 범위 안에 있는 모델은 2개이고, 3개는 매장 확인이 필요합니다.',
+    );
   });
 
   it('발견 문장 통계가 답 원문 집계와 맞는다', () => {

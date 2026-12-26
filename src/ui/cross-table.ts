@@ -7,6 +7,7 @@ import type { RecommendationModel, Snapshot } from '../data/types';
 import type { GradeResult } from '../lib/grade';
 import { needsWideOption } from '../lib/grade';
 import {
+  footFilterSummary,
   partitionModelsForFoot,
   sizeRangeBadge,
   sizeRangeLabel,
@@ -287,10 +288,12 @@ export function mountCrossTable(
       } else if (result.allWidthBasis) {
         countEl.textContent = `${gradeInfo.gradeLabel} 폭 기준에서는 와이드 옵션으로 거르지 않으므로, 확인하지 못한 모델까지 전체 ${total}개를 표시합니다.`;
       } else {
-        const reqPhrase = result.requestedSizeMm != null ? `과 요청 ${result.requestedSizeMm}mm` : '';
-        const ex =
-          excluded.length > 0 ? ` 확인 범위를 넘는 ${excluded.length}개는 아래에 따로 모았습니다.` : '';
-        countEl.textContent = `전체 ${total}개 중 ${gradeInfo.label} 기준${reqPhrase}에 맞는 ${allShown.length}개만 보여 줍니다.${ex}`;
+        countEl.textContent = footFilterSummary({
+          total,
+          label: gradeInfo.label,
+          grade: gradeInfo.grade,
+          result,
+        });
       }
     } else if (!gradeInfo) {
       countEl.textContent = `러닝화 질문에서 AI 2곳 이상이 부른 모델은 ${total}개입니다. 발을 재면 '내 발에 맞는 모델만'으로 좁혀 드립니다.`;

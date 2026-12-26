@@ -244,6 +244,52 @@ export function filterModelsForFoot(
   return partitionModelsForFoot(models, spec).recommended;
 }
 
+export interface FootFilterSummaryInput {
+  /** 전체 모델 수 */
+  total: number;
+  /** 등급 라벨(예: '4E · 아주 넓음') */
+  label: string;
+  /** 폭 등급 — 옵션별 사이즈 범위 비교에 쓴다 */
+  grade: WidthGrade;
+  /** '내 발에 맞는 모델만' 필터 결과 */
+  result: Pick<FootFilterResult, 'recommended' | 'outOfRange' | 'requestedSizeMm'>;
+}
+
+/**
+ * '내 발에 맞는 모델만' 필터의 요약 문구.
+ * 추천 후보(recommended) 안에서 요청 사이즈가 확인 범위 안인 모델(ok)과
+ * 범위를 확인하지 못한 모델(unknown)을 나눠 쓴다. 확인 범위를 넘은 모델(outOfRange)은 따로 안내한다.
+ */
+export function footFilterSummary({ total, label, grade, result }: FootFilterSummaryInput): string {
+  const count = result.recommended.length;
+  const outCount = result.outOfRange.length;
+  const req = result.requestedSizeMm;
+  const outSentence = outCount > 0 ? ` 확인 범위를 넘는 ${outCount}개는 아래에 따로 모았습니다.` : '';
+
+  if (req == null) {
+    return `전체 ${total}개 중 ${label} 기준 후보는 ${count}개입니다.${outSentence}`;
+  }
+
+  let inRange = 0;
+  let unknown = 0;
+  for (const m of result.recommended) {
+    const status = sizeRangeStatus(m.wide, req, grade);
+    if (status === 'ok') inRange += 1;
+    else if (status === 'unknown') unknown += 1;
+  }
+
+  if (unknown === 0) {
+    if (count === 0) {
+      return `전체 ${total}개 중 ${label} 기준과 요청 ${req}mm에 맞는 모델은 없습니다.${outSentence}`;
+    }
+    return `전체 ${total}개 중 ${label} 기준과 요청 ${req}mm에 맞는 모델은 ${count}개입니다.${outSentence}`;
+  }
+  if (inRange === 0) {
+    return `전체 ${total}개 중 ${label} 기준에 해당하는 후보는 ${count}개입니다. 요청 ${req}mm가 확인 범위 안에 있는 모델은 없고, ${unknown}개 모두 매장 확인이 필요합니다.${outSentence}`;
+  }
+  return `전체 ${total}개 중 ${label} 기준 후보는 ${count}개입니다. 요청 ${req}mm가 확인 범위 안에 있는 모델은 ${inRange}개이고, ${unknown}개는 매장 확인이 필요합니다.${outSentence}`;
+}
+
 /** 근거 출처 3단계: 제조사 공식 / 제3자 참고 / 확인 못 함 */
 export type WideSourceTier = 'manufacturer' | 'third_party' | 'none';
 
