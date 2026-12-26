@@ -168,7 +168,7 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 |---|---|
 | `01-first-screen.png` | 첫 화면(히어로·출처·01 발재기 시작) |
 | `02-measure-demo.png` | 데모 사진 측정(캔버스 핸들·268mm·107mm) |
-| `03-cross-table.png` | 필터 적용 교차표(2026-12-25 캡처 당시 29개 중 18개 · 12-26 재검증 후 14개) |
+| `03-cross-table.png` | 필터 적용 교차표(2026-12-26 재캡처 · 전체 29개 중 14개 — 와이드 있음 14(고유 13) / 없음 10 / 미확인 5) |
 | `04-unspoken.png` | AI가 말하지 않은 것(28/36편·5편) |
 | `04b-citations.png` | 인용 출처 펼침 |
 | `05-store-card.png` | 매장 말하기 카드(복사됨) |
@@ -181,7 +181,7 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 | 가로 넘침 (320·360·390·430px) | **0건** (scrollWidth = innerWidth, 넘친 요소 0) |
 | 폰트 | Pretendard 로드 확인 |
 | 데모 측정 | 268mm · 107mm · `2E · 넓음` · ±6/±5mm · 경고 없음 |
-| 자동 필터 | 전체 29개 → **18개**(2026-12-25 캡처 당시 · 12-26 재검증 후 14개), 첫 후보 아식스 노바블라스트5 |
+| 자동 필터 | 전체 29개 → **14개**(2026-12-26 재캡처 · 2E·넓음 기준), 첫 후보 아식스 노바블라스트5 |
 | 매장 카드 복사 | 버튼 "복사됨", 클립보드에 plainText 복사 확인 |
 | 출처 표기 | `출처: GenRank.com · 2026년 12월 20일 주 측정` |
 
