@@ -167,6 +167,45 @@ describe('실측 스냅샷 (snapshot.json, LIVE)', () => {
     expect(partStandard.outOfRange).toEqual([]);
   });
 
+  it('옵션별 사이즈 범위 회귀: 남 250/118(4E)은 1080 v15 제외, 남 255/118(4E)은 1080 v15 포함', () => {
+    const nb = live.models.find((m) => m.entitySlug === '뉴발란스-1080-v15');
+    expect(nb?.wide.optionRanges).toEqual({
+      '2E': { minMm: 250, maxMm: 300 },
+      '4E': { minMm: 255, maxMm: 300 },
+    });
+    const asics = live.models.find((m) => m.entitySlug === '아식스-젤-님버스-28');
+    expect(asics?.wide.optionRanges).toEqual({
+      '2E': { minMm: 250, maxMm: 290 },
+      '4E': { minMm: 250, maxMm: 295 },
+    });
+
+    // 남 250/118 → 4E · 아주 넓음. 1080 v15의 4E 최소 255mm보다 250mm가 작아 확인 범위 미달로 제외된다.
+    const at250 = classifyWidth(250, 118, 'men');
+    expect(at250.grade).toBe('extraWide');
+    expect(at250.gradeCode).toBe('4E');
+    const part250 = partitionModelsForFoot(live.models, { sex: at250.sex, grade: at250.grade, requestedSizeMm: 250 });
+    expect(part250.outOfRange.map((m) => m.name)).toEqual(['뉴발란스 1080 v15']);
+    expect(part250.recommended.map((m) => m.name).sort()).toEqual(
+      ['나이키 페가수스 41', '호카 본디 9', '아식스 젤 님버스 28', '호카 가비오타 6'].sort(),
+    );
+    expect(part250.recommended.some((m) => m.entitySlug === '뉴발란스-1080-v15')).toBe(false);
+    expect(part250.recommended.every((m) => m.wide.sizesMinMm == null || m.wide.sizesMinMm <= 250)).toBe(true);
+    // 4E 250~295인 젤 님버스 28은 범위 안에 남는다
+    expect(part250.recommended.some((m) => m.name === '아식스 젤 님버스 28')).toBe(true);
+
+    // 남 255/118 → 4E · 아주 넓음. 1080 v15의 4E 255mm가 범위 안에 들어와 추천된다.
+    const at255 = classifyWidth(255, 118, 'men');
+    expect(at255.grade).toBe('extraWide');
+    expect(at255.gradeCode).toBe('4E');
+    const part255 = partitionModelsForFoot(live.models, { sex: at255.sex, grade: at255.grade, requestedSizeMm: 255 });
+    expect(part255.outOfRange).toEqual([]);
+    expect(part255.recommended.map((m) => m.name).sort()).toEqual(
+      ['나이키 페가수스 41', '호카 본디 9', '뉴발란스 1080 v15', '아식스 젤 님버스 28', '호카 가비오타 6'].sort(),
+    );
+    const nb255 = part255.recommended.find((m) => m.entitySlug === '뉴발란스-1080-v15');
+    expect(nb255?.wide.optionRanges?.['4E']).toEqual({ minMm: 255, maxMm: 300 });
+  });
+
   it('발견 문장 통계가 답 원문 집계와 맞는다', () => {
     expect(live.stats).toBeDefined();
     const s = live.stats!;
@@ -181,6 +220,15 @@ describe('실측 스냅샷 (snapshot.json, LIVE)', () => {
     expect(live.unspoken.every((f) => f.kind === 'confirmed')).toBe(true);
     expect(live.unspoken.some((f) => /발볼.*질문/.test(f.statement))).toBe(true);
     expect(live.unspoken.some((f) => f.stat === '0개')).toBe(true);
+    // 문장은 서술어로 끝나는 완성 문장이다(문구 교정 2026-12-26)
+    for (const f of live.unspoken) {
+      expect(f.statement.endsWith('.')).toBe(true);
+      expect(/[.?]$/.test(f.basis)).toBe(true);
+      expect(f.basis).not.toMatch(/ — |집계\(/);
+    }
+    expect(live.unspoken[0]?.statement).toBe(
+      "러닝화 질문 6개에 달린 답변 36편 가운데 28편(78%)이 '발볼·와이드'를 언급했습니다.",
+    );
   });
 
   it('인용 출처 요약이 있다 (답변 48편 전부 인용)', () => {

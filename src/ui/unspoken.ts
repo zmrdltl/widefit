@@ -6,12 +6,26 @@
 import type { Snapshot } from '../data/types';
 import { el } from './dom';
 
+/** 인용 유형 키(GenRank API 영문 값)를 화면에 보여 줄 한국어 이름으로 바꾼다. */
+const CITATION_TYPE_KO: Record<string, string> = {
+  other: '기타',
+  shopping: '쇼핑',
+  portal: '포털',
+  social: '소셜',
+  community: '커뮤니티',
+  media: '매체',
+};
+
+export function citationTypeLabel(type: string): string {
+  return CITATION_TYPE_KO[type] ?? type;
+}
+
 export function mountUnspoken(root: HTMLElement, snapshot: Snapshot): void {
   const mockLabel = snapshot.meta.mockLabel ?? '[샘플 데이터 — API 프로브 대기]';
   const list = el('ol', { class: 'unspoken-list' });
 
   for (const fact of snapshot.unspoken) {
-    const tagText = fact.kind === 'sample' ? mockLabel : 'GenRank API 실측';
+    const tagText = fact.kind === 'sample' ? mockLabel : 'GenRank API에서 직접 센 값';
     const li = el('li', { class: 'unspoken-fact', 'data-kind': fact.kind }, [
       el('div', { class: 'fact-head' }, [el('span', { class: 'fact-tag' }, [tagText])]),
       el('p', { class: 'fact-stat' }, [fact.stat]),
@@ -30,7 +44,7 @@ export function mountUnspoken(root: HTMLElement, snapshot: Snapshot): void {
       el('summary', {}, [
         `인용 출처 살펴보기 `,
         el('span', { class: 'summary-note' }, [
-          `(답변 ${citations.answersTotal}편이 ${citations.total}건 인용 · 도메인 ${citations.distinctDomains}곳)`,
+          `(답변 ${citations.answersTotal}편이 ${citations.total}건을 인용했고, 도메인은 ${citations.distinctDomains}곳입니다)`,
         ]),
       ]),
     );
@@ -43,7 +57,7 @@ export function mountUnspoken(root: HTMLElement, snapshot: Snapshot): void {
     }
     details.append(el('p', { class: 'micro' }, ['상위 인용 도메인']), domList);
 
-    const typeLine = citations.types.map((t) => `${t.type} ${t.count}`).join(' · ');
+    const typeLine = citations.types.map((t) => `${citationTypeLabel(t.type)} ${t.count}건`).join(' · ');
     details.append(el('p', { class: 'citation-types' }, [`유형별: ${typeLine}`]));
 
     children.push(details);

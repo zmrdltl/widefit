@@ -137,7 +137,15 @@ mountMeasureView(qs(document, '#measure-root'), {
     state.measurement = measurement;
     state.grade = grade;
 
-    // 등급이 새로 정해지거나 바뀔 때만 필터를 자동으로 맞춘다(드래그 중 임의 전환 방지).
+    // 입력이 실패하거나 검증에서 보류되면 직전 선택·추천·매장 카드 선택을 지운다.
+    if (!measurement || !grade) {
+      state.selectedId = null;
+      state.filterMine = false;
+      render();
+      return;
+    }
+
+    // 등급이 새로 정해지거나 바꿔질 때만 필터를 자동으로 맞춘다(드래그 중 임의 전환 방지).
     if (prevGrade !== nextGrade) {
       state.filterMine = nextGrade !== null && needsWideOption(nextGrade);
     }

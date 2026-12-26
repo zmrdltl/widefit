@@ -79,12 +79,34 @@ function okResponsesOf(result) {
 
 const SOURCE_KINDS = new Set(['manufacturer', 'third_party', 'none']);
 
+/**
+ * 옵션별 확인 사이즈 범위(optionRanges)를 정리한다.
+ * wide-options.json의 예) { "2E": { "minMm": 250, "maxMm": 300 }, "4E": { "minMm": 255, "maxMm": 300 } }
+ * 값이 없거나 비면 null.
+ */
+function normalizeOptionRanges(record) {
+  const raw = record?.optionRanges;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  /** @type {Record<string, {minMm: number|null, maxMm: number|null}>} */
+  const out = {};
+  for (const [key, value] of Object.entries(raw)) {
+    const name = String(key).trim();
+    if (!name || !value || typeof value !== 'object') continue;
+    const minMm = Number.isFinite(value.minMm) ? value.minMm : null;
+    const maxMm = Number.isFinite(value.maxMm) ? value.maxMm : null;
+    if (minMm == null && maxMm == null) continue;
+    out[name] = { minMm, maxMm };
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 function normalizeWideOption(record) {
   if (!record) {
     return {
       options: [],
       sizesMinMm: null,
       sizesMaxMm: null,
+      optionRanges: null,
       verified: false,
       sourceKind: 'none',
       sourceUrl: null,
@@ -101,6 +123,7 @@ function normalizeWideOption(record) {
     options,
     sizesMinMm: Number.isFinite(record.sizesMinMm) ? record.sizesMinMm : null,
     sizesMaxMm: Number.isFinite(record.sizesMaxMm) ? record.sizesMaxMm : null,
+    optionRanges: normalizeOptionRanges(record),
     verified,
     sourceKind: SOURCE_KINDS.has(sourceKind) ? sourceKind : 'none',
     sourceUrl: typeof record.sourceUrl === 'string' && record.sourceUrl.length > 0 ? record.sourceUrl : null,
@@ -368,43 +391,50 @@ export function adaptToSnapshot(input) {
       id: 'u1',
       kind: 'confirmed',
       stat: `${shoeWideAny}/${shoeAnswers}편`,
-      statement: `러닝화 질문 ${shoeQuestionCount}개 답변 ${shoeAnswers}편 중 '발볼·와이드'를 말한 답 (${pct}%)`,
-      basis: `GenRank API 답 원문 집계(${weekStart} 주) — 대부분 "발볼이 넓으면 와이드 버전을 고르라"는 일반 조언이거나 발볼 정보를 묻는 말.`,
+      statement: `러닝화 질문 ${shoeQuestionCount}개에 달린 답변 ${shoeAnswers}편 가운데 ${shoeWideAny}편(${pct}%)이 '발볼·와이드'를 언급했습니다.`,
+      basis: `GenRank API 답 원문을 직접 센 값(${weekStart} 주)이며, 대부분은 "발볼이 넓으면 와이드 버전을 고르라"는 일반적인 조언이거나 발볼 정보를 묻는 말이었습니다.`,
     },
     {
       id: 'u2',
       kind: 'confirmed',
       stat: `${shoeWideGrade}편`,
-      statement: `그중 '2E·4E' 같은 폭 표기까지 꺼낸 답`,
-      basis: `특정 모델·사이즈의 2E/4E 옵션을 짚어 준 답은 이만큼뿐 — 나머지는 "와이드 버전을 고르라"는 브랜드 단위 조언.`,
+      statement: `그중 '2E·4E' 같은 폭 표기까지 꺼낸 답은 ${shoeWideGrade}편뿐입니다.`,
+      basis: `특정 모델·사이즈의 2E/4E 옵션을 짚어 준 답은 이만큼뿐이었고, 나머지는 "와이드 버전을 고르라"는 브랜드 단위 조언이었습니다.`,
     },
     {
       id: 'u3',
       kind: 'confirmed',
       stat: `${wideGradeMentions}/${wideAnswers}편`,
-      statement: `'발볼 넓은 사람' 질문 답변 중 2E·4E·와이드를 말한 답 (답변 ${wideAnswers}편 중)`,
-      basis: `같은 주 GenRank '신발 및 스니커즈' 질문 답 원문 집계 — 답변에서 와이드 전용으로 불린 모델명 ${wideNamedEntityCount}개(호카 클리프톤 와이드, 아식스 젤 컨텐드 10 엑스트라 와이드, 뉴발란스 E430 4E 등)`,
+      statement:
+        wideAnswers > 0 && wideGradeMentions === wideAnswers
+          ? `'발볼 넓은 사람' 질문의 답변 ${wideAnswers}편은 모두 2E·4E·와이드를 언급했습니다.`
+          : `'발볼 넓은 사람' 질문의 답변 ${wideAnswers}편 가운데 ${wideGradeMentions}편이 2E·4E·와이드를 언급했습니다.`,
+      basis: `같은 주 GenRank '신발 및 스니커즈' 질문의 답 원문을 센 값이며, 답변에서 와이드 전용으로 불린 모델명은 ${wideNamedEntityCount}개(호카 클리프톤 와이드, 아식스 젤 컨텐드 10 엑스트라 와이드, 뉴발란스 E430 4E 등)였습니다.`,
     },
     {
       id: 'u4',
       kind: 'confirmed',
       stat: `${intersectionCount}개`,
-      statement: `러닝화 질문 모델 ${shoeEntityCount}개와 '발볼 넓은 사람' 질문 모델 ${wideEntityCount}개 중 겹친 모델`,
-      basis: `AI 3곳 이상이 부른 러닝화 모델 ${topModelCount}개 중 겹친 건 ${topModelIntersection}개 — '발볼이 넓다'는 조건을 넣으면 AI가 부르는 모델이 크게 바뀐다.`,
+      statement: `러닝화 질문에 나온 모델 ${shoeEntityCount}개와 '발볼 넓은 사람' 질문에 나온 모델 ${wideEntityCount}개 가운데 겹치는 모델은 ${intersectionCount}개입니다.`,
+      basis: `AI 3곳 이상이 부른 러닝화 모델 ${topModelCount}개 중 겹친 모델은 ${topModelIntersection}개뿐이라, '발볼이 넓다'는 조건을 넣으면 AI가 부르는 모델이 크게 바뀝니다.`,
     },
     {
       id: 'u5',
       kind: 'confirmed',
       stat: `${shoeWithFoot}개`,
-      statement: `러닝화 질문 ${shoeQuestionCount}개 중 '발볼'을 물은 질문`,
-      basis: shoeQuestionTexts.length ? `질문 목록: ${shoeQuestionTexts.join(' / ')}` : '질문 목록 없음',
+      statement:
+        shoeWithFoot === 0
+          ? `러닝화 질문 ${shoeQuestionCount}개 가운데 '발볼'을 물은 질문은 없었습니다.`
+          : `러닝화 질문 ${shoeQuestionCount}개 가운데 '발볼'을 물은 질문은 ${shoeWithFoot}개입니다.`,
+      basis: shoeQuestionTexts.length ? `질문 목록은 다음과 같습니다. ${shoeQuestionTexts.join(' / ')}.` : '질문 목록이 없습니다.',
     },
     {
       id: 'u6',
       kind: 'confirmed',
       stat: '0개',
-      statement: "GenRank에서 '러닝화 × 발볼'을 함께 물은 질문",
-      basis: "러닝화 질문은 '러닝화 및 러닝 장비' 카테고리, 발볼 질문은 '신발 및 스니커즈' 카테고리로 나뉘어 측정 중",
+      statement: "GenRank에는 '러닝화 × 발볼'을 함께 물은 질문이 없습니다.",
+      basis:
+        "러닝화 질문은 '러닝화 및 러닝 장비' 카테고리에, 발볼 질문은 '신발 및 스니커즈' 카테고리에 나뉘어 있어 따로 측정하고 있습니다.",
     },
   ];
 

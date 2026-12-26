@@ -314,6 +314,12 @@ export function applyFineAdjust(base: MeasurementResult, delta: FineAdjustDelta)
   };
 }
 
+/** 성인 발로 볼 수 있는 보통 범위(mm) — 벗어나면 입력·점 위치를 다시 확인해야 한다. */
+export const FOOT_LENGTH_MIN_MM = 180;
+export const FOOT_LENGTH_MAX_MM = 330;
+export const FOOT_WIDTH_MIN_MM = 65;
+export const FOOT_WIDTH_MAX_MM = 140;
+
 /** 줄자로 잰 값 직접 입력(카메라 권한 거부·조명 불량 시 폴백). */
 export function measureFromManual(entry: { lengthMm: number; widthMm: number }): MeasurementResult {
   const { lengthMm, widthMm } = entry;
@@ -322,6 +328,9 @@ export function measureFromManual(entry: { lengthMm: number; widthMm: number }):
   }
   if (lengthMm <= 0 || widthMm <= 0) {
     throw new GeometryError('발 길이와 발볼은 0보다 커야 합니다.');
+  }
+  if (!isPlausibleMeasurement(lengthMm, widthMm)) {
+    throw new GeometryError(manualInputGuidance(lengthMm, widthMm).join(' '));
   }
   return {
     lengthMm,
@@ -336,21 +345,57 @@ export function measureFromManual(entry: { lengthMm: number; widthMm: number }):
 }
 
 /**
+ * 성인 발로 볼 수 있는 범위인지 — 등급·추천·매장 카드를 계산해도 되는 입력인지 판단한다.
+ * (길이 180~330mm, 발볼 65~140mm, 발볼 < 길이)
+ */
+export function isPlausibleMeasurement(lengthMm: number, widthMm: number): boolean {
+  if (!Number.isFinite(lengthMm) || !Number.isFinite(widthMm)) return false;
+  if (lengthMm < FOOT_LENGTH_MIN_MM || lengthMm > FOOT_LENGTH_MAX_MM) return false;
+  if (widthMm < FOOT_WIDTH_MIN_MM || widthMm > FOOT_WIDTH_MAX_MM) return false;
+  if (widthMm >= lengthMm) return false;
+  return true;
+}
+
+/**
  * 성인 발로 볼 수 있는 범위인지. 벗어나면 점을 잘못 찍었을 가능성이 크다.
  * (길이 180~330mm, 발볼 65~140mm, 발볼 < 길이)
  */
 export function plausibilityWarnings(lengthMm: number, widthMm: number): string[] {
   const warnings: string[] = [];
-  if (lengthMm < 180 || lengthMm > 330) {
-    warnings.push(`발 길이 ${Math.round(lengthMm)}mm는 보통 범위(180~330mm)를 벗어났어요. 카드 모서리와 점을 다시 확인해 주세요.`);
+  if (lengthMm < FOOT_LENGTH_MIN_MM || lengthMm > FOOT_LENGTH_MAX_MM) {
+    warnings.push(
+      `발 길이 ${Math.round(lengthMm)}mm는 보통 범위(${FOOT_LENGTH_MIN_MM}~${FOOT_LENGTH_MAX_MM}mm)를 벗어났어요. 카드 모서리와 점을 다시 확인해 주세요.`,
+    );
   }
-  if (widthMm < 65 || widthMm > 140) {
-    warnings.push(`발볼 ${Math.round(widthMm)}mm는 보통 범위(65~140mm)를 벗어났어요. 발볼 두 점을 다시 확인해 주세요.`);
+  if (widthMm < FOOT_WIDTH_MIN_MM || widthMm > FOOT_WIDTH_MAX_MM) {
+    warnings.push(`발볼 ${Math.round(widthMm)}mm는 보통 범위(${FOOT_WIDTH_MIN_MM}~${FOOT_WIDTH_MAX_MM}mm)를 벗어났어요. 발볼 두 점을 다시 확인해 주세요.`);
   }
   if (widthMm >= lengthMm) {
     warnings.push('발볼이 발 길이보다 크게 나왔어요. 발볼 점을 길이 방향이 아니라 가로 방향으로 찍었는지 확인해 주세요.');
   }
   return warnings;
+}
+
+/**
+ * 줄자 직접 입력값이 보통 범위를 벗어났을 때 보여 줄 안내. 사진의 점 위치가 아닌 입력값을 고치도록 말한다.
+ */
+export function manualInputGuidance(lengthMm: number, widthMm: number): string[] {
+  if (!Number.isFinite(lengthMm) || !Number.isFinite(widthMm)) {
+    return ['발 길이와 발볼(mm)을 숫자로 넣어 주세요.'];
+  }
+  const messages: string[] = [];
+  if (lengthMm < FOOT_LENGTH_MIN_MM || lengthMm > FOOT_LENGTH_MAX_MM) {
+    messages.push(
+      `발 길이 ${Math.round(lengthMm)}mm는 보통 범위(${FOOT_LENGTH_MIN_MM}~${FOOT_LENGTH_MAX_MM}mm)를 벗어났습니다. 줄자로 잰 발 길이를 다시 확인해 주세요.`,
+    );
+  }
+  if (widthMm < FOOT_WIDTH_MIN_MM || widthMm > FOOT_WIDTH_MAX_MM) {
+    messages.push(`발볼 ${Math.round(widthMm)}mm는 보통 범위(${FOOT_WIDTH_MIN_MM}~${FOOT_WIDTH_MAX_MM}mm)를 벗어났습니다. 줄자로 잰 발볼을 다시 확인해 주세요.`);
+  }
+  if (widthMm >= lengthMm) {
+    messages.push('발볼이 발 길이보다 크거나 같습니다. 발볼과 발 길이를 바꿔 넣지 않았는지 확인해 주세요.');
+  }
+  return messages;
 }
 
 /** 화면 표시용 반올림(mm 정수). */

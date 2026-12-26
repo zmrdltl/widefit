@@ -51,11 +51,22 @@ export interface ModelAppearance {
 
 export type WideSourceKind = 'manufacturer' | 'third_party' | 'none';
 
+/** 옵션 하나(예: 2E·4E·와이드)의 확인된 신발 사이즈 범위(mm). 모르는 쪽은 null. */
+export interface OptionRangeInfo {
+  minMm: number | null;
+  maxMm: number | null;
+}
+
 export interface WideOptionInfo {
   /** 공식 와이드 옵션 표기. 예) ["2E", "4E"], ["와이드", "엑스트라 와이드"] */
   options: string[];
   sizesMinMm: number | null;
   sizesMaxMm: number | null;
+  /**
+   * 옵션별 확인 사이즈 범위(mm). 옵션 문자열을 키로 쓴다. 예) { "2E": { minMm: 250, maxMm: 300 }, "4E": { minMm: 255, maxMm: 300 } }
+   * 옵션마다 범위가 다른 모델(뉴발란스 1080 v15·아식스 젤 님버스 28)을 정확히 비교하기 위한 값이다.
+   */
+  optionRanges?: Record<string, OptionRangeInfo> | null;
   /** 근거를 확인한 모델인지. true + 빈 options = "와이드 옵션 없음", false = "확인 못 함" */
   verified: boolean;
   /** 근거 출처 3단계: manufacturer = 제조사 공식, third_party = 제3자 참고(판매처·리뷰·기사), none = 확인 못 함 */

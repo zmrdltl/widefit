@@ -259,4 +259,33 @@ describe('adaptToSnapshot', () => {
     expect(snap.stats.shoeAnswers).toBe(5);
     expect(snap.models.some((m) => m.name === '아식스 노바블라스트5')).toBe(false); // minAiCount 2 미만
   });
+
+  it('옵션별 사이즈 범위(optionRanges)를 스냅샷으로 넘기고, 없으면 null이다', () => {
+    const input = makeInput();
+    input.wideOptions[NOVA.slug] = {
+      ...input.wideOptions[NOVA.slug],
+      optionRanges: { '2E': { minMm: 250, maxMm: 300 } },
+    };
+    const snap = adaptToSnapshot(input);
+    const nova = snap.models.find((m) => m.name === '아식스 노바블라스트5');
+    expect(nova.wide.optionRanges).toEqual({ '2E': { minMm: 250, maxMm: 300 } });
+    // 범위가 비어 있으면 null
+    input.wideOptions[NOVA.slug] = { ...input.wideOptions[NOVA.slug], optionRanges: { '2E': { minMm: null, maxMm: null } } };
+    expect(adaptToSnapshot(input).models.find((m) => m.name === '아식스 노바블라스트5').wide.optionRanges).toBeNull();
+    // 옵션별 범위가 없는 모델
+    const pegasus = snap.models.find((m) => m.name === '나이키 페가수스 41');
+    expect(pegasus.wide.optionRanges).toBeNull();
+  });
+
+  it('발견 문장은 서술어로 끝나는 완성 문장이다', () => {
+    const snap = adaptToSnapshot(makeInput());
+    for (const fact of snap.unspoken) {
+      expect(fact.statement.endsWith('.')).toBe(true);
+      expect(fact.basis.endsWith('.')).toBe(true);
+    }
+    const u3 = snap.unspoken.find((f) => f.id === 'u3');
+    expect(u3.statement).toContain("답변 1편은 모두 2E·4E·와이드를 언급했습니다.");
+    const u6 = snap.unspoken.find((f) => f.id === 'u6');
+    expect(u6.statement).toBe("GenRank에는 '러닝화 × 발볼'을 함께 물은 질문이 없습니다.");
+  });
 });

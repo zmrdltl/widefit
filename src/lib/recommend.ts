@@ -83,28 +83,104 @@ export function sortModels(models: readonly RecommendationModel[]): Recommendati
 /** 확인된 와이드 사이즈 범위와 요청 발 사이즈 비교 결과. */
 export type SizeRangeStatus = 'ok' | 'above' | 'below' | 'unknown';
 
+/** mm 범위 하나(min~max). 한쪽만 알면 나머지는 null. */
+export interface SizeRange {
+  minMm: number | null;
+  maxMm: number | null;
+}
+
+type RangeSource = Pick<WideOptionInfo, 'sizesMinMm' | 'sizesMaxMm'> & {
+  options?: readonly string[];
+  optionRanges?: Record<string, { minMm: number | null; maxMm: number | null }> | null;
+};
+
+/**
+ * 이 등급에 대해 매장에서 물을 폭 옵션을 우선순위대로 고른다.
+ * - 아주 넓음(4E): 4E → 엑스트라 와이드
+ * - 넓음(2E): 2E → 와이드 → 4E → 엑스트라 와이드
+ */
+function optionCandidates(options: readonly string[], grade: WidthGrade): string[] {
+  const clean = options.filter((o) => o.trim().length > 0);
+  const pick = (re: RegExp, excludeExtra = false) =>
+    clean.filter((o) => re.test(o) && !(excludeExtra && RE_EXTRA.test(o)));
+  const groups = grade === 'extraWide' ? [pick(RE_4E), pick(RE_EXTRA)] : [pick(RE_2E), pick(RE_WIDE, true), pick(RE_4E), pick(RE_EXTRA)];
+  const ordered: string[] = [];
+  for (const group of groups) {
+    for (const o of group) if (!ordered.includes(o)) ordered.push(o);
+  }
+  return ordered;
+}
+
+/**
+ * 이 등급에 실제로 비교해야 하는 확인 사이즈 범위(mm).
+ * 옵션별 범위(wide.optionRanges)가 있으면 이 등급의 옵션 범위를 쓰고, 없으면 모델 공통 범위(sizesMinMm/sizesMaxMm)를 쓴다.
+ * 예) 뉴발란스 1080 v15는 2E 250~300mm·4E 255~300mm 라서 4E 요청 250mm는 범위 밖이다.
+ */
+export function effectiveSizeRange(wide: RangeSource, grade?: WidthGrade | null): SizeRange {
+  const optionRanges = wide.optionRanges ?? null;
+  if (optionRanges && grade) {
+    for (const opt of optionCandidates(wide.options ?? [], grade)) {
+      const r = optionRanges[opt];
+      if (r) return { minMm: r.minMm ?? null, maxMm: r.maxMm ?? null };
+    }
+  }
+  return { minMm: wide.sizesMinMm ?? null, maxMm: wide.sizesMaxMm ?? null };
+}
+
 export function sizeRangeStatus(
-  wide: Pick<WideOptionInfo, 'sizesMinMm' | 'sizesMaxMm'>,
+  wide: RangeSource,
   requestedSizeMm: number | null | undefined,
+  grade?: WidthGrade | null,
 ): SizeRangeStatus {
   if (requestedSizeMm == null || !Number.isFinite(requestedSizeMm)) return 'unknown';
-  if (wide.sizesMinMm == null && wide.sizesMaxMm == null) return 'unknown';
-  if (wide.sizesMaxMm != null && requestedSizeMm > wide.sizesMaxMm) return 'above';
-  if (wide.sizesMinMm != null && requestedSizeMm < wide.sizesMinMm) return 'below';
+  const range = effectiveSizeRange(wide, grade);
+  if (range.minMm == null && range.maxMm == null) return 'unknown';
+  if (range.maxMm != null && requestedSizeMm > range.maxMm) return 'above';
+  if (range.minMm != null && requestedSizeMm < range.minMm) return 'below';
   return 'ok';
 }
 
 /** 행 배지용 문구 — 요청 사이즈가 확인 범위 밖이면 최대/최소 mm를 함께 밝힌다. */
 export function sizeRangeBadge(
-  wide: Pick<WideOptionInfo, 'sizesMinMm' | 'sizesMaxMm'>,
+  wide: RangeSource,
   requestedSizeMm: number | null | undefined,
+  grade?: WidthGrade | null,
 ): string | null {
   if (requestedSizeMm == null) return null;
-  const status = sizeRangeStatus(wide, requestedSizeMm);
-  if (status === 'unknown') return '사이즈 범위 미확인';
-  if (status === 'above') return `확인 범위 최대 ${wide.sizesMaxMm}mm — 요청 ${requestedSizeMm}mm 초과`;
-  if (status === 'below') return `확인 범위 최소 ${wide.sizesMinMm}mm — 요청 ${requestedSizeMm}mm 미만`;
-  return `요청 ${requestedSizeMm}mm 확인 범위 내`;
+  const status = sizeRangeStatus(wide, requestedSizeMm, grade);
+  if (status === 'unknown') return '사이즈 범위 확인 못 함';
+  const range = effectiveSizeRange(wide, grade);
+  if (status === 'above') return `확인 범위 최대 ${range.maxMm}mm보다 요청 ${requestedSizeMm}mm가 큽니다.`;
+  if (status === 'below') return `확인 범위 최소 ${range.minMm}mm보다 요청 ${requestedSizeMm}mm가 작습니다.`;
+  return `요청 ${requestedSizeMm}mm는 확인 범위 안에 있습니다.`;
+}
+
+function formatRange(minMm: number | null | undefined, maxMm: number | null | undefined): string | null {
+  const min = minMm ?? null;
+  const max = maxMm ?? null;
+  if (min != null && max != null) return `${min}–${max}mm`;
+  if (max != null) return `${max}mm 이하`;
+  if (min != null) return `${min}mm 이상`;
+  return null;
+}
+
+/**
+ * 화면용 사이즈 범위 표기. 옵션별 범위가 있으면 "2E 250–300mm · 4E 255–300mm",
+ * 없으면 모델 공통 범위 "250–300mm", 모르면 null.
+ */
+export function sizeRangeLabel(wide: Pick<WideOptionInfo, 'options' | 'sizesMinMm' | 'sizesMaxMm' | 'optionRanges'>): string | null {
+  const optionRanges = wide.optionRanges ?? null;
+  if (optionRanges) {
+    const parts: string[] = [];
+    for (const opt of (wide.options ?? []).filter((o) => o.trim().length > 0)) {
+      const r = optionRanges[opt];
+      if (!r) continue;
+      const text = formatRange(r.minMm, r.maxMm);
+      if (text) parts.push(`${opt.trim()} ${text}`);
+    }
+    if (parts.length > 0) return parts.join(' · ');
+  }
+  return formatRange(wide.sizesMinMm, wide.sizesMaxMm);
 }
 
 export interface FootFilterResult {
@@ -153,7 +229,7 @@ export function partitionModelsForFoot(
   const recommended: RecommendationModel[] = [];
   const outOfRange: RecommendationModel[] = [];
   for (const m of widthMatched) {
-    const status = sizeRangeStatus(m.wide, requestedSizeMm);
+    const status = sizeRangeStatus(m.wide, requestedSizeMm, spec.grade);
     if (status === 'above' || status === 'below') outOfRange.push(m);
     else recommended.push(m);
   }

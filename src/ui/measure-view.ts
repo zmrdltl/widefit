@@ -8,6 +8,7 @@ import { classifyWidth, type GradeResult, type Sex } from '../lib/grade';
 import { GeometryError, type Pt } from '../lib/homography';
 import {
   applyFineAdjust,
+  isPlausibleMeasurement,
   measureFootFromQuad,
   measureFromManual,
   plausibilityWarnings,
@@ -76,8 +77,8 @@ const TEMPLATE = `
       <text x="76" y="14" text-anchor="middle" font-size="8" fill="#5C574B">발끝·뒤꿈치·발볼 양끝</text>
     </svg>
     <ol class="stage-steps">
-      <li>평평한 바닥에 발을 올리고, 발 옆에 <strong>신용카드</strong>를 바짝 붙여 나란히 둡니다. 카드와 발은 같은 바닥면에.</li>
-      <li>위에서 한 장 찍습니다. 카드 네 모서리가 다 보이게.</li>
+      <li>평평한 바닥에 발을 올리고, 발 옆에 <strong>신용카드</strong>를 바짝 붙여 나란히 둡니다. 카드와 발은 같은 바닥면에 놓아야 합니다.</li>
+      <li>카드 네 모서리가 모두 보이게 위에서 한 장 찍습니다.</li>
       <li>카드 모서리 <strong>A–D</strong>와 <strong>발점 4개</strong>를 사진에 맞춥니다.</li>
     </ol>
   </div>
@@ -92,7 +93,7 @@ const TEMPLATE = `
   <input type="file" accept="image/*" capture="environment" data-input="camera" hidden>
   <input type="file" accept="image/*" data-input="library" hidden>
 </div>
-<p class="privacy-note"><span class="privacy-mark" aria-hidden="true">기기 안에서만</span> 사진은 이 브라우저 메모리에서만 처리되고 서버로 보내거나 저장하지 않습니다.</p>
+<p class="privacy-note"><span class="privacy-mark" aria-hidden="true">기기 안에서만</span> 사진은 이 브라우저 메모리 안에서만 처리하며, 서버로 보내거나 저장하지 않습니다.</p>
 
 <div class="readout" aria-live="polite">
   <div class="readout-head">
@@ -107,12 +108,12 @@ const TEMPLATE = `
     <div class="figure">
       <p class="micro">발 길이</p>
       <p class="figure-num"><span data-out="length">—</span><span class="unit">mm</span></p>
-      <p class="figure-sub">뒤꿈치 → 가장 긴 발끝</p>
+      <p class="figure-sub">뒤꿈치부터 가장 긴 발끝까지</p>
     </div>
     <div class="figure">
       <p class="micro">발볼</p>
       <p class="figure-num"><span data-out="width">—</span><span class="unit">mm</span></p>
-      <p class="figure-sub">발볼 안쪽 ↔ 바깥쪽</p>
+      <p class="figure-sub">발볼 안쪽에서 바깥쪽까지</p>
     </div>
   </div>
   <p class="grade-line" data-out="grade" hidden>
@@ -124,7 +125,7 @@ const TEMPLATE = `
   <p class="readout-hint" data-out="hint">사진을 넣으면 측정이 바로 시작됩니다. 카메라 권한이 없거나 줄자로 잰 값이 있으면 아래 <strong>직접 입력</strong>으로도 계산할 수 있어요.</p>
 
   <details class="panel fine-adjust" data-panel="adjust" hidden>
-    <summary>미세 보정 <span class="summary-note">사진 각도·조명 때문에 오차가 의심될 때</span></summary>
+    <summary>미세 보정 <span class="summary-note">사진 각도나 조명 때문에 오차가 걱정될 때 펼쳐 보세요</span></summary>
     <label class="slider-row">
       <span class="slider-label">길이 보정 <b data-out="lenDelta">+0.0</b>mm</span>
       <input type="range" min="-15" max="15" step="0.5" value="0" data-input="lenDelta" aria-label="발 길이 미세 보정(mm)">
@@ -416,16 +417,62 @@ export function mountMeasureView(
     if (state.base) {
       measurement = state.mode === 'manual' ? state.base : applyFineAdjust(state.base, state.adjust);
     }
+    // 보통 범위를 벗어난 값(발볼 ≥ 길이, 150/150·1/150·340/150 같은 값)은 등급·추천·매장 카드를 만들지 않고 안내만 보여 준다.
+    let usable: MeasurementResult | null = null;
     let grade: GradeResult | null = null;
     if (measurement) {
-      grade = classifyWidth(measurement.lengthMm, measurement.widthMm, state.sex);
+      if (isPlausibleMeasurement(measurement.lengthMm, measurement.widthMm)) {
+        usable = measurement;
+        grade = classifyWidth(measurement.lengthMm, measurement.widthMm, state.sex);
+      }
     }
     state.measurement = measurement;
     state.grade = grade;
 
     updateReadout();
     scheduleDraw();
-    options.onChange({ measurement, grade });
+    options.onChange({ measurement: usable, grade });
+  }
+
+  /** 직전 결과·추천·매장 카드를 지우고 처음 상태로 돌린다. message가 있으면 안내로 보여 준다. */
+  function clearResults(message: string | null): void {
+    state.mode = 'idle';
+    state.source = null;
+    state.handles = null;
+    state.manual = null;
+    state.base = null;
+    state.adjust = { lengthDeltaMm: 0, widthDeltaMm: 0 };
+    state.demoTruth = null;
+    sliderLength.value = '0';
+    sliderWidth.value = '0';
+    showEmpty();
+    recompute();
+    if (message) {
+      state.errorHint = message;
+      updateReadout();
+    }
+  }
+
+  function gradeDetailText(measurement: MeasurementResult, grade: GradeResult, codes: string[]): string {
+    const t = grade.thresholds;
+    const len = Math.round(measurement.lengthMm);
+    const prefix =
+      grade.chartClamped === 'over'
+        ? `${len}mm는 차트 상한 ${grade.chartMaxLengthMm}mm를 넘어 ${grade.chartMaxLengthMm}mm 기준값으로 계산했습니다. `
+        : grade.chartClamped === 'under'
+          ? `${len}mm는 차트 하한 ${grade.chartMinLengthMm}mm보다 짧아 ${grade.chartMinLengthMm}mm 기준값으로 계산했습니다. `
+          : '';
+    const ref =
+      `${prefix}${len}mm 기준 폭 기준값은 ` +
+      `보통(${codes[1]}) ${Math.round(t.standard)}mm, 넓음(${codes[2]}) ${Math.round(t.wide)}mm, 아주 넓음(${codes[3]}) ${Math.round(t.extraWide)}mm이고, `;
+    const delta = Math.round(grade.deltaFromStandardMm * 10) / 10;
+    const compare =
+      delta > 0
+        ? `내 발볼은 보통 기준보다 ${Math.abs(delta)}mm 넓습니다.`
+        : delta < 0
+          ? `내 발볼은 보통 기준보다 ${Math.abs(delta)}mm 좁습니다.`
+          : '내 발볼은 보통 기준과 같습니다.';
+    return ref + compare;
   }
 
   function updateReadout(): void {
@@ -438,19 +485,8 @@ export function mountMeasureView(
     if (measurement && grade) {
       out.grade.hidden = false;
       out.gradeChip.textContent = grade.label;
-      const t = grade.thresholds;
       const codes = state.sex === 'men' ? ['B', 'D', '2E', '4E'] : ['2A', 'B', 'D', '2E'];
-      const delta = grade.deltaFromStandardMm;
-      const deltaText = `${delta >= 0 ? '+' : '−'}${Math.abs(Math.round(delta * 10) / 10)}mm`;
-      const len = Math.round(measurement.lengthMm);
-      const boundText =
-        grade.chartClamped === 'over'
-          ? `${len}mm(차트 상한 ${grade.chartMaxLengthMm}mm 초과 — ${grade.chartMaxLengthMm}mm 기준값 적용)`
-          : grade.chartClamped === 'under'
-            ? `${len}mm(차트 하한 ${grade.chartMinLengthMm}mm 미만 — ${grade.chartMinLengthMm}mm 기준값 적용)`
-            : `${len}mm 기준`;
-      out.gradeDetail.textContent =
-        `${boundText} ${codes[1]} ${Math.round(t.standard)} / ${codes[2]} ${Math.round(t.wide)} / ${codes[3]} ${Math.round(t.extraWide)}mm · 내 발볼은 보통 기준 ${deltaText}`;
+      out.gradeDetail.textContent = gradeDetailText(measurement, grade, codes);
     } else {
       out.grade.hidden = true;
       out.gradeChip.textContent = '';
@@ -459,10 +495,10 @@ export function mountMeasureView(
 
     if (measurement && (mode === 'photo' || mode === 'demo')) {
       out.uncertainty.hidden = false;
-      out.uncertainty.textContent = `±${roundUpMm(measurement.uncertaintyLengthMm)}mm(길이) · ±${roundUpMm(measurement.uncertaintyWidthMm)}mm(발볼) 추정 오차 — 손가락으로 찍은 점 위치 기준. 매장 실측이 우선입니다.`;
+      out.uncertainty.textContent = `길이는 ±${roundUpMm(measurement.uncertaintyLengthMm)}mm, 발볼은 ±${roundUpMm(measurement.uncertaintyWidthMm)}mm 정도 차이가 날 수 있습니다. 손가락으로 찍은 점 위치를 기준으로 계산했으니 매장 실측이 우선입니다.`;
     } else if (measurement && mode === 'manual') {
       out.uncertainty.hidden = false;
-      out.uncertainty.textContent = '줄자 실측 직접 입력값 기준입니다.';
+      out.uncertainty.textContent = '줄자로 직접 잰 값을 그대로 계산했습니다.';
     } else {
       out.uncertainty.hidden = true;
       out.uncertainty.textContent = '';
@@ -523,19 +559,8 @@ export function mountMeasureView(
   }
 
   function resetAll(): void {
-    state.mode = 'idle';
-    state.source = null;
-    state.handles = null;
-    state.adjust = { lengthDeltaMm: 0, widthDeltaMm: 0 };
-    state.manual = null;
-    state.base = null;
-    state.errorHint = null;
-    state.demoTruth = null;
-    sliderLength.value = '0';
-    sliderWidth.value = '0';
     manualForm.reset();
-    showEmpty();
-    recompute();
+    clearResults(null);
   }
 
   function startDemo(): void {
@@ -552,7 +577,7 @@ export function mountMeasureView(
     sliderWidth.value = '0';
     canvas.width = state.srcW;
     canvas.height = state.srcH;
-    caption.textContent = '데모 합성 사진(실제 촬영 아님) — 기준점을 끌어 옮겨 보세요.';
+    caption.textContent = '데모용으로 만든 합성 사진이라 실제 촬영이 아닙니다. 기준점을 끌어 옮겨 보세요.';
     showCanvas();
     recompute();
   }
@@ -641,9 +666,8 @@ export function mountMeasureView(
     const lengthMm = Number(String(data.get('lengthMm') ?? '').trim());
     const widthMm = Number(String(data.get('widthMm') ?? '').trim());
     if (!Number.isFinite(lengthMm) || !Number.isFinite(widthMm) || lengthMm <= 0 || widthMm <= 0) {
-      out.hint.hidden = false;
-      out.hint.dataset.tone = 'error';
-      out.hint.textContent = '발 길이와 발볼을 mm 숫자로 둘 다 넣어 주세요.';
+      // 270/0 처럼 입력이 실패하면 직전 결과·추천·매장 카드를 지우고 안내만 남긴다.
+      clearResults('발 길이와 발볼을 mm 숫자로 둘 다 넣어 주세요.');
       return;
     }
     state.mode = 'manual';

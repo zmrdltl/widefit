@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { RecommendationModel } from '../data/types';
 import {
+  effectiveSizeRange,
   filterModelsForFoot,
   fitsFoot,
   parseWideOptions,
   partitionModelsForFoot,
   sizeRangeBadge,
+  sizeRangeLabel,
   sizeRangeStatus,
   sortModels,
   WIDE_TIER_LABEL,
@@ -95,11 +97,36 @@ describe('sizeRangeStatus / sizeRangeBadge — 확인 범위 비교', () => {
   });
 
   it('배지 문구에 확인 최대/최소 mm와 요청 사이즈를 밝힌다', () => {
-    expect(sizeRangeBadge(range, 270)).toBe('요청 270mm 확인 범위 내');
-    expect(sizeRangeBadge(range, 320)).toBe('확인 범위 최대 300mm — 요청 320mm 초과');
-    expect(sizeRangeBadge(range, 240)).toBe('확인 범위 최소 250mm — 요청 240mm 미만');
-    expect(sizeRangeBadge(none, 320)).toBe('사이즈 범위 미확인');
+    expect(sizeRangeBadge(range, 270)).toBe('요청 270mm는 확인 범위 안에 있습니다.');
+    expect(sizeRangeBadge(range, 320)).toBe('확인 범위 최대 300mm보다 요청 320mm가 큽니다.');
+    expect(sizeRangeBadge(range, 240)).toBe('확인 범위 최소 250mm보다 요청 240mm가 작습니다.');
+    expect(sizeRangeBadge(none, 320)).toBe('사이즈 범위 확인 못 함');
     expect(sizeRangeBadge(range, null)).toBeNull();
+  });
+
+  it('옵션별 범위(optionRanges)가 있으면 등급에 맞는 옵션 범위로 비교한다', () => {
+    // 뉴발란스 1080 v15: 2E 250~300mm · 4E 255~300mm
+    const wide = {
+      options: ['2E', '4E'],
+      sizesMinMm: 250,
+      sizesMaxMm: 300,
+      optionRanges: {
+        '2E': { minMm: 250, maxMm: 300 },
+        '4E': { minMm: 255, maxMm: 300 },
+      },
+    };
+    expect(effectiveSizeRange(wide, 'extraWide')).toEqual({ minMm: 255, maxMm: 300 });
+    expect(effectiveSizeRange(wide, 'wide')).toEqual({ minMm: 250, maxMm: 300 });
+    expect(effectiveSizeRange(wide)).toEqual({ minMm: 250, maxMm: 300 });
+    expect(sizeRangeStatus(wide, 250, 'extraWide')).toBe('below');
+    expect(sizeRangeStatus(wide, 255, 'extraWide')).toBe('ok');
+    expect(sizeRangeStatus(wide, 250, 'wide')).toBe('ok');
+    expect(sizeRangeBadge(wide, 250, 'extraWide')).toBe('확인 범위 최소 255mm보다 요청 250mm가 작습니다.');
+    expect(sizeRangeBadge(wide, 255, 'extraWide')).toBe('요청 255mm는 확인 범위 안에 있습니다.');
+    expect(sizeRangeLabel(wide)).toBe('2E 250–300mm · 4E 255–300mm');
+    // 옵션별 범위가 없으면 모델 공통 범위 그대로
+    expect(sizeRangeLabel({ options: ['2E', '4E'], sizesMinMm: 250, sizesMaxMm: 300 })).toBe('250–300mm');
+    expect(sizeRangeLabel({ options: ['2E'], sizesMinMm: null, sizesMaxMm: null })).toBeNull();
   });
 });
 
@@ -139,6 +166,36 @@ describe('sortModels / filterModelsForFoot / partitionModelsForFoot', () => {
     const within = partitionModelsForFoot(models, { sex: 'men', grade: 'extraWide', requestedSizeMm: 270 });
     expect(within.recommended.map((m) => m.id)).toEqual(['max300']);
     expect(within.outOfRange).toEqual([]);
+  });
+
+  it('옵션별 범위 회귀: 4E 최소 255mm 모델은 250mm에서 빠지고 255mm에서 추천된다', () => {
+    const ranged = makeModel({
+      id: 'ranged',
+      name: '옵션별범위',
+      wide: {
+        options: ['2E', '4E'],
+        sizesMinMm: 250,
+        sizesMaxMm: 300,
+        optionRanges: { '2E': { minMm: 250, maxMm: 300 }, '4E': { minMm: 255, maxMm: 300 } },
+        verified: true,
+        sourceUrl: null,
+        checkedAt: null,
+      },
+    });
+    const list = [ranged, makeModel({ id: 'plain', name: '범위없음', wide: { options: ['4E'], sizesMinMm: null, sizesMaxMm: null, verified: true, sourceUrl: null, checkedAt: null } })];
+
+    const at250 = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 250 });
+    expect(at250.recommended.map((m) => m.id)).toEqual(['plain']);
+    expect(at250.outOfRange.map((m) => m.id)).toEqual(['ranged']);
+
+    const at255 = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 255 });
+    expect(at255.recommended.map((m) => m.id).sort()).toEqual(['plain', 'ranged']);
+    expect(at255.outOfRange).toEqual([]);
+
+    // 같은 모델이라도 2E 등급이면 2E 범위(250~300)로 비교하므로 250mm에서도 범위 안이다
+    const wideAt250 = partitionModelsForFoot(list, { sex: 'men', grade: 'wide', requestedSizeMm: 250 });
+    expect(wideAt250.recommended.map((m) => m.id).sort()).toEqual(['plain', 'ranged']);
+    expect(wideAt250.outOfRange).toEqual([]);
   });
 
   it('보통 폭 필터는 전체를 그대로 두고 allWidthBasis로 표시한다', () => {

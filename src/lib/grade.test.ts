@@ -89,4 +89,15 @@ describe('보조 함수', () => {
     expect(suggestShoeSizes(200)).toEqual([210, 215]);
     expect(suggestShoeSizes(318)).toEqual([320, 325]);
   });
+
+  it('suggestShoeSizes 회귀: 발 길이보다 짧은 사이즈를 돌려주지 않는다 (340 → 320이 아니라 340·345)', () => {
+    expect(suggestShoeSizes(340)).toEqual([340, 345]);
+    expect(suggestShoeSizes(330)).toEqual([330, 335]);
+    expect(suggestShoeSizes(320)).toEqual([320, 325]);
+    for (const len of [180, 210, 250, 268, 300, 320, 330, 340, 350]) {
+      const [a, b] = suggestShoeSizes(len);
+      expect(a).toBeGreaterThanOrEqual(len);
+      expect(b).toBeGreaterThan(a);
+    }
+  });
 });

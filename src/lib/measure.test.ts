@@ -5,7 +5,9 @@ import {
   CARD_LONG_MM,
   CARD_SHORT_MM,
   detectCardOrientation,
+  isPlausibleMeasurement,
   localScaleMmPerPx,
+  manualInputGuidance,
   measureFootFromQuad,
   measureFromManual,
   plausibilityWarnings,
@@ -243,5 +245,28 @@ describe('수동 보정·직접 입력', () => {
     expect(plausibilityWarnings(420, 104).length).toBe(1);
     expect(plausibilityWarnings(260, 280).length).toBe(2); // 발볼 범위 초과 + 발볼 ≥ 길이
     expect(plausibilityWarnings(260, 40).length).toBe(1);
+  });
+
+  it('입력 검증 경계: 150/150·1/150·340/150 같은 값은 등급을 계산할 수 없도록 막는다', () => {
+    expect(isPlausibleMeasurement(270, 118)).toBe(true);
+    expect(isPlausibleMeasurement(250, 95)).toBe(true);
+    expect(isPlausibleMeasurement(150, 150)).toBe(false); // 발볼 ≥ 길이 + 길이 범위 밖
+    expect(isPlausibleMeasurement(1, 150)).toBe(false);
+    expect(isPlausibleMeasurement(340, 150)).toBe(false);
+    expect(isPlausibleMeasurement(270, 0)).toBe(false);
+
+    expect(() => measureFromManual({ lengthMm: 150, widthMm: 150 })).toThrow(GeometryError);
+    expect(() => measureFromManual({ lengthMm: 1, widthMm: 150 })).toThrow(GeometryError);
+    expect(() => measureFromManual({ lengthMm: 340, widthMm: 150 })).toThrow(GeometryError);
+    // 정상 범위는 그대로 통과한다
+    expect(measureFromManual({ lengthMm: 250, widthMm: 118 }).lengthMm).toBe(250);
+    expect(measureFromManual({ lengthMm: 320, widthMm: 118 }).widthMm).toBe(118);
+  });
+
+  it('줄자 입력 안내는 입력값을 다시 확인하라고 말한다', () => {
+    expect(manualInputGuidance(150, 150).join(' ')).toContain('발볼이 발 길이보다 크거나 같습니다');
+    expect(manualInputGuidance(150, 150).join(' ')).toContain('발 길이 150mm는 보통 범위(180~330mm)를 벗어났습니다');
+    expect(manualInputGuidance(340, 150).join(' ')).toContain('발볼 150mm는 보통 범위(65~140mm)를 벗어났습니다');
+    expect(manualInputGuidance(270, 118)).toEqual([]);
   });
 });

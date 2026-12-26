@@ -883,9 +883,8 @@ a {
 .model-why {
   font-size: 12.5px;
   color: var(--ink-mute);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .model-wide {

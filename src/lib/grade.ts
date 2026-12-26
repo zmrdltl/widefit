@@ -181,12 +181,13 @@ export function needsWideOption(grade: WidthGrade): boolean {
 
 /**
  * 발 길이(mm)로 매장에서 물어볼 신발 사이즈 후보 2개(KR mm 표기).
- * 5mm 단위로 올림한 값과 그 +5mm. 예) 268 → [270, 275], 270 → [270, 275].
+ * 5mm 단위로 올림한 값과 그 +5mm. 예) 268 → [270, 275], 270 → [270, 275], 340 → [340, 345].
+ * 발 길이보다 짧은 사이즈는 내지 않는다. 상한으로 잘라 줄이지 않고, 작은 발만 210mm를 하한으로 둔다.
  * 브랜드 여유분(+5~10mm)은 매장에서 확인하도록 안내한다.
  */
 export function suggestShoeSizes(lengthMm: number): [number, number] {
-  const rounded = Math.ceil(lengthMm / 5) * 5;
-  const firstSize = Math.min(320, Math.max(210, rounded));
-  const secondSize = Math.min(325, firstSize + 5);
+  const rounded = Number.isFinite(lengthMm) ? Math.ceil(lengthMm / 5) * 5 : 210;
+  const firstSize = Math.max(210, rounded);
+  const secondSize = firstSize + 5;
   return [firstSize, secondSize];
 }

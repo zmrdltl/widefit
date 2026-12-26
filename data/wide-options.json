@@ -1,7 +1,7 @@
 {
   "meta": {
     "checkedAt": "2026-12-26",
-    "note": "GenRank 엔티티 slug별 와이드 옵션 확인표. 2026-12-26 29개 모델 전수 재검증 + 출처 3단계 분리(제조사 공식 / 제3자 참고 / 확인 못 함). sourceKind=manufacturer는 제조사 공식몰·공식 폭표·공식 기술시트에서 직접 확인한 근거, third_party는 판매처·리셀·리뷰·기사(KREAM, 다나와, 렉스몬드, RunRepeat, Sneakerlens, 론칭 기사) 근거다. verified:false는 화면에서 \"확인 못 함\"으로 표시하고 옵션은 비워 둔다. 비제조사 출처라 제조사 공식 부재 근거가 없는 \"와이드 없음\" 3건(아디제로 드롭셋 프로·Alphafly 3·온 클라우드 X4)은 확인 못 함으로 낮췄다. 세대가 특정되지 않은 시리즈 엔티티(페가수스·젤 님버스·1080 시리즈)와 성별이 고정되지 않은 엔티티(New Balance 480)도 확인 못 함이다. 1080 v15 별칭 엔티티(뉴발란스-프레시폼-1080-v15)는 aliasOf로 표시해 추천 목록에서 중복 노출하지 않는다. checkedAt·sourceUrl은 확인 시점의 근거이며 재고·판매 여부를 보장하지 않는다.",
+    "note": "GenRank 엔티티 slug별 와이드 옵션 확인표. 2026-12-26 29개 모델 전수 재검증 + 출처 3단계 분리(제조사 공식 / 제3자 참고 / 확인 못 함). sourceKind=manufacturer는 제조사 공식몰·공식 폭표·공식 기술시트에서 직접 확인한 근거, third_party는 판매처·리셀·리뷰·기사(KREAM, 다나와, 렉스몬드, RunRepeat, Sneakerlens, 론칭 기사) 근거다. verified:false는 화면에서 \"확인 못 함\"으로 표시하고 옵션은 비워 둔다. 비제조사 출처라 제조사 공식 부재 근거가 없는 \"와이드 없음\" 3건(아디제로 드롭셋 프로·Alphafly 3·온 클라우드 X4)은 확인 못 함으로 낮췄다. 세대가 특정되지 않은 시리즈 엔티티(페가수스·젤 님버스·1080 시리즈)와 성별이 고정되지 않은 엔티티(New Balance 480)도 확인 못 함이다. 1080 v15 별칭 엔티티(뉴발란스-프레시폼-1080-v15)는 aliasOf로 표시해 추천 목록에서 중복 노출하지 않는다. checkedAt·sourceUrl은 확인 시점의 근거이며 재고·판매 여부를 보장하지 않는다. 옵션마다 확인된 사이즈 범위가 다르면(뉴발란스 1080 v15 2E 250~300·4E 255~300, 아식스 젤 님버스 28 2E 250~290·4E 250~295) optionRanges에 옵션별 minMm/maxMm을 따로 적었다. 옵션별 범위가 없는 모델은 모델 공통 sizesMinMm/sizesMaxMm을 쓴다.",
     "sources": "제조사 공식(asics.co.kr, asics.com 기술시트 PDF, nike.com/kr, nbkorea.com, adidas.co.kr, reebok.co.kr, brand.naver.com/hoka) + 제3자 참고(다나와 공식판매처, KREAM, 렉스몬드, RunRepeat, Sneakerlens, HOKA 코리아 론칭 기사)"
   },
   "models": {
@@ -97,6 +97,12 @@
       ],
       "sizesMinMm": 250,
       "sizesMaxMm": 290,
+      "optionRanges": {
+        "2E": {
+          "minMm": 250,
+          "maxMm": 290
+        }
+      },
       "verified": true,
       "sourceUrl": "https://www.asics.co.kr/p/22796",
       "checkedAt": "2026-12-26",
@@ -124,6 +130,16 @@
       ],
       "sizesMinMm": 250,
       "sizesMaxMm": 295,
+      "optionRanges": {
+        "2E": {
+          "minMm": 250,
+          "maxMm": 290
+        },
+        "4E": {
+          "minMm": 250,
+          "maxMm": 295
+        }
+      },
       "verified": true,
       "sourceUrl": "https://www.asics.co.kr/p/21907",
       "checkedAt": "2026-12-26",
@@ -138,6 +154,16 @@
       ],
       "sizesMinMm": 250,
       "sizesMaxMm": 300,
+      "optionRanges": {
+        "2E": {
+          "minMm": 250,
+          "maxMm": 300
+        },
+        "4E": {
+          "minMm": 255,
+          "maxMm": 300
+        }
+      },
       "verified": true,
       "sourceUrl": "https://www.nbkorea.com/product/searchResult.action?schWord=1080V15MEN",
       "checkedAt": "2026-12-26",
@@ -298,6 +324,16 @@
       ],
       "sizesMinMm": 250,
       "sizesMaxMm": 300,
+      "optionRanges": {
+        "2E": {
+          "minMm": 250,
+          "maxMm": 300
+        },
+        "4E": {
+          "minMm": 255,
+          "maxMm": 300
+        }
+      },
       "verified": true,
       "sourceUrl": "https://www.nbkorea.com/product/searchResult.action?schWord=1080V15MEN",
       "checkedAt": "2026-12-26",
@@ -323,6 +359,12 @@
       ],
       "sizesMinMm": 245,
       "sizesMaxMm": 280,
+      "optionRanges": {
+        "와이드": {
+          "minMm": 245,
+          "maxMm": 280
+        }
+      },
       "verified": true,
       "sourceUrl": "https://prod.danawa.com/info/?cate=13227956&pcode=107989796",
       "checkedAt": "2026-12-26",
@@ -336,6 +378,12 @@
       ],
       "sizesMinMm": 250,
       "sizesMaxMm": 300,
+      "optionRanges": {
+        "2E": {
+          "minMm": 250,
+          "maxMm": 300
+        }
+      },
       "verified": true,
       "sourceUrl": "https://kream.co.kr/products/416390",
       "checkedAt": "2026-12-26",
