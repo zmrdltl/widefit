@@ -124,15 +124,15 @@
         "sizesMaxMm": null,
         "verified": true,
         "sourceUrl": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%95%98%EC%9D%B4%EB%B8%8C%EB%A6%AC%EB%93%9C-rn-%EB%82%A8%EC%84%B1-%ED%8A%B8%EB%A0%88%EC%9D%B4%EB%8B%9D%ED%99%94-yH11ycXI",
-        "checkedAt": "2026-12-25",
-        "note": "나이키 코리아 남·여 판매 페이지에 와이드 표기 없음(표준 폭만). KREAM·현대Hmall 매물도 단일 폭."
+        "checkedAt": "2026-12-26",
+        "note": "공식몰 남성 IV5066-101·여성 IO3815-001 모두 단일 폭(와이드 표기 없음, 와이드 러닝 목록 미포함). 사이즈별 재고는 동적 화면이라 미확인."
       },
       "inWideQuestion": false
     },
     {
       "id": "60ff4df4-a733-498a-9309-f0be6268e1de",
       "name": "아디다스 아디오스 프로 4",
-      "brand": "",
+      "brand": "아디다스",
       "entitySlug": "아디다스-아디오스-프로-4",
       "url": "https://www.genrank.com/ko-kr/e/%EC%95%84%EB%94%94%EB%8B%A4%EC%8A%A4-%EC%95%84%EB%94%94%EC%98%A4%EC%8A%A4-%ED%94%84%EB%A1%9C-4",
       "aiCount": 6,
@@ -156,10 +156,10 @@
         "options": [],
         "sizesMinMm": null,
         "sizesMaxMm": null,
-        "verified": false,
-        "sourceUrl": null,
-        "checkedAt": null,
-        "note": null
+        "verified": true,
+        "sourceUrl": "https://www.adidas.co.kr/%EC%95%84%EB%94%94%EC%A0%9C%EB%A1%9C-%EC%95%84%EB%94%94%EC%98%A4%EC%8A%A4-%ED%94%84%EB%A1%9C-4/KH7344.html",
+        "checkedAt": "2026-12-26",
+        "note": "공식몰 검색 \"아디오스 프로 4 와이드\"에 와이드 SKU 없음(남 KH7343·여 KH7344 표준만, 299,000원). 공식몰 현재 판매중이나 사이즈 재고 미확인 — 와이드 옵션 없음으로 수정."
       },
       "inWideQuestion": false
     },
@@ -205,9 +205,9 @@
         "sizesMinMm": null,
         "sizesMaxMm": null,
         "verified": true,
-        "sourceUrl": "https://kream.co.kr/products/433210",
-        "checkedAt": "2026-12-25",
-        "note": "2E 와이드 실물 매물 확인(KREAM·롯데ON). KR 사이즈 범위는 미확인."
+        "sourceUrl": "https://www.asics.co.kr/p/21559",
+        "checkedAt": "2026-12-26",
+        "note": "공식몰 노바블라스트 5(2E) 남성 1011B975.020 확인 — 현재 표시 사이즈 260 품절(2E 재고 없음). 표준 1011B974.100. ASICS 폭표상 2E = 남성 와이드."
       },
       "inWideQuestion": false
     },
@@ -257,9 +257,9 @@
         "sizesMinMm": null,
         "sizesMaxMm": null,
         "verified": true,
-        "sourceUrl": "https://allrunabout.com/blog/adidas-adizero-evo-sl-vs-asics-novablast-6-daily-2026",
-        "checkedAt": "2026-12-25",
-        "note": "아디다스 공식몰 'evo sl 와이드' 검색 결과 없음(2026-12-07 확인). 해외 리뷰도 단일 폭으로 표기."
+        "sourceUrl": "https://www.adidas.co.kr/search?q=evo%20sl%20%EC%99%80%EC%9D%B4%EB%93%9C",
+        "checkedAt": "2026-12-26",
+        "note": "공식몰 \"evo sl 와이드\" 검색에 EVO SL 와이드 SKU 없음(아디제로 SL2 와이드만 노출). 엔티티명은 1세대 EVO SL 기준이며 후속 EVO SL 2(2026-12-11 출시, 남 LB0593·여 HQ5297)도 공식몰에 별도 판매 — 세대 혼재 주의."
       },
       "inWideQuestion": false
     },
@@ -300,9 +300,9 @@
         "sizesMinMm": null,
         "sizesMaxMm": null,
         "verified": true,
-        "sourceUrl": "https://www.nike.com/kr/a/best-shoes-for-wide-feet",
-        "checkedAt": "2026-12-25",
-        "note": "나이키 코리아 와이드 안내 + 와이드(HQ/KREAM)·엑스트라 와이드(FN4932-002, 다나와) 확인."
+        "sourceUrl": "https://www.nike.com/kr/a/best-shoes-for-distance-running",
+        "checkedAt": "2026-12-26",
+        "note": "나이키 코리아 공식 가이드에 엑스트라 와이드 확인(남 FN4932-002). 와이드는 남 KREAM 421882·여 KREAM 612806 매물. 공식몰 와이드 목록엔 현재 미노출, 표준 FD2722-002는 품절 — 사이즈 재고 미확인. 나이키 국내는 \"와이드/엑스트라 와이드\" 표기만(2E/4E 코드 미표기)."
       },
       "inWideQuestion": false
     },
@@ -328,9 +328,9 @@
         "sizesMinMm": null,
         "sizesMaxMm": null,
         "verified": true,
-        "sourceUrl": "https://www.alastairrunning.com/adidas-adizero-dropset-pro-review/",
-        "checkedAt": "2026-12-25",
-        "note": "와이드 옵션 없음(표준 폭만) — 리뷰·RunRepeat 표기."
+        "sourceUrl": "https://prod.danawa.com/info/?cate=13227956&pcode=124180623",
+        "checkedAt": "2026-12-26",
+        "note": "공식몰·판매처 와이드 SKU 없음(남 LA6280·KK1550 표준만, 169,000원). 외부 리뷰 \"Can Run Narrow\" — 와이드 옵션 없음. 사이즈 재고 미확인."
       },
       "inWideQuestion": false
     },
@@ -363,8 +363,8 @@
         "sizesMaxMm": null,
         "verified": true,
         "sourceUrl": "https://www.sneakerlens.com/sizing/nike-alphafly-3/",
-        "checkedAt": "2026-12-25",
-        "note": "와이드(2E) 옵션 없음 — 표준 폭만."
+        "checkedAt": "2026-12-26",
+        "note": "RunRepeat 계열 사이징 표 Normal 폭만, Nike 공식 와이드 러닝 목록 미포함 — 와이드 없음. 국내 남성 FD8311-402·800(339,000원, Hmall 공식 판매) 확인. 공식 상세 URL은 현재 404 — 사이즈 재고 미확인."
       },
       "inWideQuestion": false
     },
@@ -390,9 +390,9 @@
         "sizesMinMm": null,
         "sizesMaxMm": null,
         "verified": true,
-        "sourceUrl": "https://runrepeat.com/nike-vaporfly-4",
-        "checkedAt": "2026-12-25",
-        "note": "Normal 폭만(RunRepeat 실측·스펙)."
+        "sourceUrl": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%EB%B2%A0%EC%9D%B4%ED%8D%BC%ED%94%8C%EB%9D%BC%EC%9D%B4-4-%EB%82%A8%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%A0%88%EC%9D%B4%EC%8B%B1%ED%99%94-q7ZtUIuq/IM8203-400",
+        "checkedAt": "2026-12-26",
+        "note": "공식몰 남성 베이퍼플라이 4 IM8203-400·001(319,000→287,100원) — 와이드 표기 없음, 와이드 러닝 목록 미포함. RunRepeat Normal 폭만. 사이즈 재고 미확인."
       },
       "inWideQuestion": false
     },
@@ -415,15 +415,14 @@
       ],
       "wide": {
         "options": [
-          "와이드",
-          "엑스트라 와이드"
+          "와이드"
         ],
         "sizesMinMm": null,
         "sizesMaxMm": null,
         "verified": true,
-        "sourceUrl": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%EB%B3%B4%EB%A9%94%EB%A1%9C-%ED%94%8C%EB%9F%AC%EC%8A%A4-%EB%82%A8%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-SUmL0LYm",
-        "checkedAt": "2026-12-25",
-        "note": "나이키 코리아 와이드 페이지 + 미국 Extra Wide(IH3251-404) 확인."
+        "sourceUrl": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%EB%B3%B4%EB%A9%94%EB%A1%9C-%ED%94%8C%EB%9F%AC%EC%8A%A4-%EB%82%A8%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-SUmL0LYm/IH3251-001",
+        "checkedAt": "2026-12-26",
+        "note": "공식몰 남성 와이드 IH3251-001(209,000→177,600원)만 확인 — 국내 공식 엑스트라 와이드 SKU 없음. 해외/병행 매물이 같은 IH3251-001을 \"엑스트라 와이드\"로 부르는 표기 오류. 엑스트라 와이드 제거. 사이즈 재고 미확인."
       },
       "inWideQuestion": false
     },
@@ -464,9 +463,9 @@
         "sizesMinMm": null,
         "sizesMaxMm": null,
         "verified": true,
-        "sourceUrl": "https://run.roundr.co.kr/products/hoka-bondi-9",
-        "checkedAt": "2026-12-25",
-        "note": "호카 공식 설명 기준 일반·와이드·엑스트라 와이드. 국내 KREAM '엑스트라 와이드' 매물 확인."
+        "sourceUrl": "https://brand.naver.com/hoka",
+        "checkedAt": "2026-12-26",
+        "note": "HOKA 코리아 공식 브랜드스토어 기준 — 남 와이드(2E) 1162013·여 와이드 1162014·남 엑스트라 와이드(4E) 1162015. 공식몰은 대부분 품절/미노출, 판매처 매물만 — 사이즈 재고 미확인."
       },
       "inWideQuestion": true
     },
@@ -512,9 +511,9 @@
         "sizesMinMm": 250,
         "sizesMaxMm": 290,
         "verified": true,
-        "sourceUrl": "https://kream.co.kr/products/983745",
-        "checkedAt": "2026-12-25",
-        "note": "2E 와이드 KR 250~290(롯데ON 표기) 확인."
+        "sourceUrl": "https://www.asics.co.kr/p/22796",
+        "checkedAt": "2026-12-26",
+        "note": "공식몰 노바블라스트 6(2E) 남성 1011C242.002, 250~290 전 사이즈 재고 있음(2026-12-26). 여성은 D(표준)만. ASICS 폭표상 2E = 남성 와이드."
       },
       "inWideQuestion": false
     },
@@ -548,9 +547,9 @@
         "sizesMinMm": null,
         "sizesMaxMm": null,
         "verified": true,
-        "sourceUrl": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%8E%98%EA%B0%80%EC%88%98%EC%8A%A4-42-%EB%82%A8%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-XuHjeH83/IR1228-108",
-        "checkedAt": "2026-12-25",
-        "note": "나이키 코리아 남·여 '와이드' 확인(IR1228-108·IR1228-001, IH1847-113). 엑스트라 와이드는 국내 출시 확인 안 됨."
+        "sourceUrl": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%8E%98%EA%B0%80%EC%88%98%EC%8A%A4-42-%EB%82%A8%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-XuHjeH83/IR1228-001",
+        "checkedAt": "2026-12-26",
+        "note": "공식몰 남성 와이드 IR1228-001·108 / 여성 와이드 IH1847-001·100(143,600원~). 엑스트라 와이드 국내 미확인. 사이즈 재고 미확인."
       },
       "inWideQuestion": false
     },
@@ -592,8 +591,8 @@
         "sizesMaxMm": 300,
         "verified": true,
         "sourceUrl": "https://www.nbkorea.com/product/searchResult.action?schWord=1080V15MEN",
-        "checkedAt": "2026-12-25",
-        "note": "뉴발란스 공식몰 남성 2E·4E 확인."
+        "checkedAt": "2026-12-26",
+        "note": "공식몰 남성 2E NBPFGS103M·W, 4E NBPFGF701J / 글로벌 M10805MD(2E). 2E 250~300·4E 255~300(일부 색상 265~290). 일부 색상 SOLD OUT, 여성은 D만. 1080 v15 별칭 엔티티 2개가 같은 품번을 공유(중복)."
       },
       "inWideQuestion": false
     },
@@ -619,9 +618,9 @@
         "sizesMinMm": null,
         "sizesMaxMm": null,
         "verified": true,
-        "sourceUrl": "https://runrepeat.com/reebok-nano-x-5",
-        "checkedAt": "2026-12-25",
-        "note": "남성은 표준 폭만(여성 와이드 있음)."
+        "sourceUrl": "https://www.reebok.co.kr/goods/goods_list.php?cateCd=018002",
+        "checkedAt": "2026-12-26",
+        "note": "리복 공식 스펙 Width: Standard(남·여·유니섹스 동일), 와이드 사이즈 없음 — 종전 \"여성 와이드 있음\" 메모는 오류로 정정. 남 100209359·100209363, 여 100209370. 사이즈 재고 미확인."
       },
       "inWideQuestion": false
     },
@@ -649,16 +648,13 @@
         }
       ],
       "wide": {
-        "options": [
-          "2E",
-          "4E"
-        ],
-        "sizesMinMm": 250,
-        "sizesMaxMm": 300,
-        "verified": true,
-        "sourceUrl": "https://www.nbkorea.com/product/searchResult.action?schWord=1080V15MEN",
-        "checkedAt": "2026-12-25",
-        "note": "1080 v15(2E·4E) 공식몰 확인 기준. 시리즈 구버전은 폭 구성이 다를 수 있음."
+        "options": [],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": false,
+        "sourceUrl": "https://www.nbkorea.com/product/searchResult.action?schWord=1080",
+        "checkedAt": "2026-12-26",
+        "note": "세대 미특정 시리즈 엔티티 — 1080 v15는 남성 2E·4E가 확인되지만 구세대는 폭 구성이 달라 시리즈 전체에 단일 폭표를 적용할 수 없음 → 확인 못 함."
       },
       "inWideQuestion": true
     },
@@ -692,16 +688,13 @@
         }
       ],
       "wide": {
-        "options": [
-          "와이드",
-          "엑스트라 와이드"
-        ],
+        "options": [],
         "sizesMinMm": null,
         "sizesMaxMm": null,
-        "verified": true,
+        "verified": false,
         "sourceUrl": "https://www.nike.com/kr/w/wide-running-shoes-37v7jz7n28vzy7ok",
-        "checkedAt": "2026-12-25",
-        "note": "시리즈 기준 — 페가수스 41 와이드·엑스트라 와이드, 42 와이드. 나이키 코리아 와이드 러닝화 목록에서 확인."
+        "checkedAt": "2026-12-26",
+        "note": "세대 미특정 시리즈 — 페가수스 41은 와이드·엑스트라 와이드, 42는 와이드만(엑스트라 와이드 미확인). 세대별 폭 구성이 달라 확인 못 함."
       },
       "inWideQuestion": false
     },
@@ -723,16 +716,13 @@
         }
       ],
       "wide": {
-        "options": [
-          "2E",
-          "4E"
-        ],
-        "sizesMinMm": 250,
-        "sizesMaxMm": 295,
-        "verified": true,
-        "sourceUrl": "https://www.asics.co.kr/p/AKR_112630227-251",
-        "checkedAt": "2026-12-25",
-        "note": "시리즈 기준 — 젤 님버스 28 2E(112630226)·4E(1011C145) 확인, KR 250~295."
+        "options": [],
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "verified": false,
+        "sourceUrl": "https://www.asics.co.kr/goods/search?search_text=%EC%A0%A4%EB%8B%98%EB%B2%84%EC%8A%A428",
+        "checkedAt": "2026-12-26",
+        "note": "세대 미특정 시리즈 — 젤 님버스 28은 남성 2E·4E(1011C144·1011C145) 확인, 구세대는 폭 구성이 달라 시리즈 전체에 적용 불가 → 확인 못 함."
       },
       "inWideQuestion": false
     },
@@ -767,9 +757,9 @@
         "sizesMinMm": 250,
         "sizesMaxMm": 295,
         "verified": true,
-        "sourceUrl": "https://www.asics.co.kr/p/AKR_112630227-251",
-        "checkedAt": "2026-12-25",
-        "note": "아식스 공식몰 4E(1011C145) + 2E(112630226) 확인, KR 250~295."
+        "sourceUrl": "https://www.asics.co.kr/p/21907",
+        "checkedAt": "2026-12-26",
+        "note": "공식몰 남성 4E 1011C145.251(KR 112630227-251), 2E 1011C144.251(KR 112630226-404, Hmall 아식스본사). 4E 250~295(현재 260만 재고), 2E 250~290(판매처). 표준 1011C127."
       },
       "inWideQuestion": true
     },
@@ -796,8 +786,8 @@
         "sizesMaxMm": null,
         "verified": true,
         "sourceUrl": "https://www.asics.com/nz/en-nz/media/wysiwyg/pdf/AS-0429_TechSheets_SS25_Performance_Run.pdf",
-        "checkedAt": "2026-12-25",
-        "note": "ASICS SS25 기술시트 WIDTHS STD — 표준 폭만."
+        "checkedAt": "2026-12-26",
+        "note": "ASICS SS25 기술시트 Width STD(표준만), 품번 1013A123(남녀공용). 국내 공식몰 검색 0건(판매 종료) — 국내 재고 미확인."
       },
       "inWideQuestion": false
     },
@@ -843,9 +833,9 @@
         "sizesMinMm": null,
         "sizesMaxMm": null,
         "verified": true,
-        "sourceUrl": "https://kream.co.kr/products/683053",
-        "checkedAt": "2026-12-25",
-        "note": "나이키 코리아 와이드(여성) 페이지·남성 와이드(KREAM·Hmall) 확인. 엑스트라 와이드 미확인."
+        "sourceUrl": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%EB%A0%88%EB%B3%BC%EB%A3%A8%EC%85%98-8-%EC%97%AC%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-KKEtZuye",
+        "checkedAt": "2026-12-26",
+        "note": "국내 공식몰은 여성 와이드 HQ1995-501·003만(80,100원~). 남성 와이드 HQ1996-001은 판매처(Hmall)·KREAM 683053 매물만 확인 — 공식몰 목록 미노출. 표준 남 HJ9198-002. 사이즈 재고 미확인."
       },
       "inWideQuestion": true
     },
@@ -875,8 +865,8 @@
         "sizesMaxMm": 300,
         "verified": true,
         "sourceUrl": "https://www.nbkorea.com/product/searchResult.action?schWord=1080V15MEN",
-        "checkedAt": "2026-12-25",
-        "note": "뉴발란스 공식몰 1080 v15 남성 2E·4E — 1080 v15와 같은 모델(엔티티 표기 차이)."
+        "checkedAt": "2026-12-26",
+        "note": "1080 v15와 같은 모델(중복 엔티티) — 남성 2E·4E 동일 품번(NBPFGS103·NBPFGF701). 고유 모델로는 1개."
       },
       "inWideQuestion": false
     },
@@ -903,8 +893,8 @@
         "sizesMaxMm": null,
         "verified": true,
         "sourceUrl": "https://runrepeat.com/on-cloud-x-4",
-        "checkedAt": "2026-12-25",
-        "note": "RunRepeat 실측 리뷰 — Widths available: Normal, 와이드 옵션 없음."
+        "checkedAt": "2026-12-26",
+        "note": "RunRepeat Widths available: Normal(표준만) — 온 공식 판매 페이지도 단일 폭. 남 3ME30040791·여 3WE30070791. 사이즈 재고 미확인."
       },
       "inWideQuestion": false
     },
@@ -938,16 +928,16 @@
         "sizesMinMm": 245,
         "sizesMaxMm": 280,
         "verified": true,
-        "sourceUrl": "https://kream.co.kr/products/923308",
-        "checkedAt": "2026-12-25",
-        "note": "국내 공식판매처 '슈퍼노바 라이즈 3 와이드'(JQ5953) 확인 — KR 245~280, 엑스트라 와이드 미확인."
+        "sourceUrl": "https://prod.danawa.com/info/?cate=13227956&pcode=107989796",
+        "checkedAt": "2026-12-26",
+        "note": "아디다스코리아공식 슈퍼노바 라이즈 3 와이드 JQ5953 남성 245~280 확인(159,000원). 엑스트라 와이드 없음/미확인. 공식판매처 재고 있음(2026-12-26 89,010원)."
       },
       "inWideQuestion": false
     },
     {
       "id": "d77b1fed-05d6-4a58-bedb-c6059e3be331",
       "name": "노스랜드 카본 마라톤화",
-      "brand": "",
+      "brand": "노스랜드",
       "entitySlug": "노스랜드-카본-마라톤화",
       "url": "https://www.genrank.com/ko-kr/e/%EB%85%B8%EC%8A%A4%EB%9E%9C%EB%93%9C-%EC%B9%B4%EB%B3%B8-%EB%A7%88%EB%9D%BC%ED%86%A4%ED%99%94",
       "aiCount": 2,
@@ -966,9 +956,9 @@
         "sizesMinMm": null,
         "sizesMaxMm": null,
         "verified": false,
-        "sourceUrl": null,
-        "checkedAt": null,
-        "note": null
+        "sourceUrl": "https://minishop.gmarket.co.kr/NORTHLAND",
+        "checkedAt": "2026-12-26",
+        "note": "토종 브랜드 노스랜드 풀 카본 마라톤화(남녀공용, 한국마라톤협회 공인) — 공식몰에 폭 구분·품번이 없어 폭·재고 확인 불가 → 확인 못 함."
       },
       "inWideQuestion": false
     },
@@ -1009,8 +999,8 @@
         "sizesMaxMm": 300,
         "verified": true,
         "sourceUrl": "https://kream.co.kr/products/416390",
-        "checkedAt": "2026-12-25",
-        "note": "KREAM '퓨어셀 레벨 v4 - 2E 와이드'(MFCXLG4 등) 매물 확인 — KR 250~300, 4E 미확인."
+        "checkedAt": "2026-12-26",
+        "note": "국내 2E 남성 NBPFFS153K·W·I·B / MFCXLG4(179,000원), 250~300. 공식몰 현행 라인업은 레벨 V5 2E라 V4는 판매처 재고만 — 사이즈 재고 미확인. 4E 미확인."
       },
       "inWideQuestion": true
     },
@@ -1039,9 +1029,9 @@
         "sizesMinMm": null,
         "sizesMaxMm": null,
         "verified": true,
-        "sourceUrl": "https://au.hoka.com/products/gaviota-6-wide-1171934-sdstb-sdstb",
-        "checkedAt": "2026-12-25",
-        "note": "HOKA 공식몰 Gaviota 6 Wide + 미국 판매처 Extra Wide(4E) 확인."
+        "sourceUrl": "https://www.handmk.com/news/articleView.html?idxno=35122",
+        "checkedAt": "2026-12-26",
+        "note": "HOKA 코리아 공식 론칭: 레귤러·와이드(2E)·엑스트라 와이드(4E). 남 와이드 1171934, 남 4E 1171936, 여 D 1171935. 사이즈 재고 미확인/품절 다수."
       },
       "inWideQuestion": false
     },
@@ -1069,9 +1059,9 @@
         "sizesMinMm": null,
         "sizesMaxMm": null,
         "verified": true,
-        "sourceUrl": "https://kream.co.kr/products/1000982",
-        "checkedAt": "2026-12-25",
-        "note": "클리프턴 10·11 와이드(2E) KREAM·크로켓 매물 확인 — 시리즈 기준."
+        "sourceUrl": "https://www.rexmonde.com/products/view?no=845752",
+        "checkedAt": "2026-12-26",
+        "note": "시리즈(10·11) — 남 와이드 2E: 클리프턴 10 1162032, 클리프턴 11 1177538 / 여 11 1177539. 두 세대 모두 와이드 확인, 세대별 품번 분리 기록. 엑스트라 와이드 국내 미확인."
       },
       "inWideQuestion": false
     },
@@ -1097,9 +1087,9 @@
         "sizesMinMm": null,
         "sizesMaxMm": null,
         "verified": true,
-        "sourceUrl": "https://pairgood.com/shoes/asics-metaspeed-sky-tokyo",
-        "checkedAt": "2026-12-25",
-        "note": "ASICS SS26 기술시트 Width STD, RunRepeat Widths available: Normal — 표준 폭만."
+        "sourceUrl": "https://www.asics.co.kr/p/21192",
+        "checkedAt": "2026-12-26",
+        "note": "공식몰 메타스피드 스카이 도쿄 남녀공용 1013A162.101 — 단일 폭(2E/4E 선택 없음), 230~295 중 255·290·295 품절(2026-12-26). ASICS SS26 기술시트 Width STD. 일부 해외 매물의 \"2E\" 표기는 공식 폭표와 불일치."
       },
       "inWideQuestion": false
     },
@@ -1127,15 +1117,13 @@
         }
       ],
       "wide": {
-        "options": [
-          "4E"
-        ],
+        "options": [],
         "sizesMinMm": null,
         "sizesMaxMm": null,
-        "verified": true,
+        "verified": false,
         "sourceUrl": "https://www.nbkorea.com/product/searchResult.action?schWord=480",
-        "checkedAt": "2026-12-25",
-        "note": "뉴발란스 코리아 480v5(여성) 4E(XX와이드) 확인 — 남성 와이드는 확인 못 함."
+        "checkedAt": "2026-12-26",
+        "note": "공식몰 480v5는 여성 W480KB5·SK5·RG5·GG5 4E(XX와이드, 99,000원)만 — 남성 4E 없음. 성별 미표기 엔티티에 여성 전용 폭을 적용할 수 없어 확인 못 함."
       },
       "inWideQuestion": false
     }

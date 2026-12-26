@@ -53,11 +53,34 @@ describe('실측 스냅샷 (snapshot.json, LIVE)', () => {
     expect(verified.length).toBeGreaterThanOrEqual(10);
     for (const m of verified) {
       expect(m.wide.sourceUrl).toMatch(/^https:\/\//);
-      expect(m.wide.checkedAt).toBe('2026-12-25');
+      expect(m.wide.checkedAt).toBe('2026-12-26');
     }
     expect(verified.some((m) => m.wide.options.length > 0)).toBe(true);
     expect(verified.some((m) => m.wide.options.length === 0)).toBe(true);
     expect(live.models.some((m) => !m.wide.verified && m.wide.options.length === 0)).toBe(true);
+  });
+
+  it('2026-12-26 29개 전수 검증 결과: 검증 24 · 미확인 5, 미확인은 옵션이 비어 있다', () => {
+    expect(live.models.length).toBe(29);
+    const verified = live.models.filter((m) => m.wide.verified);
+    const unverified = live.models.filter((m) => !m.wide.verified);
+    expect(verified.length).toBe(24);
+    expect(unverified.length).toBe(5);
+    expect(verified.filter((m) => m.wide.options.length > 0).length).toBe(14);
+    // 확인 못 함 모델은 옵션을 비워 추천 필터(fitsFoot)에 섞이지 않게 한다
+    for (const m of unverified) {
+      expect(m.wide.options).toEqual([]);
+    }
+    // 세대 미특정 시리즈·성별 미고정 모델을 미확인으로 분리했다
+    expect(unverified.map((m) => m.entitySlug).sort()).toEqual(
+      [
+        'new-balance-480-general-model',
+        'new-balance-fresh-foam-x-1080-시리즈',
+        '나이키-페가수스-시리즈',
+        '노스랜드-카본-마라톤화',
+        '아식스-젤-님버스',
+      ].sort(),
+    );
   });
 
   it('발견 문장 통계가 답 원문 집계와 맞는다', () => {
