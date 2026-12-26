@@ -16,6 +16,8 @@ export interface StoreCardInput {
   /** 후보가 없을 때 대신 부를 다음 모델 (선택) */
   alternate: RecommendationModel | null;
   mock: boolean;
+  /** 현재 선택한 성별 기준 — 측정 전·초기화 상태의 첫 질문에도 반영한다. */
+  sex?: Sex;
 }
 
 export interface StoreCardContent {
@@ -61,8 +63,10 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
   const mockNote = mock ? '샘플 데이터로 만든 카드예요. API를 연결하면 실제 추천으로 바뀌어요.' : null;
 
   if (!measurement || !grade) {
+    // 측정 전에도 선택한 성별에 맞는 폭 표기로 첫 질문을 만든다(여성은 보통(B)·넓음(D)·아주 넓음(2E)).
+    const women = (input.sex ?? 'men') === 'women';
     const checks = [
-      '이 모델에 2E/4E 와이드 옵션이 있나요?',
+      women ? '이 모델에 여성 와이드(D)·2E 옵션이 있나요?' : '이 모델에 2E/4E 와이드 옵션이 있나요?',
       '발 길이에 맞는 사이즈 두 개를 나란히 신어볼 수 있나요?',
       '와이드 옵션이 없으면, 와이드 재고가 있는 다른 모델을 보여주실 수 있나요?',
     ];

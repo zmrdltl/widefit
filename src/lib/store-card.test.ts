@@ -40,9 +40,41 @@ describe('buildStoreCard', () => {
     expect(card.ready).toBe(false);
     expect(card.measurementLine).toBe('내 발: 아직 재지 않았어요');
     expect(card.checks.length).toBe(3);
+    expect(card.checks[0]).toBe('이 모델에 2E/4E 와이드 옵션이 있나요?');
     expect(card.plainText).toContain('아직 재지 않았어요');
     expect(card.say).toBe('');
     expect(card.mockNote).toBeNull();
+  });
+
+  it('측정 전 여성 기준으로 전환하면 첫 질문도 여성 와이드(D)·2E로 바뀐다', () => {
+    const card = buildStoreCard({ measurement: null, grade: null, model: null, alternate: null, mock: false, sex: 'women' });
+    expect(card.ready).toBe(false);
+    expect(card.checks[0]).toBe('이 모델에 여성 와이드(D)·2E 옵션이 있나요?');
+    expect(card.checks.length).toBe(3);
+    expect(card.plainText).toContain('1. 이 모델에 여성 와이드(D)·2E 옵션이 있나요?');
+    expect(card.plainText).not.toContain('2E/4E');
+  });
+
+  it('여성 상태에서 발볼 0mm로 초기화해도 첫 질문이 남성 2E/4E로 돌아가지 않는다', () => {
+    const gradeWomen = classifyWidth(250, 95, 'women');
+    // 초기화 직전: 여성 250/95 측정값이 있던 카드
+    const before = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 250, widthMm: 95 }),
+      grade: gradeWomen,
+      model: model('나이키 페가수스 41', ['와이드', '엑스트라 와이드']),
+      alternate: null,
+      mock: false,
+      sex: 'women',
+    });
+    expect(before.ready).toBe(true);
+    expect(before.checks[0]).toBe('나이키 페가수스 41에 여성 와이드(D)·2E 옵션이 있나요?');
+
+    // 발볼 0mm 입력 실패 → measurement·grade는 null, sex는 women으로 남는다
+    const card = buildStoreCard({ measurement: null, grade: null, model: null, alternate: null, mock: false, sex: 'women' });
+    expect(card.ready).toBe(false);
+    expect(card.checks[0]).toBe('이 모델에 여성 와이드(D)·2E 옵션이 있나요?');
+    expect(card.checks[0]).not.toBe('이 모델에 2E/4E 와이드 옵션이 있나요?');
+    expect(card.plainText).not.toContain('2E/4E');
   });
 
   it('측정값·후보·대안이 한 장의 글로 묶인다', () => {

@@ -100,16 +100,19 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot): StoreCard
     model: null,
     alternate: null,
     mock,
+    sex: 'men',
   });
   let revertTimer: number | null = null;
 
   function update(state: StoreCardViewState): void {
+    const sex = state.grade?.sex ?? state.sex ?? 'men';
     current = buildStoreCard({
       measurement: state.measurement,
       grade: state.grade,
       model: state.model,
       alternate: state.alternate,
       mock,
+      sex,
     });
 
     // '발 268mm · 발볼 107mm · 2E · 넓음' 을 토큰별로 나눠 줄바꿈이 항목 경계에서만 일어나게 한다.
@@ -141,7 +144,7 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot): StoreCard
     out.note.textContent = current.mockNote ?? '';
 
     // 하단 발볼 표기 안내는 지금 선택한 성별 기준으로 바꾼다(측정 전에도 선택한 성별을 따른다).
-    out.legend.textContent = footWidthLegend(state.grade?.sex ?? state.sex ?? 'men');
+    out.legend.textContent = footWidthLegend(sex);
   }
 
   copyBtn.addEventListener('click', async () => {
