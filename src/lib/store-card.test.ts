@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RecommendationModel } from '../data/types';
 import { classifyWidth } from './grade';
 import { measureFromManual } from './measure';
-import { buildStoreCard } from './store-card';
+import { buildStoreCard, footWidthLegend } from './store-card';
 
 function model(
   name: string,
@@ -191,5 +191,15 @@ describe('buildStoreCard', () => {
       mock: false,
     });
     expect(card255.checks.some((c) => c.includes('확인 범위 최대') || c.includes('확인 범위 최소'))).toBe(false);
+  });
+});
+
+describe('footWidthLegend — 선택한 성별 발볼 표기 안내', () => {
+  it('남성 기준은 D·2E·4E로 안내한다', () => {
+    expect(footWidthLegend('men')).toBe('발볼 표기(남성): 보통(D) · 넓음(2E) · 아주 넓음(4E)');
+  });
+
+  it('여성 기준은 B·D·2E로 안내한다', () => {
+    expect(footWidthLegend('women')).toBe('발볼 표기(여성): 보통(B) · 넓음(D) · 아주 넓음(2E)');
   });
 });

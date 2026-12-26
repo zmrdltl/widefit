@@ -255,7 +255,7 @@ export function pickDefaultStoreCardModel(
   return models[0] ?? null;
 }
 
-/** '내 발에 맞는 모델만' 필터 결과(추천 후보만). */
+/** '발볼 기준 후보' 필터 결과(추천 후보만). */
 export function filterModelsForFoot(
   models: readonly RecommendationModel[],
   spec: FootFitSpec | null,
@@ -270,12 +270,12 @@ export interface FootFilterSummaryInput {
   label: string;
   /** 폭 등급 — 옵션별 사이즈 범위 비교에 쓴다 */
   grade: WidthGrade;
-  /** '내 발에 맞는 모델만' 필터 결과 */
+  /** '발볼 기준 후보' 필터 결과 */
   result: Pick<FootFilterResult, 'recommended' | 'outOfRange' | 'requestedSizeMm'>;
 }
 
 /**
- * '내 발에 맞는 모델만' 필터의 요약 문구.
+ * '발볼 기준 후보' 필터의 요약 문구.
  * 추천 후보(recommended) 안에서 요청 사이즈가 확인 범위 안인 모델(ok)과
  * 범위를 확인하지 못한 모델(unknown)을 나눠 쓴다. 확인 범위를 넘은 모델(outOfRange)은 따로 안내한다.
  */

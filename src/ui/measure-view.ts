@@ -22,6 +22,8 @@ import { qs, qsa } from './dom';
 export interface MeasureChange {
   measurement: MeasurementResult | null;
   grade: GradeResult | null;
+  /** 현재 선택한 성별 기준 */
+  sex: Sex;
 }
 
 export interface MeasureViewHandle {
@@ -431,7 +433,7 @@ export function mountMeasureView(
 
     updateReadout();
     scheduleDraw();
-    options.onChange({ measurement: usable, grade });
+    options.onChange({ measurement: usable, grade, sex: state.sex });
   }
 
   /** 직전 결과·추천·매장 카드를 지우고 처음 상태로 돌린다. message가 있으면 안내로 보여 준다. */

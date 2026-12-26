@@ -63,7 +63,7 @@ export function mountCrossTable(
     <div class="cross-controls">
       <p class="panel-line" data-out="panel"></p>
       <div class="seg" role="group" aria-label="모델 필터">
-        <button type="button" class="seg-btn" data-filter="mine" aria-pressed="false">내 발에 맞는 모델만</button>
+        <button type="button" class="seg-btn" data-filter="mine" aria-pressed="false">발볼 기준 후보</button>
         <button type="button" class="seg-btn" data-filter="all" aria-pressed="true">전체</button>
       </div>
       <p class="cross-count" data-out="count"></p>
@@ -296,7 +296,7 @@ export function mountCrossTable(
         });
       }
     } else if (!gradeInfo) {
-      countEl.textContent = `러닝화 질문에서 AI 2곳 이상이 부른 모델은 ${total}개예요. 발을 재면 '내 발에 맞는 모델만'으로 좁혀 드려요.`;
+      countEl.textContent = `러닝화 질문에서 AI 2곳 이상이 부른 모델은 ${total}개예요. 발을 재면 '발볼 기준 후보'로 좁혀 드려요.`;
     } else {
       const req = result && result.requestedSizeMm != null && needsWideOption(gradeInfo.grade)
         ? `이고, 요청 ${result.requestedSizeMm}mm와 맞춰 봤어요.`

@@ -3,9 +3,9 @@
  */
 
 import type { RecommendationModel, Snapshot } from '../data/types';
-import type { GradeResult } from '../lib/grade';
+import type { GradeResult, Sex } from '../lib/grade';
 import type { MeasurementResult } from '../lib/measure';
-import { buildStoreCard, type StoreCardContent } from '../lib/store-card';
+import { buildStoreCard, footWidthLegend, type StoreCardContent } from '../lib/store-card';
 import { el, qs } from './dom';
 
 export interface StoreCardViewState {
@@ -13,6 +13,8 @@ export interface StoreCardViewState {
   grade: GradeResult | null;
   model: RecommendationModel | null;
   alternate: RecommendationModel | null;
+  /** 현재 선택한 성별 기준 — 하단 발볼 표기 안내에 반영한다. */
+  sex?: Sex;
 }
 
 export interface StoreCardView {
@@ -70,7 +72,7 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot): StoreCard
           <ul class="talk-checks" data-out="checks"></ul>
         </div>
         <footer class="talk-foot">
-          <p class="talk-legend">발볼 표기: 보통(D) · 넓음(2E) · 아주 넓음(4E)</p>
+          <p class="talk-legend" data-out="legend"></p>
           <p class="talk-note" data-out="note" hidden></p>
         </footer>
       </article>
@@ -86,6 +88,7 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot): StoreCard
     say: qs(root, '[data-out="say"]'),
     fallback: qs(root, '[data-out="fallback"]'),
     checks: qs<HTMLUListElement>(root, '[data-out="checks"]'),
+    legend: qs(root, '[data-out="legend"]'),
     note: qs(root, '[data-out="note"]'),
     copyStatus: qs(root, '[data-out="copyStatus"]'),
   };
@@ -136,6 +139,9 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot): StoreCard
 
     out.note.hidden = !current.mockNote;
     out.note.textContent = current.mockNote ?? '';
+
+    // 하단 발볼 표기 안내는 지금 선택한 성별 기준으로 바꾼다(측정 전에도 선택한 성별을 따른다).
+    out.legend.textContent = footWidthLegend(state.grade?.sex ?? state.sex ?? 'men');
   }
 
   copyBtn.addEventListener('click', async () => {

@@ -4,7 +4,7 @@
  */
 
 import type { RecommendationModel } from '../data/types';
-import type { GradeResult } from './grade';
+import type { GradeResult, Sex } from './grade';
 import { needsWideOption, suggestShoeSizes } from './grade';
 import type { MeasurementResult } from './measure';
 import { effectiveSizeRange, sizeRangeStatus, wideFlagsOf } from './recommend';
@@ -27,6 +27,17 @@ export interface StoreCardContent {
   checks: string[];
   plainText: string;
   mockNote: string | null;
+}
+
+/**
+ * 매장 말하기 카드 하단 발볼 표기 안내 — 선택한 성별의 뉴발란스 폭 표기.
+ * 남성은 보통(D)·넓음(2E)·아주 넓음(4E), 여성은 보통(B)·넓음(D)·아주 넓음(2E).
+ */
+export function footWidthLegend(sex: Sex): string {
+  if (sex === 'women') {
+    return '발볼 표기(여성): 보통(B) · 넓음(D) · 아주 넓음(2E)';
+  }
+  return '발볼 표기(남성): 보통(D) · 넓음(2E) · 아주 넓음(4E)';
 }
 
 function wideWord(grade: GradeResult, model: RecommendationModel): string {

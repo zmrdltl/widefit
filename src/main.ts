@@ -1,7 +1,7 @@
 import './style.css';
 import { snapshot, mockLabelOf } from './data/snapshot';
 import type { RecommendationModel } from './data/types';
-import type { GradeResult } from './lib/grade';
+import type { GradeResult, Sex } from './lib/grade';
 import { needsWideOption, suggestShoeSizes } from './lib/grade';
 import type { MeasurementResult } from './lib/measure';
 import { partitionModelsForFoot, pickDefaultStoreCardModel, sortModels, type FootFitSpec } from './lib/recommend';
@@ -14,6 +14,8 @@ import { mountUnspoken } from './ui/unspoken';
 interface AppState {
   measurement: MeasurementResult | null;
   grade: GradeResult | null;
+  /** 현재 선택한 성별 기준(매장 카드 발볼 표기 안내용) */
+  sex: Sex;
   filterMine: boolean;
   selectedId: string | null;
   /** 사용자가 교차표에서 직접 고른 모델인지. 자동으로 고른 기본 모델은 측정값·필터가 바뀌면 다시 고른다. */
@@ -23,6 +25,7 @@ interface AppState {
 const state: AppState = {
   measurement: null,
   grade: null,
+  sex: 'men',
   filterMine: false,
   selectedId: null,
   selectedByUser: false,
@@ -138,17 +141,19 @@ function render(): void {
     grade: state.grade,
     model,
     alternate,
+    sex: state.sex,
   });
 }
 
 const storeView = mountStoreCard(qs(document, '#store-card-root'), snapshot);
 
 mountMeasureView(qs(document, '#measure-root'), {
-  onChange: ({ measurement, grade }) => {
+  onChange: ({ measurement, grade, sex }) => {
     const prevGrade = state.grade ? state.grade.grade : null;
     const nextGrade = grade ? grade.grade : null;
     state.measurement = measurement;
     state.grade = grade;
+    state.sex = sex;
 
     // 입력이 실패하거나 검증에서 보류되면 직전 선택·추천·매장 카드 선택을 지운다.
     if (!measurement || !grade) {
@@ -172,6 +177,6 @@ mountUnspoken(qs(document, '#unspoken-root'), snapshot);
 
 // 첫 렌더 (측정 전: 전체 모델 목록 + 빈 매장 카드)
 crossView.update({ grade: null, filterMine: false, selectedId: null });
-storeView.update({ measurement: null, grade: null, model: null, alternate: null });
+storeView.update({ measurement: null, grade: null, model: null, alternate: null, sex: 'men' });
 
 export { mock, MOCK_LABEL };
