@@ -47,7 +47,7 @@ function wideWord(grade: GradeResult, model: RecommendationModel): string {
 
 export function buildStoreCard(input: StoreCardInput): StoreCardContent {
   const { measurement, grade, model, alternate, mock } = input;
-  const mockNote = mock ? '샘플 데이터로 만든 카드입니다. API를 연결하면 실제 추천으로 바뀝니다.' : null;
+  const mockNote = mock ? '샘플 데이터로 만든 카드예요. API를 연결하면 실제 추천으로 바뀌어요.' : null;
 
   if (!measurement || !grade) {
     const checks = [
@@ -57,14 +57,14 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
     ];
     const lines = [
       '[한치수 · 매장 말하기 카드]',
-      '내 발: 아직 재지 않았어요. 발 길이와 발볼을 재면 여기에 채워집니다.',
+      '내 발: 아직 재지 않았어요. 발 길이와 발볼을 재면 여기에 채워져요.',
       '매장에서 확인할 것',
       ...checks.map((c, i) => `${i + 1}. ${c}`),
     ];
     if (mock) lines.push(`(${mockNote})`);
     return {
       ready: false,
-      measurementLine: '내 발: 아직 재지 않았습니다',
+      measurementLine: '내 발: 아직 재지 않았어요',
       sizeLine: null,
       say: '',
       fallback: null,
@@ -95,7 +95,7 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
   if (women) {
     checks.push(model ? `${model.name}에 여성 와이드(D)·2E 옵션이 있나요?` : '이 모델에 여성 와이드(D)·2E 옵션이 있나요?');
     if (wideGrade) {
-      checks.push(`확인된 와이드 옵션은 남성 기준 표기라서, 제조사에 여성 와이드·${grade.gradeCode} 표기가 있는지 확인해야 합니다.`);
+      checks.push(`확인된 와이드 옵션은 남성 기준 표기라서, 제조사에 여성 와이드·${grade.gradeCode} 표기가 있는지 확인해야 해요.`);
     }
   } else {
     checks.push(model ? `${model.name}에 2E/4E 와이드 옵션이 있나요?` : '이 모델에 2E/4E 와이드 옵션이 있나요?');
@@ -103,11 +103,11 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
       const status = sizeRangeStatus(model.wide, sizeA, grade.grade);
       const range = effectiveSizeRange(model.wide, grade.grade);
       if (status === 'above') {
-        checks.push(`확인 범위 최대 ${range.maxMm}mm보다 요청 ${sizeA}mm가 큽니다. 다른 모델을 고르세요.`);
+        checks.push(`확인 범위 최대 ${range.maxMm}mm보다 요청 ${sizeA}mm가 커요. 다른 모델을 고르세요.`);
       } else if (status === 'below') {
-        checks.push(`확인 범위 최소 ${range.minMm}mm보다 요청 ${sizeA}mm가 작습니다. 다른 모델을 고르세요.`);
+        checks.push(`확인 범위 최소 ${range.minMm}mm보다 요청 ${sizeA}mm가 작아요. 다른 모델을 고르세요.`);
       } else if (status === 'unknown') {
-        checks.push(`이 모델은 와이드 사이즈 범위를 확인하지 못했습니다. ${sizeA}mm 재고가 있는지 매장에 물어보세요.`);
+        checks.push(`이 모델은 와이드 사이즈 범위를 확인하지 못했어요. ${sizeA}mm 재고가 있는지 매장에 물어보세요.`);
       }
     }
   }

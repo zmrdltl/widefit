@@ -36,7 +36,7 @@ function solveLinearSystem(matrix: number[][], rhs: number[]): number[] {
     }
     const pivot = a[pivotRow]!;
     if (Math.abs(pivot[col]!) < 1e-12) {
-      throw new GeometryError('점이 한 줄에 있거나 겹쳐서 평면 변환을 계산할 수 없습니다.');
+      throw new GeometryError('점이 한 줄에 있거나 겹쳐서 평면 변환을 계산할 수 없어요.');
     }
     if (pivotRow !== col) {
       const tmp = a[col]!;
@@ -70,7 +70,7 @@ function solveLinearSystem(matrix: number[][], rhs: number[]): number[] {
  */
 export function computeHomography(src: readonly Pt[], dst: readonly Pt[]): Mat3 {
   if (src.length !== 4 || dst.length !== 4) {
-    throw new GeometryError('호모그래피에는 4쌍의 점이 필요합니다.');
+    throw new GeometryError('호모그래피에는 4쌍의 점이 필요해요.');
   }
   const A: number[][] = [];
   const b: number[] = [];
@@ -80,7 +80,7 @@ export function computeHomography(src: readonly Pt[], dst: readonly Pt[]): Mat3 
     const { x, y } = s;
     const { x: u, y: v } = d;
     if (![x, y, u, v].every(Number.isFinite)) {
-      throw new GeometryError('점 좌표가 유효하지 않습니다.');
+      throw new GeometryError('점 좌표가 유효하지 않아요.');
     }
     A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]);
     b.push(u);
@@ -113,7 +113,7 @@ export function invertHomography(H: Mat3): Mat3 {
   const c21 = -(a * f - c * d);
   const c22 = a * e - b * d;
   const det = a * c00 + b * c01 + c * c02;
-  if (Math.abs(det) < 1e-12) throw new GeometryError('역변환을 계산할 수 없습니다.');
+  if (Math.abs(det) < 1e-12) throw new GeometryError('역변환을 계산할 수 없어요.');
   return [
     c00 / det, c10 / det, c20 / det,
     c01 / det, c11 / det, c21 / det,

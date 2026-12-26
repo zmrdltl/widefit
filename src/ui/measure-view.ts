@@ -55,31 +55,31 @@ const TEMPLATE = `
 <div class="measure-stage" data-stage="empty">
   <div class="stage-empty">
     <svg class="stage-diagram" viewBox="0 0 320 190" role="img" aria-label="발 옆에 신용카드를 나란히 놓고 위에서 찍는 그림">
-      <rect x="4" y="4" width="312" height="182" fill="#E9E3D5"/>
-      <path d="M 74.9 18.0 L 69.2 18.9 L 63.9 23.3 L 61.2 31.2 L 59.9 42.2 L 59.0 55.4 L 57.7 68.6 L 55.5 81.8 L 52.0 97.2 L 53.3 106.9 L 56.8 115.7 L 61.7 123.6 L 65.6 128.9 L 69.6 132.8 L 73.1 135.5 L 76.2 135.9 L 79.7 135.0 L 83.2 132.4 L 87.2 127.1 L 91.2 119.2 L 94.2 110.4 L 97.8 97.2 L 99.1 84.0 L 99.1 69.9 L 97.3 56.7 L 94.7 44.4 L 92.0 33.4 L 88.5 24.6 L 83.2 19.8 L 78.8 18.0 Z" fill="#D9BFA3" stroke="#5E4834" stroke-width="2"/>
-      <line x1="52" y1="97" x2="99" y2="97" stroke="#17150F" stroke-width="1.5" stroke-dasharray="4 3"/>
-      <line x1="75" y1="18" x2="76" y2="136" stroke="#17150F" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <rect x="4" y="4" width="312" height="182" fill="#F8F9FB"/>
+      <path d="M 74.9 18.0 L 69.2 18.9 L 63.9 23.3 L 61.2 31.2 L 59.9 42.2 L 59.0 55.4 L 57.7 68.6 L 55.5 81.8 L 52.0 97.2 L 53.3 106.9 L 56.8 115.7 L 61.7 123.6 L 65.6 128.9 L 69.6 132.8 L 73.1 135.5 L 76.2 135.9 L 79.7 135.0 L 83.2 132.4 L 87.2 127.1 L 91.2 119.2 L 94.2 110.4 L 97.8 97.2 L 99.1 84.0 L 99.1 69.9 L 97.3 56.7 L 94.7 44.4 L 92.0 33.4 L 88.5 24.6 L 83.2 19.8 L 78.8 18.0 Z" fill="#EADBC9" stroke="#7A6048" stroke-width="2"/>
+      <line x1="52" y1="97" x2="99" y2="97" stroke="#111318" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <line x1="75" y1="18" x2="76" y2="136" stroke="#111318" stroke-width="1.5" stroke-dasharray="4 3"/>
       <g transform="rotate(-4 205 100)">
-        <rect x="158" y="71" width="94" height="59" rx="5" fill="#DCE3E6" stroke="#17150F" stroke-width="2.5"/>
-        <rect x="168" y="88" width="16" height="12" fill="#C9A85C" stroke="#7A6632" stroke-width="1"/>
-        <line x1="192" y1="92" x2="238" y2="92" stroke="#8C979C" stroke-width="3"/>
-        <line x1="192" y1="102" x2="228" y2="102" stroke="#8C979C" stroke-width="3"/>
-        <text x="205" y="122" text-anchor="middle" font-size="8" fill="#40423F" letter-spacing="0.5">85.60 × 53.98 mm</text>
+        <rect x="158" y="71" width="94" height="59" rx="6" fill="#FFFFFF" stroke="#111318" stroke-width="2.5"/>
+        <rect x="168" y="88" width="16" height="12" rx="2" fill="#BFD3FA" stroke="#6A86C4" stroke-width="1"/>
+        <line x1="192" y1="92" x2="238" y2="92" stroke="#9AA6B8" stroke-width="3"/>
+        <line x1="192" y1="102" x2="228" y2="102" stroke="#9AA6B8" stroke-width="3"/>
+        <text x="205" y="122" text-anchor="middle" font-size="8" fill="#3A4049" letter-spacing="0.5">85.60 × 53.98 mm</text>
       </g>
-      <g font-size="9" font-weight="700" fill="#17150F">
-        <circle cx="158" cy="71" r="7" fill="#F3EFE4" stroke="#17150F" stroke-width="1.5"/><text x="158" y="74" text-anchor="middle">A</text>
-        <circle cx="252" cy="71" r="7" fill="#F3EFE4" stroke="#17150F" stroke-width="1.5"/><text x="252" y="74" text-anchor="middle">B</text>
-        <circle cx="252" cy="130" r="7" fill="#F3EFE4" stroke="#17150F" stroke-width="1.5"/><text x="252" y="133" text-anchor="middle">C</text>
-        <circle cx="158" cy="130" r="7" fill="#F3EFE4" stroke="#17150F" stroke-width="1.5"/><text x="158" y="133" text-anchor="middle">D</text>
+      <g font-size="9" font-weight="700" fill="#111318">
+        <circle cx="158" cy="71" r="7" fill="#FFFFFF" stroke="#111318" stroke-width="1.5"/><text x="158" y="74" text-anchor="middle">A</text>
+        <circle cx="252" cy="71" r="7" fill="#FFFFFF" stroke="#111318" stroke-width="1.5"/><text x="252" y="74" text-anchor="middle">B</text>
+        <circle cx="252" cy="130" r="7" fill="#FFFFFF" stroke="#111318" stroke-width="1.5"/><text x="252" y="133" text-anchor="middle">C</text>
+        <circle cx="158" cy="130" r="7" fill="#FFFFFF" stroke="#111318" stroke-width="1.5"/><text x="158" y="133" text-anchor="middle">D</text>
       </g>
-      <text x="76" y="156" text-anchor="middle" font-size="9" font-weight="600" fill="#17150F">발</text>
-      <text x="205" y="160" text-anchor="middle" font-size="9" font-weight="600" fill="#17150F">신용카드 (같은 바닥면)</text>
-      <text x="76" y="14" text-anchor="middle" font-size="8" fill="#5C574B">발끝·뒤꿈치·발볼 양끝</text>
+      <text x="76" y="156" text-anchor="middle" font-size="9" font-weight="600" fill="#111318">발</text>
+      <text x="205" y="160" text-anchor="middle" font-size="9" font-weight="600" fill="#111318">신용카드 (같은 바닥면)</text>
+      <text x="76" y="14" text-anchor="middle" font-size="8" fill="#5E6673">발끝·뒤꿈치·발볼 양끝</text>
     </svg>
     <ol class="stage-steps">
-      <li>평평한 바닥에 발을 올리고, 발 옆에 <strong>신용카드</strong>를 바짝 붙여 나란히 둡니다. 카드와 발은 같은 바닥면에 놓아야 합니다.</li>
-      <li>카드 네 모서리가 모두 보이게 위에서 한 장 찍습니다.</li>
-      <li>카드 모서리 <strong>A–D</strong>와 <strong>발점 4개</strong>를 사진에 맞춥니다.</li>
+      <li>평평한 바닥에 발을 올리고, 발 옆에 <strong>신용카드</strong>를 바짝 붙여 나란히 둬요. 카드와 발은 같은 바닥면에 놓아야 해요.</li>
+      <li>카드 네 모서리가 모두 보이게 위에서 한 장 찍어요.</li>
+      <li>카드 모서리 <strong>A–D</strong>와 <strong>발점 4개</strong>를 사진에 맞춰요.</li>
     </ol>
   </div>
   <canvas class="stage-canvas" aria-label="발과 신용카드 사진 위에서 기준점을 끌어 맞추는 영역" hidden></canvas>
@@ -93,7 +93,7 @@ const TEMPLATE = `
   <input type="file" accept="image/*" capture="environment" data-input="camera" hidden>
   <input type="file" accept="image/*" data-input="library" hidden>
 </div>
-<p class="privacy-note"><span class="privacy-mark" aria-hidden="true">기기 안에서만</span> 사진은 이 브라우저 메모리 안에서만 처리하며, 서버로 보내거나 저장하지 않습니다.</p>
+<p class="privacy-note"><span class="privacy-mark" aria-hidden="true">기기 안에서만</span> 사진은 이 브라우저 메모리 안에서만 처리하고, 서버로 보내거나 저장하지 않아요.</p>
 
 <div class="readout" aria-live="polite">
   <div class="readout-head">
@@ -122,7 +122,7 @@ const TEMPLATE = `
   </p>
   <p class="uncertainty" data-out="uncertainty" hidden></p>
   <ul class="warnings" data-out="warnings" hidden></ul>
-  <p class="readout-hint" data-out="hint">사진을 넣으면 측정이 바로 시작됩니다. 카메라 권한이 없거나 줄자로 잰 값이 있으면 아래 <strong>직접 입력</strong>으로도 계산할 수 있어요.</p>
+  <p class="readout-hint" data-out="hint">사진을 넣으면 측정이 바로 시작돼요. 카메라 권한이 없거나 줄자로 잰 값이 있으면 아래 <strong>직접 입력</strong>으로도 계산할 수 있어요.</p>
 
   <details class="panel fine-adjust" data-panel="adjust" hidden>
     <summary>미세 보정 <span class="summary-note">사진 각도나 조명 때문에 오차가 걱정될 때 펼쳐 보세요</span></summary>
@@ -148,7 +148,7 @@ const TEMPLATE = `
       </label>
       <button type="submit" class="btn btn-primary">이 값으로 계산</button>
     </form>
-    <p class="field-note">발볼은 엄지발가락 뿌리와 새끼발가락 뿌리 사이의 가장 넓은 직선 거리(mm)입니다. 둘레가 아닙니다.</p>
+    <p class="field-note">발볼은 엄지발가락 뿌리와 새끼발가락 뿌리 사이의 가장 넓은 직선 거리(mm)예요. 둘레가 아니에요.</p>
   </details>
 
   <button type="button" class="btn btn-ghost btn-reset" data-act="reset" hidden>처음부터 다시</button>
@@ -241,7 +241,7 @@ export function mountMeasureView(
   // ── 핸들 접근 ────────────────────────────────────────────────
   function getHandle(key: HandleKey): Pt {
     const h = state.handles;
-    if (!h) throw new Error('기준점이 없습니다.');
+    if (!h) throw new Error('기준점이 없어요.');
     if (key === 'toe') return h.foot.toe;
     if (key === 'heel') return h.foot.heel;
     if (key === 'ballInner') return h.foot.ballInner;
@@ -290,7 +290,7 @@ export function mountMeasureView(
     ctx.strokeStyle = 'rgba(255,255,255,0.82)';
     ctx.lineWidth = 5.5 * s;
     ctx.stroke();
-    ctx.strokeStyle = '#17150F';
+    ctx.strokeStyle = '#111318';
     ctx.lineWidth = 2.2 * s;
     ctx.stroke();
   }
@@ -313,10 +313,10 @@ export function mountMeasureView(
     ctx.lineTo(card.br.x, card.br.y);
     ctx.lineTo(card.bl.x, card.bl.y);
     ctx.closePath();
-    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
     ctx.lineWidth = 5 * s;
     ctx.stroke();
-    ctx.strokeStyle = '#17150F';
+    ctx.strokeStyle = '#111318';
     ctx.lineWidth = 2.2 * s;
     ctx.stroke();
 
@@ -345,7 +345,7 @@ export function mountMeasureView(
         ctx.strokeStyle = 'rgba(255,255,255,0.92)';
         ctx.lineWidth = 5 * s;
         ctx.strokeText(l.text, l.p.x, l.p.y);
-        ctx.fillStyle = '#17150F';
+        ctx.fillStyle = '#111318';
         ctx.fillText(l.text, l.p.x, l.p.y);
       }
     }
@@ -357,9 +357,9 @@ export function mountMeasureView(
       const r = (active ? 15 : h.group === 'card' ? 12 : 11) * s;
       ctx.beginPath();
       ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = h.group === 'card' ? '#F6F2E7' : '#D7FF3F';
+      ctx.fillStyle = h.group === 'card' ? '#FFFFFF' : '#2563EB';
       ctx.fill();
-      ctx.strokeStyle = '#17150F';
+      ctx.strokeStyle = '#111318';
       ctx.lineWidth = (active ? 3.2 : 2.2) * s;
       ctx.stroke();
 
@@ -367,7 +367,7 @@ export function mountMeasureView(
       ctx.textBaseline = 'middle';
       if (h.group === 'card') {
         ctx.font = `800 ${13 * s}px Pretendard, "Noto Sans KR", sans-serif`;
-        ctx.fillStyle = '#17150F';
+        ctx.fillStyle = '#111318';
         ctx.fillText(h.glyph, p.x, p.y + 0.5 * s);
       } else {
         ctx.font = `700 ${11.5 * s}px Pretendard, "Noto Sans KR", sans-serif`;
@@ -380,7 +380,7 @@ export function mountMeasureView(
         ctx.strokeStyle = 'rgba(255,255,255,0.92)';
         ctx.lineWidth = 4.5 * s;
         ctx.strokeText(h.glyph, lx, ly);
-        ctx.fillStyle = '#17150F';
+        ctx.fillStyle = '#111318';
         ctx.fillText(h.glyph, lx, ly);
       }
     }
@@ -403,7 +403,7 @@ export function mountMeasureView(
       try {
         state.base = measureFootFromQuad(state.handles.card, state.handles.foot);
       } catch (err) {
-        state.errorHint = err instanceof GeometryError ? err.message : '측정값을 계산하지 못했습니다. 점을 다시 맞춰 주세요.';
+        state.errorHint = err instanceof GeometryError ? err.message : '측정값을 계산하지 못했어요. 점을 다시 맞춰 주세요.';
       }
     } else if (state.mode === 'manual' && state.manual) {
       try {
@@ -458,9 +458,9 @@ export function mountMeasureView(
     const len = Math.round(measurement.lengthMm);
     const prefix =
       grade.chartClamped === 'over'
-        ? `${len}mm는 차트 상한 ${grade.chartMaxLengthMm}mm를 넘어 ${grade.chartMaxLengthMm}mm 기준값으로 계산했습니다. `
+        ? `${len}mm는 차트 상한 ${grade.chartMaxLengthMm}mm를 넘어 ${grade.chartMaxLengthMm}mm 기준값으로 계산했어요. `
         : grade.chartClamped === 'under'
-          ? `${len}mm는 차트 하한 ${grade.chartMinLengthMm}mm보다 짧아 ${grade.chartMinLengthMm}mm 기준값으로 계산했습니다. `
+          ? `${len}mm는 차트 하한 ${grade.chartMinLengthMm}mm보다 짧아 ${grade.chartMinLengthMm}mm 기준값으로 계산했어요. `
           : '';
     const ref =
       `${prefix}${len}mm 기준 폭 기준값은 ` +
@@ -468,10 +468,10 @@ export function mountMeasureView(
     const delta = Math.round(grade.deltaFromStandardMm * 10) / 10;
     const compare =
       delta > 0
-        ? `내 발볼은 보통 기준보다 ${Math.abs(delta)}mm 넓습니다.`
+        ? `내 발볼은 보통 기준보다 ${Math.abs(delta)}mm 넓어요.`
         : delta < 0
-          ? `내 발볼은 보통 기준보다 ${Math.abs(delta)}mm 좁습니다.`
-          : '내 발볼은 보통 기준과 같습니다.';
+          ? `내 발볼은 보통 기준보다 ${Math.abs(delta)}mm 좁아요.`
+          : '내 발볼은 보통 기준과 같아요.';
     return ref + compare;
   }
 
@@ -495,10 +495,10 @@ export function mountMeasureView(
 
     if (measurement && (mode === 'photo' || mode === 'demo')) {
       out.uncertainty.hidden = false;
-      out.uncertainty.textContent = `길이는 ±${roundUpMm(measurement.uncertaintyLengthMm)}mm, 발볼은 ±${roundUpMm(measurement.uncertaintyWidthMm)}mm 정도 차이가 날 수 있습니다. 손가락으로 찍은 점 위치를 기준으로 계산했으니 매장 실측이 우선입니다.`;
+      out.uncertainty.textContent = `길이는 ±${roundUpMm(measurement.uncertaintyLengthMm)}mm, 발볼은 ±${roundUpMm(measurement.uncertaintyWidthMm)}mm 정도 차이가 날 수 있어요. 손가락으로 찍은 점 위치를 기준으로 계산했으니 매장 실측이 우선이에요.`;
     } else if (measurement && mode === 'manual') {
       out.uncertainty.hidden = false;
-      out.uncertainty.textContent = '줄자로 직접 잰 값을 그대로 계산했습니다.';
+      out.uncertainty.textContent = '줄자로 직접 잰 값을 그대로 계산했어요.';
     } else {
       out.uncertainty.hidden = true;
       out.uncertainty.textContent = '';
@@ -522,7 +522,7 @@ export function mountMeasureView(
       out.hint.hidden = false;
       out.hint.dataset.tone = 'idle';
       out.hint.textContent =
-        "사진을 넣으면 측정이 바로 시작됩니다. 카메라 권한이 없거나 줄자로 잰 값이 있으면 아래 '직접 입력'으로도 계산할 수 있어요.";
+        "사진을 넣으면 측정이 바로 시작돼요. 카메라 권한이 없거나 줄자로 잰 값이 있으면 아래 '직접 입력'으로도 계산할 수 있어요.";
     } else {
       out.hint.hidden = true;
       out.hint.textContent = '';
@@ -577,7 +577,7 @@ export function mountMeasureView(
     sliderWidth.value = '0';
     canvas.width = state.srcW;
     canvas.height = state.srcH;
-    caption.textContent = '데모용으로 만든 합성 사진이라 실제 촬영이 아닙니다. 기준점을 끌어 옮겨 보세요.';
+    caption.textContent = '데모용으로 만든 합성 사진이라 실제 촬영이 아니에요. 기준점을 끌어 옮겨 보세요.';
     showCanvas();
     recompute();
   }

@@ -38,7 +38,7 @@ describe('buildStoreCard', () => {
   it('측정 전에는 안내 카드만 만든다', () => {
     const card = buildStoreCard({ measurement: null, grade: null, model: null, alternate: null, mock: false });
     expect(card.ready).toBe(false);
-    expect(card.measurementLine).toBe('내 발: 아직 재지 않았습니다');
+    expect(card.measurementLine).toBe('내 발: 아직 재지 않았어요');
     expect(card.checks.length).toBe(3);
     expect(card.plainText).toContain('아직 재지 않았어요');
     expect(card.say).toBe('');
@@ -61,7 +61,7 @@ describe('buildStoreCard', () => {
     expect(card.fallback).toBe('없으면 "호카 본디 9 2E 270mm도 보여주세요."');
     expect(card.checks).toEqual([
       '아식스 노바블라스트 5에 2E/4E 와이드 옵션이 있나요?',
-      '이 모델은 와이드 사이즈 범위를 확인하지 못했습니다. 270mm 재고가 있는지 매장에 물어보세요.',
+      '이 모델은 와이드 사이즈 범위를 확인하지 못했어요. 270mm 재고가 있는지 매장에 물어보세요.',
       '270mm와 275mm 중 발볼이 편한 쪽으로 신어볼 수 있나요?',
       '와이드 옵션이 없으면, 와이드 재고가 있는 다른 모델을 보여주실 수 있나요?',
     ]);
@@ -106,8 +106,8 @@ describe('buildStoreCard', () => {
       alternate: null,
       mock: true,
     });
-    expect(card.mockNote).toContain('샘플 데이터로 만든 카드입니다');
-    expect(card.plainText).toContain('샘플 데이터로 만든 카드입니다');
+    expect(card.mockNote).toContain('샘플 데이터로 만든 카드예요');
+    expect(card.plainText).toContain('샘플 데이터로 만든 카드예요');
   });
 
   it('후보가 없으면 기본 질문만 남는다', () => {
@@ -132,7 +132,7 @@ describe('buildStoreCard', () => {
     expect(card.say).toBe('"나이키 페가수스 41, 여성 2E 250mm 있나요?"');
     expect(card.plainText).not.toContain('4E');
     expect(card.checks[0]).toBe('나이키 페가수스 41에 여성 와이드(D)·2E 옵션이 있나요?');
-    expect(card.checks.some((c) => c.includes('제조사에 여성 와이드·2E 표기가 있는지 확인해야 합니다'))).toBe(true);
+    expect(card.checks.some((c) => c.includes('제조사에 여성 와이드·2E 표기가 있는지 확인해야 해요'))).toBe(true);
   });
 
   it('남성 320mm(4E) 확인 범위 최대를 넘는 모델은 카드에 초과 경고를 남긴다', () => {
@@ -146,7 +146,7 @@ describe('buildStoreCard', () => {
     });
     expect(grade320.chartClamped).toBe('over');
     expect(card.say).toBe('"뉴발란스 1080 v15, 4E 320mm 있나요?"');
-    expect(card.checks.some((c) => c.includes('확인 범위 최대 300mm보다 요청 320mm가 큽니다.'))).toBe(true);
+    expect(card.checks.some((c) => c.includes('확인 범위 최대 300mm보다 요청 320mm가 커요.'))).toBe(true);
   });
 
   it('옵션별 범위 회귀: 4E 250mm면 1080 v15(4E 최소 255mm) 카드에는 최소 범위 경고가 붙는다', () => {
@@ -170,7 +170,7 @@ describe('buildStoreCard', () => {
       mock: false,
     });
     expect(grade250.gradeCode).toBe('4E');
-    expect(card.checks.some((c) => c.includes('확인 범위 최소 255mm보다 요청 250mm가 작습니다. 다른 모델을 고르세요.'))).toBe(true);
+    expect(card.checks.some((c) => c.includes('확인 범위 최소 255mm보다 요청 250mm가 작아요. 다른 모델을 고르세요.'))).toBe(true);
 
     const card255 = buildStoreCard({
       measurement: measureFromManual({ lengthMm: 255, widthMm: 118 }),

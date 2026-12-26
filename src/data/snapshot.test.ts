@@ -234,19 +234,19 @@ describe('실측 스냅샷 (snapshot.json, LIVE)', () => {
     const at320 = classifyWidth(320, 118, 'men');
     const part320 = partitionModelsForFoot(live.models, { sex: at320.sex, grade: at320.grade, requestedSizeMm: 320 });
     expect(footFilterSummary({ total: live.models.length, label: at320.label, grade: at320.grade, result: part320 })).toBe(
-      '전체 28개 중 4E · 아주 넓음 기준에 해당하는 후보는 3개입니다. 요청 320mm가 확인 범위 안에 있는 모델은 없고, 3개 모두 매장 확인이 필요합니다. 확인 범위를 넘는 2개는 아래에 따로 모았습니다.',
+      '전체 28개 중 4E · 아주 넓음 기준에 해당하는 후보는 3개예요. 요청 320mm가 확인 범위 안에 있는 모델은 없고, 3개 모두 매장 확인이 필요해요. 확인 범위를 넘는 2개는 아래에 따로 모았어요.',
     );
 
     const at250 = classifyWidth(250, 118, 'men');
     const part250 = partitionModelsForFoot(live.models, { sex: at250.sex, grade: at250.grade, requestedSizeMm: 250 });
     expect(footFilterSummary({ total: live.models.length, label: at250.label, grade: at250.grade, result: part250 })).toBe(
-      '전체 28개 중 4E · 아주 넓음 기준 후보는 4개입니다. 요청 250mm가 확인 범위 안에 있는 모델은 1개이고, 3개는 매장 확인이 필요합니다. 확인 범위를 넘는 1개는 아래에 따로 모았습니다.',
+      '전체 28개 중 4E · 아주 넓음 기준 후보는 4개예요. 요청 250mm가 확인 범위 안에 있는 모델은 1개이고, 3개는 매장 확인이 필요해요. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
     );
 
     const at270 = classifyWidth(270, 118, 'men');
     const part270 = partitionModelsForFoot(live.models, { sex: at270.sex, grade: at270.grade, requestedSizeMm: 270 });
     expect(footFilterSummary({ total: live.models.length, label: at270.label, grade: at270.grade, result: part270 })).toBe(
-      '전체 28개 중 4E · 아주 넓음 기준 후보는 5개입니다. 요청 270mm가 확인 범위 안에 있는 모델은 2개이고, 3개는 매장 확인이 필요합니다.',
+      '전체 28개 중 4E · 아주 넓음 기준 후보는 5개예요. 요청 270mm가 확인 범위 안에 있는 모델은 2개이고, 3개는 매장 확인이 필요해요.',
     );
   });
 

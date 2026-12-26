@@ -77,15 +77,15 @@ export function createDemoScene(): DemoScene {
   canvas.width = IMG_W;
   canvas.height = IMG_H;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('캔버스를 만들 수 없습니다.');
+  if (!ctx) throw new Error('캔버스를 만들 수 없어요.');
 
-  // 바닥
-  ctx.fillStyle = '#35312A';
+  // 바닥 — 화이트·쿨그레이 톤
+  ctx.fillStyle = '#E7EBF2';
   ctx.fillRect(0, 0, IMG_W, IMG_H);
 
   // 종이
   ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.45)';
+  ctx.shadowColor = 'rgba(17,19,24,0.18)';
   ctx.shadowBlur = 34;
   ctx.shadowOffsetY = 14;
   tracePolygon(
@@ -98,7 +98,7 @@ export function createDemoScene(): DemoScene {
     ],
     project,
   );
-  ctx.fillStyle = '#EFEADF';
+  ctx.fillStyle = '#FFFFFF';
   ctx.fill();
   ctx.restore();
 
@@ -110,10 +110,10 @@ export function createDemoScene(): DemoScene {
     { x: CARD_ORIGIN.x, y: CARD_ORIGIN.y + CARD_SHORT_MM },
   ];
   tracePolygon(ctx, cardPlane, project);
-  ctx.fillStyle = '#DCE3E6';
+  ctx.fillStyle = '#F8F9FB';
   ctx.fill();
   ctx.lineWidth = 3;
-  ctx.strokeStyle = '#2B2A26';
+  ctx.strokeStyle = '#111318';
   ctx.stroke();
 
   // 카드 칩 + 번호 줄(장식)
@@ -124,13 +124,13 @@ export function createDemoScene(): DemoScene {
     { x: CARD_ORIGIN.x + 10, y: CARD_ORIGIN.y + 42 },
   ];
   tracePolygon(ctx, chipPlane, project);
-  ctx.fillStyle = '#C9A85C';
+  ctx.fillStyle = '#BFD3FA';
   ctx.fill();
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = '#7A6632';
+  ctx.strokeStyle = '#6A86C4';
   ctx.stroke();
 
-  ctx.strokeStyle = '#8C979C';
+  ctx.strokeStyle = '#9AA6B8';
   ctx.lineWidth = 4;
   for (let row = 0; row < 3; row++) {
     const y0 = CARD_ORIGIN.y + 12 + row * 7;
@@ -146,20 +146,20 @@ export function createDemoScene(): DemoScene {
 
   // 발 모양
   ctx.save();
-  ctx.shadowColor = 'rgba(40,30,15,0.30)';
+  ctx.shadowColor = 'rgba(17,19,24,0.18)';
   ctx.shadowBlur = 16;
   ctx.shadowOffsetY = 6;
   tracePolygon(ctx, FOOT_OUTLINE, project);
-  ctx.fillStyle = '#D9BFA3';
+  ctx.fillStyle = '#EADBC9';
   ctx.fill();
   ctx.restore();
   tracePolygon(ctx, FOOT_OUTLINE, project);
   ctx.lineWidth = 2.5;
-  ctx.strokeStyle = '#5E4834';
+  ctx.strokeStyle = '#7A6048';
   ctx.stroke();
 
   // 발가락 힌트(짧은 선 4개) — 일러스트일 뿐 측정에 쓰지 않는다
-  ctx.strokeStyle = '#9C8168';
+  ctx.strokeStyle = '#B79A7E';
   ctx.lineWidth = 2;
   for (let i = 0; i < 4; i++) {
     const x = 223 + i * 9;

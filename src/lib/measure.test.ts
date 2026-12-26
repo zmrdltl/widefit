@@ -264,9 +264,9 @@ describe('수동 보정·직접 입력', () => {
   });
 
   it('줄자 입력 안내는 입력값을 다시 확인하라고 말한다', () => {
-    expect(manualInputGuidance(150, 150).join(' ')).toContain('발볼이 발 길이보다 크거나 같습니다');
-    expect(manualInputGuidance(150, 150).join(' ')).toContain('발 길이 150mm는 보통 범위(180~330mm)를 벗어났습니다');
-    expect(manualInputGuidance(340, 150).join(' ')).toContain('발볼 150mm는 보통 범위(65~140mm)를 벗어났습니다');
+    expect(manualInputGuidance(150, 150).join(' ')).toContain('발볼이 발 길이보다 크거나 같아요');
+    expect(manualInputGuidance(150, 150).join(' ')).toContain('발 길이 150mm는 보통 범위(180~330mm)를 벗어났어요');
+    expect(manualInputGuidance(340, 150).join(' ')).toContain('발볼 150mm는 보통 범위(65~140mm)를 벗어났어요');
     expect(manualInputGuidance(270, 118)).toEqual([]);
   });
 });

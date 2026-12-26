@@ -89,7 +89,7 @@ export function validateCardQuad(quad: CardQuad): void {
   const pts: Pt[] = [quad.tl, quad.tr, quad.br, quad.bl];
   for (const p of pts) {
     if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
-      throw new GeometryError('카드 모서리 좌표가 유효하지 않습니다.');
+      throw new GeometryError('카드 모서리 좌표가 유효하지 않아요.');
     }
   }
   let sign = 0;
@@ -99,12 +99,12 @@ export function validateCardQuad(quad: CardQuad): void {
     const c = pts[(i + 2) % 4]!;
     const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
     if (Math.abs(cross) < 1e-6) {
-      throw new GeometryError('카드 모서리 A–D가 한 줄에 있습니다. 카드처럼 네모로 벌려 주세요.');
+      throw new GeometryError('카드 모서리 A–D가 한 줄에 있어요. 카드처럼 네모로 벌려 주세요.');
     }
     const s = Math.sign(cross);
     if (sign === 0) sign = s;
     else if (s !== sign) {
-      throw new GeometryError('카드 모서리 A→B→C→D 순서가 시계 방향이 아닙니다.');
+      throw new GeometryError('카드 모서리 A→B→C→D 순서가 시계 방향이 아니에요.');
     }
   }
   let area2 = 0;
@@ -114,7 +114,7 @@ export function validateCardQuad(quad: CardQuad): void {
     area2 += a.x * b.y - b.x * a.y;
   }
   if (Math.abs(area2) / 2 < 100) {
-    throw new GeometryError('카드가 화면에서 너무 작습니다. 카드가 크게 보이게 다시 찍어 주세요.');
+    throw new GeometryError('카드가 화면에서 너무 작아요. 카드가 크게 보이게 다시 찍어 주세요.');
   }
 }
 
@@ -131,7 +131,7 @@ export function localScaleMmPerPx(imgToMm: Mat3, p: Pt, eps = EPS): number {
   const x2 = applyHomography(imgToMm, { x: p.x - eps, y: p.y });
   const y1 = applyHomography(imgToMm, { x: p.x, y: p.y + eps });
   const y2 = applyHomography(imgToMm, { x: p.x, y: p.y - eps });
-  if (!x1 || !x2 || !y1 || !y2) throw new GeometryError('좌표를 mm 평면으로 옮길 수 없습니다.');
+  if (!x1 || !x2 || !y1 || !y2) throw new GeometryError('좌표를 mm 평면으로 옮길 수 없어요.');
   const dx = Math.hypot(x1.x - x2.x, x1.y - x2.y) / (2 * eps);
   const dy = Math.hypot(y1.x - y2.x, y1.y - y2.y) / (2 * eps);
   return Math.hypot(dx, dy) / Math.SQRT2;
@@ -165,16 +165,16 @@ function rectifyOnCardPlane(
   const mapped = {} as Record<keyof FootLandmarks, Pt>;
   for (const [key, p] of entries) {
     if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
-      throw new GeometryError('발 측정점 좌표가 유효하지 않습니다.');
+      throw new GeometryError('발 측정점 좌표가 유효하지 않아요.');
     }
     const m = applyHomography(imgToMm, p);
-    if (!m) throw new GeometryError('발 측정점을 카드 평면으로 옮길 수 없습니다.');
+    if (!m) throw new GeometryError('발 측정점을 카드 평면으로 옮길 수 없어요.');
     mapped[key] = m;
   }
   const lengthMm = distance(mapped.toe, mapped.heel);
   const widthMm = distance(mapped.ballInner, mapped.ballOuter);
   if (!(lengthMm > 0) || !(widthMm > 0)) {
-    throw new GeometryError('발 길이·발볼이 0으로 계산되었습니다. 점을 다시 맞춰 주세요.');
+    throw new GeometryError('발 길이·발볼이 0으로 계산됐어요. 점을 다시 맞춰 주세요.');
   }
   return { orientation, mapped, imgToMm };
 }
@@ -300,7 +300,7 @@ export function measureFootFromQuad(
 /** 사진 측정 결과에 미세 슬라이더 보정(± mm)을 적용한 새 결과를 돌려준다. 원본은 바꾸지 않는다. */
 export function applyFineAdjust(base: MeasurementResult, delta: FineAdjustDelta): MeasurementResult {
   if (!Number.isFinite(delta.lengthDeltaMm) || !Number.isFinite(delta.widthDeltaMm)) {
-    throw new GeometryError('보정값이 유효하지 않습니다.');
+    throw new GeometryError('보정값이 유효하지 않아요.');
   }
   const lengthMm = Math.max(50, base.lengthMm + delta.lengthDeltaMm);
   const widthMm = Math.max(30, base.widthMm + delta.widthDeltaMm);
@@ -327,7 +327,7 @@ export function measureFromManual(entry: { lengthMm: number; widthMm: number }):
     throw new GeometryError('발 길이와 발볼(mm)을 숫자로 넣어 주세요.');
   }
   if (lengthMm <= 0 || widthMm <= 0) {
-    throw new GeometryError('발 길이와 발볼은 0보다 커야 합니다.');
+    throw new GeometryError('발 길이와 발볼은 0보다 커야 해요.');
   }
   if (!isPlausibleMeasurement(lengthMm, widthMm)) {
     throw new GeometryError(manualInputGuidance(lengthMm, widthMm).join(' '));
@@ -386,14 +386,14 @@ export function manualInputGuidance(lengthMm: number, widthMm: number): string[]
   const messages: string[] = [];
   if (lengthMm < FOOT_LENGTH_MIN_MM || lengthMm > FOOT_LENGTH_MAX_MM) {
     messages.push(
-      `발 길이 ${Math.round(lengthMm)}mm는 보통 범위(${FOOT_LENGTH_MIN_MM}~${FOOT_LENGTH_MAX_MM}mm)를 벗어났습니다. 줄자로 잰 발 길이를 다시 확인해 주세요.`,
+      `발 길이 ${Math.round(lengthMm)}mm는 보통 범위(${FOOT_LENGTH_MIN_MM}~${FOOT_LENGTH_MAX_MM}mm)를 벗어났어요. 줄자로 잰 발 길이를 다시 확인해 주세요.`,
     );
   }
   if (widthMm < FOOT_WIDTH_MIN_MM || widthMm > FOOT_WIDTH_MAX_MM) {
-    messages.push(`발볼 ${Math.round(widthMm)}mm는 보통 범위(${FOOT_WIDTH_MIN_MM}~${FOOT_WIDTH_MAX_MM}mm)를 벗어났습니다. 줄자로 잰 발볼을 다시 확인해 주세요.`);
+    messages.push(`발볼 ${Math.round(widthMm)}mm는 보통 범위(${FOOT_WIDTH_MIN_MM}~${FOOT_WIDTH_MAX_MM}mm)를 벗어났어요. 줄자로 잰 발볼을 다시 확인해 주세요.`);
   }
   if (widthMm >= lengthMm) {
-    messages.push('발볼이 발 길이보다 크거나 같습니다. 발볼과 발 길이를 바꿔 넣지 않았는지 확인해 주세요.');
+    messages.push('발볼이 발 길이보다 크거나 같아요. 발볼과 발 길이를 바꿔 넣지 않았는지 확인해 주세요.');
   }
   return messages;
 }

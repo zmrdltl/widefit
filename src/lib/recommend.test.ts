@@ -99,9 +99,9 @@ describe('sizeRangeStatus / sizeRangeBadge — 확인 범위 비교', () => {
   });
 
   it('배지 문구에 확인 최대/최소 mm와 요청 사이즈를 밝힌다', () => {
-    expect(sizeRangeBadge(range, 270)).toBe('요청 270mm는 확인 범위 안에 있습니다.');
-    expect(sizeRangeBadge(range, 320)).toBe('확인 범위 최대 300mm보다 요청 320mm가 큽니다.');
-    expect(sizeRangeBadge(range, 240)).toBe('확인 범위 최소 250mm보다 요청 240mm가 작습니다.');
+    expect(sizeRangeBadge(range, 270)).toBe('요청 270mm는 확인 범위 안에 있어요.');
+    expect(sizeRangeBadge(range, 320)).toBe('확인 범위 최대 300mm보다 요청 320mm가 커요.');
+    expect(sizeRangeBadge(range, 240)).toBe('확인 범위 최소 250mm보다 요청 240mm가 작아요.');
     expect(sizeRangeBadge(none, 320)).toBe('사이즈 범위 확인 못 함');
     expect(sizeRangeBadge(range, null)).toBeNull();
   });
@@ -123,8 +123,8 @@ describe('sizeRangeStatus / sizeRangeBadge — 확인 범위 비교', () => {
     expect(sizeRangeStatus(wide, 250, 'extraWide')).toBe('below');
     expect(sizeRangeStatus(wide, 255, 'extraWide')).toBe('ok');
     expect(sizeRangeStatus(wide, 250, 'wide')).toBe('ok');
-    expect(sizeRangeBadge(wide, 250, 'extraWide')).toBe('확인 범위 최소 255mm보다 요청 250mm가 작습니다.');
-    expect(sizeRangeBadge(wide, 255, 'extraWide')).toBe('요청 255mm는 확인 범위 안에 있습니다.');
+    expect(sizeRangeBadge(wide, 250, 'extraWide')).toBe('확인 범위 최소 255mm보다 요청 250mm가 작아요.');
+    expect(sizeRangeBadge(wide, 255, 'extraWide')).toBe('요청 255mm는 확인 범위 안에 있어요.');
     expect(sizeRangeLabel(wide)).toBe('2E 250–300mm · 4E 255–300mm');
     // 옵션별 범위가 없으면 모델 공통 범위 그대로
     expect(sizeRangeLabel({ options: ['2E', '4E'], sizesMinMm: 250, sizesMaxMm: 300 })).toBe('250–300mm');
@@ -239,7 +239,7 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     ];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 320 });
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '전체 28개 중 4E · 아주 넓음 기준에 해당하는 후보는 3개입니다. 요청 320mm가 확인 범위 안에 있는 모델은 없고, 3개 모두 매장 확인이 필요합니다. 확인 범위를 넘는 2개는 아래에 따로 모았습니다.',
+      '전체 28개 중 4E · 아주 넓음 기준에 해당하는 후보는 3개예요. 요청 320mm가 확인 범위 안에 있는 모델은 없고, 3개 모두 매장 확인이 필요해요. 확인 범위를 넘는 2개는 아래에 따로 모았어요.',
     );
   });
 
@@ -253,7 +253,7 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     ];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 270 });
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '전체 28개 중 4E · 아주 넓음 기준 후보는 5개입니다. 요청 270mm가 확인 범위 안에 있는 모델은 2개이고, 3개는 매장 확인이 필요합니다.',
+      '전체 28개 중 4E · 아주 넓음 기준 후보는 5개예요. 요청 270mm가 확인 범위 안에 있는 모델은 2개이고, 3개는 매장 확인이 필요해요.',
     );
   });
 
@@ -267,7 +267,7 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     ];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 250 });
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '전체 28개 중 4E · 아주 넓음 기준 후보는 4개입니다. 요청 250mm가 확인 범위 안에 있는 모델은 1개이고, 3개는 매장 확인이 필요합니다. 확인 범위를 넘는 1개는 아래에 따로 모았습니다.',
+      '전체 28개 중 4E · 아주 넓음 기준 후보는 4개예요. 요청 250mm가 확인 범위 안에 있는 모델은 1개이고, 3개는 매장 확인이 필요해요. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
     );
   });
 
@@ -275,7 +275,7 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     const list = [range4E('r1', '범위1', 250, 300), range4E('r2', '범위2', 250, 295)];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 270 });
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '전체 28개 중 4E · 아주 넓음 기준과 요청 270mm에 맞는 모델은 2개입니다.',
+      '전체 28개 중 4E · 아주 넓음 기준과 요청 270mm에 맞는 모델은 2개예요.',
     );
   });
 
@@ -284,7 +284,7 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 320 });
     expect(result.recommended).toEqual([]);
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '전체 28개 중 4E · 아주 넓음 기준과 요청 320mm에 맞는 모델은 없습니다. 확인 범위를 넘는 1개는 아래에 따로 모았습니다.',
+      '전체 28개 중 4E · 아주 넓음 기준과 요청 320mm에 맞는 모델은 없어요. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
     );
   });
 
@@ -292,7 +292,7 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     const list = [unknown4E('u1', '미확인1'), range4E('r1', '범위1', 250, 300)];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: null });
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '전체 28개 중 4E · 아주 넓음 기준 후보는 2개입니다.',
+      '전체 28개 중 4E · 아주 넓음 기준 후보는 2개예요.',
     );
   });
 });

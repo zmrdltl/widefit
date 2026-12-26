@@ -44,7 +44,7 @@ export function mountUnspoken(root: HTMLElement, snapshot: Snapshot): void {
       el('summary', {}, [
         `인용 출처 살펴보기 `,
         el('span', { class: 'summary-note' }, [
-          `(답변 ${citations.answersTotal}편이 ${citations.total}건을 인용했고, 도메인은 ${citations.distinctDomains}곳입니다)`,
+          `(답변 ${citations.answersTotal}편이 ${citations.total}건을 인용했고, 도메인은 ${citations.distinctDomains}곳이에요)`,
         ]),
       ]),
     );

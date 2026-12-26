@@ -70,8 +70,8 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot): StoreCard
           <ul class="talk-checks" data-out="checks"></ul>
         </div>
         <footer class="talk-foot">
+          <p class="talk-legend">발볼 표기: 보통(D) · 넓음(2E) · 아주 넓음(4E)</p>
           <p class="talk-note" data-out="note" hidden></p>
-          <span class="barcode" aria-hidden="true"></span>
         </footer>
       </article>
       <button type="button" class="btn btn-primary btn-copy" data-act="copy">${COPY_LABEL}</button>

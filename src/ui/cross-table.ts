@@ -168,8 +168,8 @@ export function mountCrossTable(
     const options = model.wide.options.join(' · ');
     const meta = el('p', { class: 'excluded-meta' }, [
       range
-        ? `${model.brand} · 와이드 ${options} 옵션이 있고(확인 범위 ${range}), 추천에서는 뺐습니다.`
-        : `${model.brand} · 와이드 ${options} 옵션이 있지만 추천에서는 뺐습니다.`,
+        ? `${model.brand} · 와이드 ${options} 옵션이 있고(확인 범위 ${range}), 추천에서는 뺐어요.`
+        : `${model.brand} · 와이드 ${options} 옵션이 있지만 추천에서는 뺐어요.`,
     ]);
     const link = el('a', {
       class: 'model-link',
@@ -213,7 +213,7 @@ export function mountCrossTable(
 
     const whyText = firstAppearance
       ? `“${firstAppearance.questionText}” 답변 ${firstAppearance.responseCount}편에서 언급${questionCount > 1 ? `(다른 ${questionCount - 1}개 질문에서도 언급)` : ''}`
-      : '언급된 질문이 없습니다';
+      : '언급된 질문이 없어요';
     const why = el('span', { class: 'model-why' }, [whyText]);
 
     const wideParts: Node[] = [];
@@ -284,9 +284,9 @@ export function mountCrossTable(
 
     if (useFilter && gradeInfo && result) {
       if (result.womenWideUnverified) {
-        countEl.textContent = `전체 ${total}개 중 ${gradeInfo.label} 기준에 맞는 모델은 아직 없습니다. 확인된 와이드 옵션 데이터가 남성 기준이라 여성 추천은 보류했습니다.`;
+        countEl.textContent = `전체 ${total}개 중 ${gradeInfo.label} 기준에 맞는 모델은 아직 없어요. 확인된 와이드 옵션 데이터가 남성 기준이라 여성 추천은 보류했어요.`;
       } else if (result.allWidthBasis) {
-        countEl.textContent = `${gradeInfo.gradeLabel} 폭 기준에서는 와이드 옵션으로 거르지 않으므로, 확인하지 못한 모델까지 전체 ${total}개를 표시합니다.`;
+        countEl.textContent = `${gradeInfo.gradeLabel} 폭 기준에서는 와이드 옵션으로 거르지 않으므로, 확인하지 못한 모델까지 전체 ${total}개를 표시해요.`;
       } else {
         countEl.textContent = footFilterSummary({
           total,
@@ -296,17 +296,17 @@ export function mountCrossTable(
         });
       }
     } else if (!gradeInfo) {
-      countEl.textContent = `러닝화 질문에서 AI 2곳 이상이 부른 모델은 ${total}개입니다. 발을 재면 '내 발에 맞는 모델만'으로 좁혀 드립니다.`;
+      countEl.textContent = `러닝화 질문에서 AI 2곳 이상이 부른 모델은 ${total}개예요. 발을 재면 '내 발에 맞는 모델만'으로 좁혀 드려요.`;
     } else {
       const req = result && result.requestedSizeMm != null && needsWideOption(gradeInfo.grade)
-        ? `이고, 요청 ${result.requestedSizeMm}mm와 맞춰 봤습니다.`
-        : '입니다.';
-      countEl.textContent = `러닝화 질문에서 AI 2곳 이상이 부른 모델은 ${total}개입니다. 내 발볼 등급은 ${gradeInfo.label}${req}`;
+        ? `이고, 요청 ${result.requestedSizeMm}mm와 맞춰 봤어요.`
+        : '이에요.';
+      countEl.textContent = `러닝화 질문에서 AI 2곳 이상이 부른 모델은 ${total}개예요. 내 발볼 등급은 ${gradeInfo.label}${req}`;
     }
 
     if (gradeInfo && result && result.womenWideUnverified) {
       noticeEl.hidden = false;
-      noticeEl.textContent = `확인된 와이드 옵션 데이터는 남성 기준입니다. 그래서 여성 ${gradeInfo.gradeCode}(${gradeInfo.gradeLabel}) 기준 추천은 보류했고, 제조사에 여성 와이드·${gradeInfo.gradeCode} 표기가 있는지 확인해야 합니다.`;
+      noticeEl.textContent = `확인된 와이드 옵션 데이터는 남성 기준이에요. 그래서 여성 ${gradeInfo.gradeCode}(${gradeInfo.gradeLabel}) 기준 추천은 보류했고, 제조사에 여성 와이드·${gradeInfo.gradeCode} 표기가 있는지 확인해야 해요.`;
     } else {
       noticeEl.hidden = true;
       noticeEl.textContent = '';
@@ -332,9 +332,9 @@ export function mountCrossTable(
     if (shown.length === 0) {
       emptyEl.hidden = false;
       if (useFilter && gradeInfo && result?.womenWideUnverified) {
-        emptyEl.textContent = `여성 ${gradeInfo.gradeCode}(${gradeInfo.gradeLabel}) 기준에 맞는 모델은 아직 없습니다. 확인된 와이드 옵션 데이터가 남성 기준이라 자동 추천을 보류했고, 제조사에 여성 와이드·${gradeInfo.gradeCode} 표기가 있는지 확인해야 합니다. 위의 “전체”에서 모델별 와이드 옵션을 본 뒤 매장에서 여성 표기를 확인해 보세요.`;
+        emptyEl.textContent = `여성 ${gradeInfo.gradeCode}(${gradeInfo.gradeLabel}) 기준에 맞는 모델은 아직 없어요. 확인된 와이드 옵션 데이터가 남성 기준이라 자동 추천을 보류했고, 제조사에 여성 와이드·${gradeInfo.gradeCode} 표기가 있는지 확인해야 해요. 위의 “전체”에서 모델별 와이드 옵션을 본 뒤 매장에서 여성 표기를 확인해 보세요.`;
       } else if (useFilter && excluded.length > 0) {
-        emptyEl.textContent = `확인 범위 안에 드는 추천 후보가 없습니다. 요청 사이즈 ${result?.requestedSizeMm ?? '—'}mm가 확인 범위를 넘는 모델 ${excluded.length}개는 아래 “확인 범위를 넘어 추천에서 뺀 모델”에 따로 모았습니다. “전체”로 바꿔 더 보거나 매장에 재고를 물어보세요.`;
+        emptyEl.textContent = `확인 범위 안에 드는 추천 후보가 없어요. 요청 사이즈 ${result?.requestedSizeMm ?? '—'}mm가 확인 범위를 넘는 모델 ${excluded.length}개는 아래 “확인 범위를 넘어 추천에서 뺀 모델”에 따로 모았어요. “전체”로 바꿔 더 보거나 매장에 재고를 물어보세요.`;
       } else {
         const needs4E = gradeInfo?.sex === 'men' && gradeInfo.grade === 'extraWide';
         emptyEl.textContent = needs4E

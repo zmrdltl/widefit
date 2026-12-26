@@ -150,9 +150,9 @@ export function sizeRangeBadge(
   const status = sizeRangeStatus(wide, requestedSizeMm, grade);
   if (status === 'unknown') return '사이즈 범위 확인 못 함';
   const range = effectiveSizeRange(wide, grade);
-  if (status === 'above') return `확인 범위 최대 ${range.maxMm}mm보다 요청 ${requestedSizeMm}mm가 큽니다.`;
-  if (status === 'below') return `확인 범위 최소 ${range.minMm}mm보다 요청 ${requestedSizeMm}mm가 작습니다.`;
-  return `요청 ${requestedSizeMm}mm는 확인 범위 안에 있습니다.`;
+  if (status === 'above') return `확인 범위 최대 ${range.maxMm}mm보다 요청 ${requestedSizeMm}mm가 커요.`;
+  if (status === 'below') return `확인 범위 최소 ${range.minMm}mm보다 요청 ${requestedSizeMm}mm가 작아요.`;
+  return `요청 ${requestedSizeMm}mm는 확인 범위 안에 있어요.`;
 }
 
 function formatRange(minMm: number | null | undefined, maxMm: number | null | undefined): string | null {
@@ -283,10 +283,10 @@ export function footFilterSummary({ total, label, grade, result }: FootFilterSum
   const count = result.recommended.length;
   const outCount = result.outOfRange.length;
   const req = result.requestedSizeMm;
-  const outSentence = outCount > 0 ? ` 확인 범위를 넘는 ${outCount}개는 아래에 따로 모았습니다.` : '';
+  const outSentence = outCount > 0 ? ` 확인 범위를 넘는 ${outCount}개는 아래에 따로 모았어요.` : '';
 
   if (req == null) {
-    return `전체 ${total}개 중 ${label} 기준 후보는 ${count}개입니다.${outSentence}`;
+    return `전체 ${total}개 중 ${label} 기준 후보는 ${count}개예요.${outSentence}`;
   }
 
   let inRange = 0;
@@ -299,14 +299,14 @@ export function footFilterSummary({ total, label, grade, result }: FootFilterSum
 
   if (unknown === 0) {
     if (count === 0) {
-      return `전체 ${total}개 중 ${label} 기준과 요청 ${req}mm에 맞는 모델은 없습니다.${outSentence}`;
+      return `전체 ${total}개 중 ${label} 기준과 요청 ${req}mm에 맞는 모델은 없어요.${outSentence}`;
     }
-    return `전체 ${total}개 중 ${label} 기준과 요청 ${req}mm에 맞는 모델은 ${count}개입니다.${outSentence}`;
+    return `전체 ${total}개 중 ${label} 기준과 요청 ${req}mm에 맞는 모델은 ${count}개예요.${outSentence}`;
   }
   if (inRange === 0) {
-    return `전체 ${total}개 중 ${label} 기준에 해당하는 후보는 ${count}개입니다. 요청 ${req}mm가 확인 범위 안에 있는 모델은 없고, ${unknown}개 모두 매장 확인이 필요합니다.${outSentence}`;
+    return `전체 ${total}개 중 ${label} 기준에 해당하는 후보는 ${count}개예요. 요청 ${req}mm가 확인 범위 안에 있는 모델은 없고, ${unknown}개 모두 매장 확인이 필요해요.${outSentence}`;
   }
-  return `전체 ${total}개 중 ${label} 기준 후보는 ${count}개입니다. 요청 ${req}mm가 확인 범위 안에 있는 모델은 ${inRange}개이고, ${unknown}개는 매장 확인이 필요합니다.${outSentence}`;
+  return `전체 ${total}개 중 ${label} 기준 후보는 ${count}개예요. 요청 ${req}mm가 확인 범위 안에 있는 모델은 ${inRange}개이고, ${unknown}개는 매장 확인이 필요해요.${outSentence}`;
 }
 
 /** 근거 출처 3단계: 제조사 공식 / 제3자 참고 / 확인 못 함 */
