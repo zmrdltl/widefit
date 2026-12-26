@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import liveJson from './snapshot.json';
 import mockJson from './snapshot.mock.json';
 import type { Snapshot } from './types';
+import { filterModelsForFoot } from '../lib/recommend';
 
 const live = liveJson as unknown as Snapshot;
 const mock = mockJson as unknown as Snapshot;
@@ -60,18 +61,37 @@ describe('실측 스냅샷 (snapshot.json, LIVE)', () => {
     expect(live.models.some((m) => !m.wide.verified && m.wide.options.length === 0)).toBe(true);
   });
 
-  it('2026-12-26 29개 전수 검증 결과: 검증 24 · 미확인 5, 미확인은 옵션이 비어 있다', () => {
-    expect(live.models.length).toBe(29);
-    const verified = live.models.filter((m) => m.wide.verified);
+  it('2026-12-26 전수 검증·출처 3단계: 제조사 공식 16 · 제3자 참고 4 · 확인 못 함 8 (별칭 1건 제외 28개)', () => {
+    expect(live.models.length).toBe(28);
+    // 같은 모델 별칭(뉴발란스 프레시폼 1080 v15)은 추천 목록에서 제외한다
+    expect(live.models.some((m) => m.entitySlug === '뉴발란스-프레시폼-1080-v15')).toBe(false);
+    // 1080 일반 계열은 v15로 단정하지 않고 확인 못 함으로 따로 남긴다
+    const series1080 = live.models.find((m) => m.entitySlug === 'new-balance-fresh-foam-x-1080-시리즈');
+    expect(series1080?.wide.verified).toBe(false);
+    expect(series1080?.wide.options).toEqual([]);
+
+    // 엔티티 slug 중복 0건
+    expect(new Set(live.models.map((m) => m.entitySlug)).size).toBe(live.models.length);
+
+    const manufacturer = live.models.filter((m) => m.wide.verified && m.wide.sourceKind === 'manufacturer');
+    const thirdParty = live.models.filter((m) => m.wide.verified && m.wide.sourceKind === 'third_party');
     const unverified = live.models.filter((m) => !m.wide.verified);
-    expect(verified.length).toBe(24);
-    expect(unverified.length).toBe(5);
-    expect(verified.filter((m) => m.wide.options.length > 0).length).toBe(14);
-    // 확인 못 함 모델은 옵션을 비워 추천 필터(fitsFoot)에 섞이지 않게 한다
-    for (const m of unverified) {
-      expect(m.wide.options).toEqual([]);
-    }
-    // 세대 미특정 시리즈·성별 미고정 모델을 미확인으로 분리했다
+    expect(manufacturer.length).toBe(16);
+    expect(thirdParty.length).toBe(4);
+    expect(unverified.length).toBe(8);
+
+    // 와이드 있음 13 (제조사 공식 9 · 제3자 참고 4) / 와이드 없음(제조사 공식) 7 / 확인 못 함 8
+    expect(manufacturer.filter((m) => m.wide.options.length > 0).length).toBe(9);
+    expect(thirdParty.every((m) => m.wide.options.length > 0)).toBe(true);
+    expect(manufacturer.filter((m) => m.wide.options.length === 0).length).toBe(7);
+    expect(live.models.filter((m) => m.wide.options.length > 0).length).toBe(13);
+
+    // 제3자 참고 4행 — 판매처·리셀·기사 출처
+    expect(thirdParty.map((m) => m.entitySlug).sort()).toEqual(
+      ['adidas-supernova-rise-3', '뉴발란스-퓨어셀-레벨-v4', '호카-가비오타-6', '호카-클리프턴'].sort(),
+    );
+
+    // 확인 못 함 8행 — 기존 5 + 비제조사 출처라 제조사 공식 부재 근거가 없던 '와이드 없음' 3행
     expect(unverified.map((m) => m.entitySlug).sort()).toEqual(
       [
         'new-balance-480-general-model',
@@ -79,8 +99,24 @@ describe('실측 스냅샷 (snapshot.json, LIVE)', () => {
         '나이키-페가수스-시리즈',
         '노스랜드-카본-마라톤화',
         '아식스-젤-님버스',
+        '아디다스-아디제로-드롭셋-프로',
+        'nike-alphafly-3-2',
+        '온-클라우드-x4',
       ].sort(),
     );
+    for (const m of unverified) {
+      expect(m.wide.options).toEqual([]);
+      expect(m.wide.sourceKind).toBe('none');
+    }
+
+    // 4E(아주 넓음) 필터 결과 5행 — 중복 행 0건(행 수 = 고유 모델 수)
+    const fourE = filterModelsForFoot(live.models, 'extraWide');
+    expect(fourE.length).toBe(5);
+    expect(new Set(fourE.map((m) => m.entitySlug)).size).toBe(5);
+    expect(fourE.filter((m) => m.wide.sourceKind === 'manufacturer').length).toBe(4);
+    expect(fourE.filter((m) => m.wide.sourceKind === 'third_party').length).toBe(1);
+    // 2E(넓음) 필터 결과 13행
+    expect(filterModelsForFoot(live.models, 'wide').length).toBe(13);
   });
 
   it('발견 문장 통계가 답 원문 집계와 맞는다', () => {

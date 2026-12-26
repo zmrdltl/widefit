@@ -5,7 +5,7 @@
 
 import type { RecommendationModel, Snapshot } from '../data/types';
 import type { GradeResult } from '../lib/grade';
-import { filterModelsForFoot, sortModels, wideSummary } from '../lib/recommend';
+import { filterModelsForFoot, sortModels, WIDE_TIER_LABEL, wideSourceTier, wideTierLabel, wideSummary } from '../lib/recommend';
 import { el, qs } from './dom';
 
 export interface CrossTableState {
@@ -149,6 +149,9 @@ export function mountCrossTable(
 
     const wideParts: Node[] = [];
     const options = model.wide.options.filter((o) => o.trim().length > 0);
+    const tier = wideSourceTier(model.wide);
+    const badge = (label: string) =>
+      el('span', { class: 'wide-note wide-source', 'data-wide-tier': mock ? 'mock' : tier }, [label]);
     if (options.length > 0) {
       const tag = el('span', { class: 'wide-tag wide-yes' }, [options.join(' · ')]);
       if (model.wide.note) tag.setAttribute('title', model.wide.note);
@@ -156,15 +159,17 @@ export function mountCrossTable(
       if (model.wide.sizesMinMm != null && model.wide.sizesMaxMm != null) {
         wideParts.push(el('span', { class: 'wide-size' }, [`${model.wide.sizesMinMm}–${model.wide.sizesMaxMm}mm`]));
       }
-      wideParts.push(el('span', { class: 'wide-note' }, [mock ? '샘플' : model.wide.verified ? '공식 확인' : '미확인']));
+      wideParts.push(badge(wideTierLabel(model.wide, mock)));
     } else {
       const noneTag = el('span', { class: 'wide-tag wide-none' }, [wideSummary(model.wide, mock)]);
       if (model.wide.note) noneTag.setAttribute('title', model.wide.note);
       wideParts.push(noneTag);
+      // '와이드 옵션 없음'은 제조사 공식 근거로 확인된 경우에만 — 근거 등급을 함께 표시한다.
+      if (!mock && tier === 'manufacturer') wideParts.push(badge(WIDE_TIER_LABEL.manufacturer));
     }
     if (model.inWideQuestion) wideParts.push(el('span', { class: 'wide-note q-note' }, ['발볼 질문에도 호명']));
     if (selected) wideParts.push(el('span', { class: 'model-picked' }, ['매장 카드 후보']));
-    const wide = el('span', { class: 'model-wide' }, wideParts);
+    const wide = el('span', { class: 'model-wide', 'data-wide-tier': mock ? 'mock' : tier }, wideParts);
 
     select.append(top, meta, why, wide);
     li.append(select);

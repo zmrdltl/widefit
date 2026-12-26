@@ -77,6 +77,8 @@ function okResponsesOf(result) {
   );
 }
 
+const SOURCE_KINDS = new Set(['manufacturer', 'third_party', 'none']);
+
 function normalizeWideOption(record) {
   if (!record) {
     return {
@@ -84,21 +86,32 @@ function normalizeWideOption(record) {
       sizesMinMm: null,
       sizesMaxMm: null,
       verified: false,
+      sourceKind: 'none',
       sourceUrl: null,
       checkedAt: null,
       note: null,
     };
   }
   const options = Array.isArray(record.options) ? record.options.map(String).filter((s) => s.trim().length > 0) : [];
+  const verified = Boolean(record.verified);
+  // 근거 출처 3단계: manufacturer = 제조사 공식, third_party = 제3자 참고(판매처·리뷰·기사), none = 확인 못 함.
+  // 확인한 모델(verified)에 sourceKind가 없으면 기존 데이터 호환상 제조사 공식으로 본다. 명시적으로 third_party만 분리한다.
+  const sourceKind = !verified ? 'none' : record.sourceKind === 'third_party' ? 'third_party' : 'manufacturer';
   return {
     options,
     sizesMinMm: Number.isFinite(record.sizesMinMm) ? record.sizesMinMm : null,
     sizesMaxMm: Number.isFinite(record.sizesMaxMm) ? record.sizesMaxMm : null,
-    verified: Boolean(record.verified),
+    verified,
+    sourceKind: SOURCE_KINDS.has(sourceKind) ? sourceKind : 'none',
     sourceUrl: typeof record.sourceUrl === 'string' && record.sourceUrl.length > 0 ? record.sourceUrl : null,
     checkedAt: typeof record.checkedAt === 'string' && record.checkedAt.length > 0 ? record.checkedAt : null,
     note: typeof record.note === 'string' && record.note.length > 0 ? record.note : null,
   };
+}
+
+/** 같은 모델의 별칭 엔티티인지 (wide-options 레코드의 aliasOf). */
+function isAliasRecord(record) {
+  return typeof record?.aliasOf === 'string' && record.aliasOf.trim().length > 0;
 }
 
 function questionRole(isWide, text) {
@@ -293,6 +306,8 @@ export function adaptToSnapshot(input) {
   const models = [...shoeModels.values()]
     .map((entry) => {
       const optionRecord = wideOptions[entry.slug] ?? wideOptions[entry.name] ?? null;
+      // 별칭 엔티티(같은 품번·같은 모델)는 추천 목록에서 중복 노출하지 않는다.
+      if (isAliasRecord(optionRecord)) return null;
       const appearances = [...entry.appearances.values()].sort(
         (a, b) => (questionOrder.get(a.questionId) ?? 99) - (questionOrder.get(b.questionId) ?? 99),
       );
@@ -310,6 +325,7 @@ export function adaptToSnapshot(input) {
         inWideQuestion: wideEntitySlugs.has(entry.slug),
       };
     })
+    .filter(Boolean)
     .filter((m) => m.aiCount >= minAiCount)
     .sort((a, b) => {
       if (b.aiCount !== a.aiCount) return b.aiCount - a.aiCount;

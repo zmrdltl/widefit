@@ -65,15 +65,42 @@ export function filterModelsForFoot(
   return sortModels(models.filter((m) => fitsFoot(m, grade)));
 }
 
+/** 근거 출처 3단계: 제조사 공식 / 제3자 참고 / 확인 못 함 */
+export type WideSourceTier = 'manufacturer' | 'third_party' | 'none';
+
+export const WIDE_TIER_LABEL: Record<WideSourceTier, string> = {
+  manufacturer: '제조사 공식',
+  third_party: '제3자 참고',
+  none: '확인 못 함',
+};
+
+/**
+ * 와이드 옵션 근거의 출처 등급.
+ * - verified=false → none(확인 못 함)
+ * - verified=true + sourceKind='third_party' → third_party(제3자 참고)
+ * - 그 외(제조사 공식몰·공식 폭표 등) → manufacturer(제조사 공식)
+ */
+export function wideSourceTier(wide: WideOptionInfo): WideSourceTier {
+  if (!wide.verified) return 'none';
+  return wide.sourceKind === 'third_party' ? 'third_party' : 'manufacturer';
+}
+
+/** 화면 배지 문구 — 샘플 데이터면 '샘플', 아니면 3단계 라벨. */
+export function wideTierLabel(wide: WideOptionInfo, mock: boolean): string {
+  if (mock) return '샘플';
+  return WIDE_TIER_LABEL[wideSourceTier(wide)];
+}
+
 /** "와이드 옵션 요약" 한 줄 — 화면·카드 공용. */
 export function wideSummary(wide: WideOptionInfo, mock: boolean): string {
   const options = wide.options.filter((o) => o.trim().length > 0);
+  const tier = wideSourceTier(wide);
   if (options.length > 0) {
     const sizes =
       wide.sizesMinMm != null && wide.sizesMaxMm != null ? ` · ${wide.sizesMinMm}–${wide.sizesMaxMm}mm` : '';
-    const tag = mock ? ' (샘플)' : wide.verified ? '' : ' (미확인)';
+    const tag = mock ? ' (샘플)' : tier === 'third_party' ? ' (제3자 참고)' : tier === 'none' ? ' (확인 못 함)' : '';
     return `${options.join(' · ')}${sizes}${tag}`;
   }
   if (mock) return '확인 못 함 (샘플)';
-  return wide.verified ? '와이드 옵션 없음' : '확인 못 함';
+  return tier === 'manufacturer' ? '와이드 옵션 없음' : '확인 못 함';
 }

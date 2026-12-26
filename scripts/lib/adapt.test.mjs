@@ -200,6 +200,26 @@ describe('adaptToSnapshot', () => {
     expect(bondi.inWideQuestion).toBe(false);
   });
 
+  it('별칭 엔티티(aliasOf)는 추천 목록에서 빼고, 출처 등급(sourceKind)을 보존한다', () => {
+    const input = makeInput();
+    input.wideOptions[NOVA.slug] = { ...input.wideOptions[NOVA.slug], sourceKind: 'third_party' };
+    input.wideOptions[BONDI.slug] = {
+      brand: '호카',
+      options: ['와이드'],
+      sizesMinMm: null,
+      sizesMaxMm: null,
+      verified: true,
+      sourceKind: 'manufacturer',
+      sourceUrl: 'https://example.com/bondi',
+      checkedAt: '2026-12-26',
+      aliasOf: NOVA.slug,
+    };
+    const snap = adaptToSnapshot(input);
+    expect(snap.models.map((m) => m.name)).toEqual(['나이키 페가수스 41', '아식스 노바블라스트5']);
+    expect(snap.models.find((m) => m.name === '아식스 노바블라스트5').wide.sourceKind).toBe('third_party');
+    expect(snap.models.find((m) => m.name === '나이키 페가수스 41').wide.sourceKind).toBe('none');
+  });
+
   it('발견 문장(무언)과 인용 요약을 만든다', () => {
     const snap = adaptToSnapshot(makeInput());
     expect(snap.unspoken.length).toBe(6);

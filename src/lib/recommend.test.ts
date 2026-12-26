@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { RecommendationModel } from '../data/types';
-import { filterModelsForFoot, fitsFoot, parseWideOptions, sortModels, wideSummary } from './recommend';
+import {
+  filterModelsForFoot,
+  fitsFoot,
+  parseWideOptions,
+  sortModels,
+  WIDE_TIER_LABEL,
+  wideSourceTier,
+  wideSummary,
+  wideTierLabel,
+} from './recommend';
 
 function makeModel(partial: Partial<RecommendationModel> & { id: string; name: string }): RecommendationModel {
   return {
@@ -94,5 +103,28 @@ describe('wideSummary', () => {
     expect(
       wideSummary({ options: [], sizesMinMm: null, sizesMaxMm: null, verified: false, sourceUrl: null, checkedAt: null }, true),
     ).toBe('확인 못 함 (샘플)');
+  });
+});
+
+describe('wideSourceTier / wideTierLabel — 출처 3단계', () => {
+  const base = { sizesMinMm: null, sizesMaxMm: null, sourceUrl: null, checkedAt: null };
+
+  it('제조사 공식 / 제3자 참고 / 확인 못 함', () => {
+    expect(wideSourceTier({ ...base, options: ['2E'], verified: true, sourceKind: 'manufacturer' })).toBe('manufacturer');
+    expect(wideSourceTier({ ...base, options: ['2E'], verified: true, sourceKind: 'third_party' })).toBe('third_party');
+    expect(wideSourceTier({ ...base, options: [], verified: false, sourceKind: 'none' })).toBe('none');
+    expect(WIDE_TIER_LABEL).toEqual({ manufacturer: '제조사 공식', third_party: '제3자 참고', none: '확인 못 함' });
+    expect(wideTierLabel({ ...base, options: ['2E'], verified: true, sourceKind: 'manufacturer' }, false)).toBe('제조사 공식');
+    expect(wideTierLabel({ ...base, options: ['2E'], verified: true, sourceKind: 'third_party' }, false)).toBe('제3자 참고');
+    expect(wideTierLabel({ ...base, options: [], verified: false, sourceKind: 'none' }, false)).toBe('확인 못 함');
+    expect(wideTierLabel({ ...base, options: ['2E'], verified: true, sourceKind: 'manufacturer' }, true)).toBe('샘플');
+  });
+
+  it('제3자 참고 옵션은 요약에 표시하고, 제조사 공식 부재 근거 없는 빈 옵션은 확인 못 함', () => {
+    expect(
+      wideSummary({ ...base, options: ['2E'], sizesMinMm: 250, sizesMaxMm: 300, verified: true, sourceKind: 'third_party' }, false),
+    ).toBe('2E · 250–300mm (제3자 참고)');
+    expect(wideSummary({ ...base, options: [], verified: true, sourceKind: 'third_party' }, false)).toBe('확인 못 함');
+    expect(wideSummary({ ...base, options: [], verified: true, sourceKind: 'manufacturer' }, false)).toBe('와이드 옵션 없음');
   });
 });

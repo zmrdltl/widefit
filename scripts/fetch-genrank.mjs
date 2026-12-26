@@ -231,8 +231,9 @@ function printSummary(snapshot, snapshotPath, outDir) {
     );
   }
   for (const m of snapshot.models.slice(0, 8)) {
+    const tier = !m.wide.verified ? '확인 못 함' : m.wide.sourceKind === 'third_party' ? '제3자 참고' : '제조사 공식';
     console.log(
-      `   ${String(m.aiCount).padStart(2)}/${m.aiTotal}  ${m.name}  ·  와이드: ${m.wide.options.length ? m.wide.options.join('/') : m.wide.verified ? '없음' : '확인 못 함'}`,
+      `   ${String(m.aiCount).padStart(2)}/${m.aiTotal}  ${m.name}  ·  와이드: ${m.wide.options.length ? m.wide.options.join('/') : m.wide.verified && m.wide.sourceKind !== 'third_party' ? '없음' : '확인 못 함'} (${tier})`,
     );
   }
   for (const fact of snapshot.unspoken) {

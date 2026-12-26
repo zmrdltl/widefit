@@ -49,13 +49,17 @@ export interface ModelAppearance {
   bestRank: number | null;
 }
 
+export type WideSourceKind = 'manufacturer' | 'third_party' | 'none';
+
 export interface WideOptionInfo {
   /** 공식 와이드 옵션 표기. 예) ["2E", "4E"], ["와이드", "엑스트라 와이드"] */
   options: string[];
   sizesMinMm: number | null;
   sizesMaxMm: number | null;
-  /** 제조사·판매 페이지에서 확인한 모델인지. true + 빈 options = "와이드 옵션 없음", false = "확인 못 함" */
+  /** 근거를 확인한 모델인지. true + 빈 options = "와이드 옵션 없음", false = "확인 못 함" */
   verified: boolean;
+  /** 근거 출처 3단계: manufacturer = 제조사 공식, third_party = 제3자 참고(판매처·리뷰·기사), none = 확인 못 함 */
+  sourceKind?: WideSourceKind | null;
   sourceUrl: string | null;
   checkedAt: string | null;
   note?: string | null;
