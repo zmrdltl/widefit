@@ -3,7 +3,12 @@ import liveJson from './snapshot.json';
 import mockJson from './snapshot.mock.json';
 import type { Snapshot } from './types';
 import { classifyWidth } from '../lib/grade';
-import { filterModelsForFoot, footFilterSummary, partitionModelsForFoot } from '../lib/recommend';
+import {
+  filterModelsForFoot,
+  footFilterSummary,
+  partitionModelsForFoot,
+  pickDefaultStoreCardModel,
+} from '../lib/recommend';
 
 const live = liveJson as unknown as Snapshot;
 const mock = mockJson as unknown as Snapshot;
@@ -204,6 +209,25 @@ describe('실측 스냅샷 (snapshot.json, LIVE)', () => {
     );
     const nb255 = part255.recommended.find((m) => m.entitySlug === '뉴발란스-1080-v15');
     expect(nb255?.wide.optionRanges?.['4E']).toEqual({ minMm: 255, maxMm: 300 });
+  });
+
+  it('매장 카드 기본 선택 회귀: 확인 범위 안 모델이 있으면 그 모델을, 없으면 첫 후보를 고른다', () => {
+    // 남 250/118(4E) — 확인 범위 안은 아식스 젤 님버스 28 하나. 페가수스 41(미확인)이 목록 첫 행이어도 님버스 28을 고른다.
+    const at250 = classifyWidth(250, 118, 'men');
+    const part250 = partitionModelsForFoot(live.models, { sex: at250.sex, grade: at250.grade, requestedSizeMm: 250 });
+    expect(part250.recommended[0]?.name).not.toBe('아식스 젤 님버스 28');
+    expect(pickDefaultStoreCardModel(part250.recommended, 250, at250.grade)?.name).toBe('아식스 젤 님버스 28');
+
+    // 남 270/118(4E) — 확인 범위 안 2개(1080 v15·젤 님버스 28) 중 목록 순서가 앞선 1080 v15
+    const at270 = classifyWidth(270, 118, 'men');
+    const part270 = partitionModelsForFoot(live.models, { sex: at270.sex, grade: at270.grade, requestedSizeMm: 270 });
+    expect(pickDefaultStoreCardModel(part270.recommended, 270, at270.grade)?.name).toBe('뉴발란스 1080 v15');
+
+    // 남 320/118(4E) — 확인 범위 안 모델이 0개이므로 기존 첫 후보(나이키 페가수스 41)를 그대로 둔다.
+    const at320 = classifyWidth(320, 118, 'men');
+    const part320 = partitionModelsForFoot(live.models, { sex: at320.sex, grade: at320.grade, requestedSizeMm: 320 });
+    expect(pickDefaultStoreCardModel(part320.recommended, 320, at320.grade)?.name).toBe('나이키 페가수스 41');
+    expect(pickDefaultStoreCardModel(part320.recommended, 320, at320.grade)?.name).toBe(part320.recommended[0]?.name);
   });
 
   it('요약 문구 회귀: 320/118·250/118·270/118에서 확인 범위 안과 미확인을 나눠 쓴다', () => {

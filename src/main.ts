@@ -4,7 +4,7 @@ import type { RecommendationModel } from './data/types';
 import type { GradeResult } from './lib/grade';
 import { needsWideOption, suggestShoeSizes } from './lib/grade';
 import type { MeasurementResult } from './lib/measure';
-import { partitionModelsForFoot, sortModels, type FootFitSpec } from './lib/recommend';
+import { partitionModelsForFoot, pickDefaultStoreCardModel, sortModels, type FootFitSpec } from './lib/recommend';
 import { qs, qsa } from './ui/dom';
 import { mountCrossTable } from './ui/cross-table';
 import { mountMeasureView } from './ui/measure-view';
@@ -16,6 +16,8 @@ interface AppState {
   grade: GradeResult | null;
   filterMine: boolean;
   selectedId: string | null;
+  /** 사용자가 교차표에서 직접 고른 모델인지. 자동으로 고른 기본 모델은 측정값·필터가 바뀌면 다시 고른다. */
+  selectedByUser: boolean;
 }
 
 const state: AppState = {
@@ -23,6 +25,7 @@ const state: AppState = {
   grade: null,
   filterMine: false,
   selectedId: null,
+  selectedByUser: false,
 };
 
 const MOCK_LABEL = mockLabelOf(snapshot);
@@ -75,6 +78,7 @@ const crossView = mountCrossTable(qs(document, '#cross-table-root'), snapshot, {
   },
   onSelect: (modelId) => {
     state.selectedId = modelId;
+    state.selectedByUser = true;
     render();
   },
 });
@@ -96,11 +100,20 @@ function reconcileSelection(): void {
   const visible = state.filterMine
     ? visibleModels(state.grade, state.measurement)
     : sortModels(snapshot.models);
+  if (!state.measurement) {
+    state.selectedId = null;
+    state.selectedByUser = false;
+    return;
+  }
   if (state.selectedId && !visible.some((m) => m.id === state.selectedId)) {
     state.selectedId = null;
+    state.selectedByUser = false;
   }
-  if (!state.selectedId && state.measurement) {
-    state.selectedId = visible[0]?.id ?? null;
+  // 사용자가 직접 고른 모델은 유지하고, 자동 기본 선택은 요청 사이즈가 확인 범위 안인 모델을 먼저 고른다.
+  if (!state.selectedByUser) {
+    const requestedSizeMm = suggestShoeSizes(state.measurement.lengthMm)[0];
+    const pick = pickDefaultStoreCardModel(visible, requestedSizeMm, state.grade?.grade ?? null);
+    state.selectedId = pick?.id ?? null;
   }
 }
 
@@ -140,6 +153,7 @@ mountMeasureView(qs(document, '#measure-root'), {
     // 입력이 실패하거나 검증에서 보류되면 직전 선택·추천·매장 카드 선택을 지운다.
     if (!measurement || !grade) {
       state.selectedId = null;
+      state.selectedByUser = false;
       state.filterMine = false;
       render();
       return;

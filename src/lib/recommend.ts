@@ -236,6 +236,25 @@ export function partitionModelsForFoot(
   return { widthMatched, recommended, outOfRange, womenWideUnverified, allWidthBasis, requestedSizeMm };
 }
 
+/**
+ * 매장 말하기 카드에 자동으로 미리 골라 둘 기본 모델.
+ * 추천 후보 목록의 순서(교차표 순서)는 그대로 두고, 요청 사이즈가 확인 범위 안(sizeRangeStatus === 'ok')인
+ * 모델을 범위 미확인(unknown) 모델보다 먼저 고른다. 목록 안에 확인 범위 안인 모델이 없으면(예: 320/118처럼
+ * 모든 후보가 범위 미확인) 첫 후보를 그대로 둔다. 좁음·보통은 범위 배지를 쓰지 않으므로 첫 후보를 고른다.
+ */
+export function pickDefaultStoreCardModel(
+  models: readonly RecommendationModel[],
+  requestedSizeMm: number | null | undefined,
+  grade?: WidthGrade | null,
+): RecommendationModel | null {
+  if (models.length === 0) return null;
+  if (grade && needsWideOption(grade) && requestedSizeMm != null) {
+    const inRange = models.find((m) => sizeRangeStatus(m.wide, requestedSizeMm, grade) === 'ok');
+    if (inRange) return inRange;
+  }
+  return models[0] ?? null;
+}
+
 /** '내 발에 맞는 모델만' 필터 결과(추천 후보만). */
 export function filterModelsForFoot(
   models: readonly RecommendationModel[],

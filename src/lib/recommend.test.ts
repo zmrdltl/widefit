@@ -7,6 +7,7 @@ import {
   footFilterSummary,
   parseWideOptions,
   partitionModelsForFoot,
+  pickDefaultStoreCardModel,
   sizeRangeBadge,
   sizeRangeLabel,
   sizeRangeStatus,
@@ -293,6 +294,46 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
       '전체 28개 중 4E · 아주 넓음 기준 후보는 2개입니다.',
     );
+  });
+});
+
+describe('pickDefaultStoreCardModel — 매장 카드 기본 선택은 확인 범위 안(ok) 우선', () => {
+  const range4E = (id: string, name: string, aiCount: number, minMm: number, maxMm: number) =>
+    makeModel({
+      id,
+      name,
+      aiCount,
+      wide: { options: ['4E'], sizesMinMm: minMm, sizesMaxMm: maxMm, verified: true, sourceUrl: null, checkedAt: null },
+    });
+  const unknown4E = (id: string, name: string, aiCount: number) =>
+    makeModel({
+      id,
+      name,
+      aiCount,
+      wide: { options: ['4E'], sizesMinMm: null, sizesMaxMm: null, verified: true, sourceUrl: null, checkedAt: null },
+    });
+
+  it('범위 미확인 모델이 앞에 있어도 확인 범위 안 모델을 먼저 고른다', () => {
+    const list = [unknown4E('u1', '미확인1', 4), unknown4E('u2', '미확인2', 3), range4E('r1', '범위1', 2, 250, 295)];
+    expect(pickDefaultStoreCardModel(list, 250, 'extraWide')?.id).toBe('r1');
+  });
+
+  it('확인 범위 안 모델이 여럿이면 기존 목록 순서(AI 언급 순)를 지킨다', () => {
+    const list = [range4E('r1', '범위1', 3, 250, 295), unknown4E('u1', '미확인1', 4), range4E('r2', '범위2', 2, 250, 300)];
+    expect(pickDefaultStoreCardModel(list, 270, 'extraWide')?.id).toBe('r1');
+  });
+
+  it('확인 범위 안 모델이 하나도 없으면(320/118처럼 모두 미확인) 목록 첫 후보를 그대로 둔다', () => {
+    const list = [unknown4E('u1', '미확인1', 4), unknown4E('u2', '미확인2', 3), range4E('r1', '범위1', 2, 250, 295)];
+    expect(pickDefaultStoreCardModel(list, 320, 'extraWide')?.id).toBe('u1');
+    expect(pickDefaultStoreCardModel(list, null, 'extraWide')?.id).toBe('u1');
+  });
+
+  it('좁음·보통 등급은 범위 배지를 쓰지 않으므로 첫 후보를 고르고, 빈 목록은 null 이다', () => {
+    const list = [unknown4E('u1', '미확인1', 4), range4E('r1', '범위1', 2, 250, 295)];
+    expect(pickDefaultStoreCardModel(list, 270, 'standard')?.id).toBe('u1');
+    expect(pickDefaultStoreCardModel(list, 270, null)?.id).toBe('u1');
+    expect(pickDefaultStoreCardModel([], 270, 'extraWide')).toBeNull();
   });
 });
 
