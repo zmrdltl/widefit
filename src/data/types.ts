@@ -81,7 +81,47 @@ export interface OptionTierInfo {
   women?: OptionEvidenceTier | null;
 }
 
-export interface WideOptionInfo {
+export type EvidenceSex = 'men' | 'women';
+
+/** 다른 옵션·성별의 링크를 참고로만 보여 줄 때, 그 링크가 실제로 무엇을 입증하는지 적는다. */
+export interface OptionEvidenceReference {
+  url: string;
+  /** 예: '여성 와이드 공식몰', '남성 4E 공식몰', '엑스트라 와이드 가이드' */
+  label: string;
+  option: string;
+  sex: EvidenceSex;
+  tier?: OptionEvidenceTier | null;
+  sku?: string | null;
+  checkedAt?: string | null;
+  linkStatus?: EvidenceLinkStatus | null;
+}
+
+/**
+ * 옵션 하나·성별 하나의 근거 레코드 — 링크 이름과 실제 이동 대상을 같은 레코드에 묶는다.
+ * `optionEvidence[옵션][성별]`로 저장한다.
+ */
+export interface OptionEvidenceRecord {
+  /** 이 옵션·성별을 직접 입증하는 원문 링크. 없으면 null — 다른 옵션·성별 링크로 대신하지 않는다. */
+  url: string | null;
+  /** 링크가 실제로 입증하는 대상 이름. 예: '남성 2E 공식몰', '여성 와이드 공식몰'. 직접 링크가 없으면 null. */
+  label: string | null;
+  /** 품번·모델번호. 예: '1011C145.251', 'MFCXCN4', 'HQ1996-001' */
+  sku: string | null;
+  /** 확인일(YYYY-MM-DD) */
+  checkedAt: string | null;
+  /** 이 링크의 접속 상태. ok이거나 null이면 정상 응답(HTTP 200). */
+  linkStatus?: EvidenceLinkStatus | null;
+  /** 이 옵션·성별의 입증 등급 */
+  tier: OptionEvidenceTier;
+  /** 재고·확인 범위 등 짧은 메모 */
+  note?: string | null;
+  /** 직접 링크가 없을 때 다른 옵션·성별 링크를 정확한 이름으로만 보여 준다. */
+  reference?: OptionEvidenceReference | null;
+}
+
+export type OptionEvidenceMap = Record<string, Partial<Record<EvidenceSex, OptionEvidenceRecord>>>;
+
+export interface WideOptionInfo { 
   /** 공식 와이드 옵션 표기. 예) ["2E", "4E"], ["와이드", "엑스트라 와이드"] */
   options: string[];
   sizesMinMm: number | null;
@@ -103,10 +143,16 @@ export interface WideOptionInfo {
   /** 근거 링크 하나가 직접 입증하는 범위 메모 — 예: '남성 4E만'. 성별·폭 제한이 없으면 null. */
   evidenceScope?: string | null;
   /**
-   * 옵션·성별별 입증 등급. 옵션 표기(예: "2E", "와이드") → 성별(men·women) → 등급.
+   * 옵션·성별별 입증 등급(호환용 투영). 옵션 표기(예: "2E", "와이드") → 성별(men·women) → 등급.
    * 옵션이 없는 모델은 null이고, 부재 판정은 verified·sourceKind·linkStatus로 계산한다.
+   * optionEvidence가 있으면 그 레코드의 tier에서 계산한 값이다.
    */
   optionTier?: Record<string, OptionTierInfo> | null;
+  /**
+   * 옵션·성별별 근거 레코드(단일 출처). 옵션 → 성별 → { url, label, sku, checkedAt, linkStatus, tier, note, reference }.
+   * 링크 이름과 실제 이동 대상이 같은 레코드에 붙어 있어, 옵션·성별이 다른 링크를 그 옵션의 링크처럼 보여 주지 않는다.
+   */
+  optionEvidence?: OptionEvidenceMap | null;
 }
 
 export interface RecommendationModel {

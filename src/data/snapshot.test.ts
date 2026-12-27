@@ -21,6 +21,12 @@ import {
   wideTierLabel,
 } from '../lib/recommend';
 import { buildStoreCard } from '../lib/store-card';
+import {
+  evidenceAvailabilityNote,
+  evidenceRecordLinkText,
+  evidenceViewOf,
+  resolveOptionEvidence,
+} from '../../scripts/lib/page-meta.mjs';
 
 const live = liveJson as unknown as Snapshot;
 const mock = mockJson as unknown as Snapshot;
@@ -361,13 +367,14 @@ describe('실제 응답 스냅샷 (snapshot.json, LIVE)', () => {
       expect(wideSummary(m.wide, false)).toBe('확인 못 함 (링크 차단 403)');
       expect(m.wide.verified).toBe(true); // 데이터는 그대로 두고 등급으로 분리
     }
-    // 원본 wide-options.json의 optionTier와 스냅샷의 optionTier가 같다
+    // 원본 wide-options.json의 optionTier·optionEvidence와 스냅샷의 값이 같다
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
     const audit = JSON.parse(readFileSync(path.join(root, 'data', 'wide-options.json'), 'utf8')) as {
-      models: Record<string, { optionTier?: Record<string, unknown> | null }>;
+      models: Record<string, { optionTier?: Record<string, unknown> | null; optionEvidence?: Record<string, unknown> | null }>;
     };
     for (const m of live.models) {
       expect(audit.models[m.entitySlug as string]?.optionTier ?? null).toEqual(m.wide.optionTier ?? null);
+      expect(audit.models[m.entitySlug as string]?.optionEvidence ?? null).toEqual(m.wide.optionEvidence ?? null);
     }
 
     // 남성 270mm/2E 추천 13개: 옵션·성별 등급별로 나눠지고 13 = 5 + 7 + 1
@@ -483,11 +490,102 @@ describe('실제 응답 스냅샷 (snapshot.json, LIVE)', () => {
       mock: false,
     });
     expect(twoECard.say).toBe('"뉴발란스 퓨어셀 레벨 v4, 2E 270mm 있나요?"');
-    expect(twoECard.checks[0]).toBe('매장에 2E 270mm 재고가 있나요?');
+    // 레벨 v4 2E 레코드는 링크 응답 시간 초과 — 확인 범위 안을 재고 보장처럼 말하지 않고 과거 기록·재고 미확인으로 분리
+    expect(twoECard.checks[0]).toBe(
+      '과거 기록상 2E 270mm 포함(실제 재고 미확인)이에요. 매장에 2E 270mm 재고가 있나요?',
+    );
     expect(twoECard.plainText).toContain('매장에 2E 270mm 재고가 있나요?');
+    expect(twoECard.evidenceLine).toBe(
+      '근거: 판매처 참고 · KREAM 레벨 v4 매물 · 과거 기록상 확인(실제 재고 미확인) · 현재 링크 상태: 응답 시간 초과',
+    );
 
     // '전체' 탭 기본 선택도 4E 미확인 레벨 v4가 아니라 확인된 1080 v15를 고른다
     expect(pickDefaultStoreCardModel(live.models, 270, 'extraWide')?.entitySlug).toBe('뉴발란스-1080-v15');
+  });
+
+  it('옵션·성별별 근거 레코드 — 3개 모델 직접 링크 없음/보조 링크 구분과 레벨 v4 2E 270mm 과거 기록 분리, 매장 카드도 같은 레코드를 읽는다', () => {
+    const bySlug = (slug: string) => live.models.find((m) => m.entitySlug === slug)!;
+
+    // 3개 모델: 직접 링크 없음 → 참고 근거 원문 미확인 + 정확한 다른 옵션 참고 링크
+    expect(evidenceRecordLinkText(resolveOptionEvidence(bySlug('나이키-레볼루션-시리즈-8').wide, '와이드', 'men'))).toBe(
+      '참고 근거 원문 미확인',
+    );
+    expect(evidenceRecordLinkText(resolveOptionEvidence(bySlug('아식스-젤-님버스-28').wide, '2E', 'men'))).toBe(
+      '참고 근거 원문 미확인',
+    );
+    expect(evidenceRecordLinkText(resolveOptionEvidence(bySlug('나이키-페가수스-41').wide, '와이드', 'men'))).toBe(
+      '참고 근거 원문 미확인',
+    );
+    expect(evidenceViewOf(bySlug('나이키-레볼루션-시리즈-8').wide, 'men', 'wide').reference?.text).toBe(
+      '다른 옵션 참고: 여성 와이드 공식몰',
+    );
+    expect(evidenceViewOf(bySlug('아식스-젤-님버스-28').wide, 'men', 'wide').reference?.text).toBe(
+      '다른 옵션 참고: 남성 4E 공식몰',
+    );
+    expect(evidenceViewOf(bySlug('나이키-페가수스-41').wide, 'men', 'wide').reference?.text).toBe(
+      '다른 옵션 참고: 엑스트라 와이드 가이드',
+    );
+
+    // 남성 270mm/2E에서 레벨 v4 행 배지 — 과거 기록상 포함(실제 재고 미확인), 링크 상태는 별도 문구
+    const levelV4 = bySlug('뉴발란스-퓨어셀-레벨-v4');
+    expect(sizeRangeStatus(levelV4.wide, 270, 'wide')).toBe('ok');
+    expect(sizeRangeBadge(levelV4.wide, 270, 'wide', 'men')).toBe('과거 기록상 270mm 포함(실제 재고 미확인)');
+    expect(sizeRangeBadge(levelV4.wide, 270, 'wide', 'men')).not.toContain('확인 범위 안');
+    expect(evidenceAvailabilityNote(resolveOptionEvidence(levelV4.wide, '2E', 'men'), 270)).toBe(
+      '과거 기록상 270mm 포함(실제 재고 미확인)',
+    );
+    expect(evidenceViewOf(levelV4.wide, 'men', 'wide').statusLine).toBe('현재 링크 상태: 응답 시간 초과');
+
+    // 대조군: 노바블라스트 6 2E는 정상 링크라 기존처럼 확인 범위 안 문구 유지
+    expect(sizeRangeBadge(bySlug('asics-novablast-6-2').wide, 270, 'wide', 'men')).toBe(
+      '요청 270mm는 확인 범위 안에 있어요.',
+    );
+
+    // 매장 카드 — 레볼루션 8 남성 와이드는 참고 근거 원문 미확인 + 여성 와이드 공식몰을 다른 옵션 참고로만
+    const at268 = classifyWidth(268, 107, 'men');
+    const rev8Card = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 268, widthMm: 107 }),
+      grade: at268,
+      model: bySlug('나이키-레볼루션-시리즈-8'),
+      alternate: null,
+      mock: false,
+    });
+    expect(rev8Card.evidenceLine).toBe(
+      '근거: 판매처 참고 · 참고 근거 원문 미확인 · 다른 옵션 참고: 여성 와이드 공식몰',
+    );
+    expect(rev8Card.evidenceLine).not.toContain('판매처 참고 링크 보기');
+    expect(rev8Card.plainText).toContain('근거: 판매처 참고 · 참고 근거 원문 미확인');
+
+    // 매장 카드 — 님버스 28 남성 2E, 페가수스 41 남성 와이드
+    const nimbusCard = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 268, widthMm: 107 }),
+      grade: at268,
+      model: bySlug('아식스-젤-님버스-28'),
+      alternate: null,
+      mock: false,
+    });
+    expect(nimbusCard.evidenceLine).toBe('근거: 판매처 참고 · 참고 근거 원문 미확인 · 다른 옵션 참고: 남성 4E 공식몰');
+    const pegasusCard = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 268, widthMm: 107 }),
+      grade: at268,
+      model: bySlug('나이키-페가수스-41'),
+      alternate: null,
+      mock: false,
+    });
+    expect(pegasusCard.evidenceLine).toBe(
+      '근거: 판매처 참고 · 참고 근거 원문 미확인 · 다른 옵션 참고: 엑스트라 와이드 가이드',
+    );
+
+    // 매장 카드 — 노바블라스트 6 2E는 공식 링크
+    const nova6Card = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 268, widthMm: 107 }),
+      grade: at268,
+      model: bySlug('asics-novablast-6-2'),
+      alternate: null,
+      mock: false,
+    });
+    expect(nova6Card.checks[0]).toBe('매장에 2E 270mm 재고가 있나요?');
+    expect(nova6Card.evidenceLine).toBe('근거: 제조사 공식 · 남성 2E 공식몰');
   });
 
   it('패널·출처 링크가 있다', () => {

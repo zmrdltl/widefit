@@ -27,12 +27,8 @@ import {
 import { el, qs } from './dom';
 import {
   evidenceLinkCounts,
-  evidenceLinkStatusLabel,
-  evidenceLinkText,
-  evidenceScopeNote,
-  evidenceTierLabel,
+  evidenceViewOf,
   GENRANK_FIXED_SOURCE_NOTE,
-  wideTierOf,
 } from '../../scripts/lib/page-meta.mjs';
 import { modelPagePath, questionPagePath } from '../lib/url-state';
 
@@ -293,7 +289,7 @@ export function mountCrossTable(
       return { text: `제조사 여성 발볼 넓은 사이즈(${grade.gradeCode}) 표기 확인 필요`, status: 'unknown' };
     }
     if (!needsWideOption(grade.grade)) return null;
-    const text = sizeRangeBadge(model.wide, req, grade.grade);
+    const text = sizeRangeBadge(model.wide, req, grade.grade, grade.sex);
     if (!text) return null;
     return { text, status: sizeRangeStatus(model.wide, req, grade.grade) };
   }
@@ -302,7 +298,7 @@ export function mountCrossTable(
     const req = state.requestedSizeMm ?? null;
     const grade = state.grade?.grade ?? null;
     const status = sizeRangeStatus(model.wide, req, grade);
-    const text = sizeRangeBadge(model.wide, req, grade) ?? '확인 범위 밖';
+    const text = sizeRangeBadge(model.wide, req, grade, state.grade?.sex) ?? '확인 범위 밖';
     const li = el('li', { class: 'excluded-row', 'data-size-status': status });
     const head = el('div', { class: 'excluded-head' }, [
       el('span', { class: 'excluded-name' }, [model.name]),
@@ -380,6 +376,7 @@ export function mountCrossTable(
         : phrase ?? (tier === 'none' ? WIDE_TIER_LABEL.official : WIDE_TIER_LABEL[tier]);
     const badge = (label: string) =>
       el('span', { class: 'wide-note wide-source', 'data-wide-tier': mock ? 'mock' : tier }, [label]);
+    const sizeInfo = options.length > 0 ? sizeBadgeFor(model, state) : null;
     if (options.length > 0) {
       const tag = el('span', { class: 'wide-tag wide-yes' }, [options.join(' · ')]);
       if (model.wide.note) tag.setAttribute('title', model.wide.note);
@@ -389,7 +386,6 @@ export function mountCrossTable(
         wideParts.push(el('span', { class: 'wide-size' }, [rangeText]));
       }
       wideParts.push(badge(badgeText));
-      const sizeInfo = sizeBadgeFor(model, state);
       if (sizeInfo) {
         wideParts.push(el('span', { class: 'size-check', 'data-size-status': sizeInfo.status }, [sizeInfo.text]));
       }
@@ -421,39 +417,57 @@ export function mountCrossTable(
       title: '이 모델만 따로 여는 주소',
     }, ['모델 전용 주소']);
 
-    // 근거 링크 — 옵션·성별 입증 등급(제조사 공식 / 판매처 참고 / 과거 확인 · 링크 종료 / 확인 못 함)과 확인일을 함께 보여 준다.
-    // 확인 못 함은 검증 근거가 아니라 참고 링크다.
-    const evidenceTier = mock ? 'mock' : wideTierOf(model.wide, sex, grade);
+    // 근거 표시 — 옵션·성별별 근거 레코드(resolveOptionEvidence) 하나를 행·상세·정적 페이지·매장 카드가 같이 읽는다.
+    // 링크 이름과 실제 이동 대상이 다른 옵션·성별 링크로 바뀌지 않게, 직접 링크가 없으면 '참고 근거 원문 미확인'으로 둔다.
+    const evidenceView = evidenceViewOf(model.wide, sex, grade);
+    const evidenceTier = mock ? 'mock' : evidenceView.tier;
     const evidenceParts: Node[] = [];
-    if (model.wide.sourceUrl) {
+    if (evidenceView.link) {
       evidenceParts.push(
         el(
           'a',
           {
             class: 'model-evidence',
-            href: model.wide.sourceUrl,
+            href: evidenceView.link.url,
             target: '_blank',
             rel: 'noopener noreferrer',
             'data-evidence-tier': evidenceTier,
           },
-          [evidenceLinkText(model.wide, sex, grade), el('span', { 'aria-hidden': 'true' }, [' ↗'])],
+          [evidenceView.link.text, el('span', { 'aria-hidden': 'true' }, [' ↗'])],
         ),
+      );
+    } else if (evidenceView.missingText) {
+      evidenceParts.push(
+        el('span', { class: 'model-evidence model-evidence-missing', 'data-evidence-tier': evidenceTier }, [evidenceView.missingText]),
       );
     } else {
       evidenceParts.push(el('span', { class: 'model-evidence', 'data-evidence-tier': evidenceTier }, ['근거 링크 없음']));
     }
-    evidenceParts.push(
-      el('span', { class: 'evidence-meta' }, [
-        `${evidenceTierLabel(model.wide, sex, grade)}${model.wide.checkedAt ? ` · 확인일 ${model.wide.checkedAt}` : ''}`,
-      ]),
-    );
-    // 링크 하나가 모든 성별·폭 옵션을 다 입증하는 것처럼 보이지 않게 범위와 링크 접속 상태를 따로 적는다.
-    const scopeLine = evidenceScopeNote(model.wide);
-    if (scopeLine) evidenceParts.push(el('span', { class: 'evidence-scope' }, [scopeLine]));
-    const linkStatusLine = evidenceLinkStatusLabel(model.wide);
-    if (linkStatusLine) {
+    if (evidenceView.reference) {
       evidenceParts.push(
-        el('span', { class: 'evidence-link-status', 'data-link-status': String(model.wide.linkStatus ?? '') }, [linkStatusLine]),
+        el(
+          'a',
+          {
+            class: 'model-evidence-reference',
+            href: evidenceView.reference.url,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+          },
+          [evidenceView.reference.text, el('span', { 'aria-hidden': 'true' }, [' ↗'])],
+        ),
+      );
+    }
+    evidenceParts.push(el('span', { class: 'evidence-meta' }, [evidenceView.metaText]));
+    // 링크 하나가 모든 성별·폭 옵션을 다 입증하는 것처럼 보이지 않게 범위와 링크 접속 상태를 따로 적는다.
+    if (evidenceView.scopeLine) evidenceParts.push(el('span', { class: 'evidence-scope' }, [evidenceView.scopeLine]));
+    // 과거 기록상 확인됐지만 지금은 재고를 보장하지 않는다는 줄 — 확인 범위 안 표시와 섞지 않는다.
+    if (evidenceView.availability && !(sizeInfo && sizeInfo.text.includes('과거 기록상'))) {
+      evidenceParts.push(el('span', { class: 'evidence-availability' }, [evidenceView.availability]));
+    }
+    if (evidenceView.statusLine) {
+      const linkStatus = evidenceView.record?.linkStatus ?? model.wide.linkStatus ?? null;
+      evidenceParts.push(
+        el('span', { class: 'evidence-link-status', 'data-link-status': String(linkStatus ?? '') }, [evidenceView.statusLine]),
       );
     }
     const evidence = el('span', { class: 'model-evidence-wrap', 'data-evidence-tier': evidenceTier }, evidenceParts);

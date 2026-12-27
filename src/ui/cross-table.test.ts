@@ -4,7 +4,18 @@ import liveJson from '../data/snapshot.json';
 import type { Snapshot } from '../data/types';
 import { classifyWidth } from '../lib/grade';
 import { crossEvidenceCounts, crossEvidenceNote, crossMentionNote, crossSourceNote, filterButtonLabel, modelAiBadgeText } from './cross-table';
-import { evidenceLinkCounts, evidenceLinkStatusLabel, evidenceScopeNote } from '../../scripts/lib/page-meta.mjs';
+import {
+  evidenceAvailabilityNote,
+  evidenceLinkCounts,
+  evidenceLinkStatusLabel,
+  evidenceLinkText,
+  evidenceRecordLinkText,
+  evidenceReferenceText,
+  evidenceScopeNote,
+  evidenceViewOf,
+  resolveEvidenceForGrade,
+  resolveOptionEvidence,
+} from '../../scripts/lib/page-meta.mjs';
 
 const live = liveJson as unknown as Snapshot;
 
@@ -146,14 +157,14 @@ describe('근거 링크 상태·입증 범위 — 링크 하나가 모든 성별
   it('링크 응답 상태: 정상 24 · 스토어 운영 종료 안내 1(본디 9) · 접근 차단(403) 2(아디다스) · 응답 시간 초과 1(레벨 v4)', () => {
     expect(evidenceLinkCounts(live)).toEqual({ normal: 24, closed: 1, blocked: 2, timeout: 1 });
     expect(bySlug('호카-본디-9').wide.linkStatus).toBe('closed');
-    expect(evidenceLinkStatusLabel(bySlug('호카-본디-9').wide)).toBe('링크 상태: 스토어 운영 종료 안내');
+    expect(evidenceLinkStatusLabel(bySlug('호카-본디-9').wide)).toBe('현재 링크 상태: 스토어 운영 종료 안내');
     expect(bySlug('호카-본디-9').wide.note).toContain('현재 운영되고 있지 않습니다.');
     expect(bySlug('아디다스-아디오스-프로-4').wide.linkStatus).toBe('blocked');
-    expect(evidenceLinkStatusLabel(bySlug('아디다스-아디오스-프로-4').wide)).toBe('링크 상태: 접근 차단(403)');
+    expect(evidenceLinkStatusLabel(bySlug('아디다스-아디오스-프로-4').wide)).toBe('현재 링크 상태: 접근 차단(403)');
     expect(bySlug('adidas-adizero-evo-sl-2').wide.linkStatus).toBe('blocked');
-    expect(evidenceLinkStatusLabel(bySlug('adidas-adizero-evo-sl-2').wide)).toBe('링크 상태: 접근 차단(403)');
+    expect(evidenceLinkStatusLabel(bySlug('adidas-adizero-evo-sl-2').wide)).toBe('현재 링크 상태: 접근 차단(403)');
     expect(bySlug('뉴발란스-퓨어셀-레벨-v4').wide.linkStatus).toBe('timeout');
-    expect(evidenceLinkStatusLabel(bySlug('뉴발란스-퓨어셀-레벨-v4').wide)).toBe('링크 상태: 응답 시간 초과');
+    expect(evidenceLinkStatusLabel(bySlug('뉴발란스-퓨어셀-레벨-v4').wide)).toBe('현재 링크 상태: 응답 시간 초과');
     expect(bySlug('뉴발란스-퓨어셀-레벨-v4').wide.note).toContain('MFCXCN4');
     // 상태가 없는 나머지 24개는 정상 응답(HTTP 200) 확인 — 상태 문구를 띄지 않는다
     expect(evidenceLinkStatusLabel(bySlug('아식스-노바블라스트5').wide)).toBeNull();
@@ -180,5 +191,159 @@ describe('근거 링크 상태·입증 범위 — 링크 하나가 모든 성별
     const note = crossEvidenceNote(live);
     expect(note).toContain('링크 접속 상태: 정상 24개 · 스토어 운영 종료 안내 1개 · 접근 차단(403) 2개 · 응답 시간 초과 1개');
     expect(note).toContain('링크 하나가 직접 입증하는 범위는 모델마다 따로 적었어요');
+  });
+});
+
+describe('옵션·성별별 근거 레코드(optionEvidence) — 링크 이름과 실제 대상이 100% 일치', () => {
+  const bySlug = (slug: string) => live.models.find((m) => m.entitySlug === slug)!;
+  const optionModels = live.models.filter((m) => m.wide.options.some((o) => o.trim().length > 0));
+  const tiers = new Set(['official', 'retailer', 'past_record', 'unconfirmed']);
+
+  it('옵션이 있는 13개 모델 모두 optionEvidence 레코드에 url·label·sku·checkedAt·linkStatus·tier·note가 있다', () => {
+    expect(optionModels.length).toBe(13);
+    for (const m of optionModels) {
+      const evidence = m.wide.optionEvidence;
+      expect(evidence, m.entitySlug ?? m.id).toBeTruthy();
+      for (const opt of m.wide.options) {
+        const bySex = evidence![opt];
+        expect(bySex, `${m.entitySlug} ${opt}`).toBeTruthy();
+        for (const rec of Object.values(bySex!)) {
+          expect(rec).toBeTruthy();
+          for (const key of ['url', 'label', 'sku', 'checkedAt', 'linkStatus', 'tier', 'note']) {
+            expect(Object.prototype.hasOwnProperty.call(rec, key), `${m.entitySlug} ${key}`).toBe(true);
+          }
+          expect(tiers.has(rec!.tier)).toBe(true);
+          if (rec!.tier === 'official') {
+            expect(rec!.url, `${m.entitySlug} 공식 링크`).toMatch(/^https:\/\//);
+          }
+          if (rec!.url) {
+            expect(rec!.label, `${m.entitySlug} 링크 이름`).toBeTruthy();
+            expect(evidenceRecordLinkText(rec)).toBe(rec!.label);
+          } else {
+            expect(evidenceRecordLinkText(rec)).toBe('참고 근거 원문 미확인');
+          }
+        }
+      }
+    }
+  });
+
+  it('레볼루션 시리즈 8 남성 와이드 — 남성 원문 링크 없음 → 판매처 참고 링크 보기 금지, 참고 근거 원문 미확인 + 다른 옵션 참고: 여성 와이드 공식몰', () => {
+    const m = bySlug('나이키-레볼루션-시리즈-8');
+    const rec = resolveOptionEvidence(m.wide, '와이드', 'men');
+    expect(rec.tier).toBe('retailer');
+    expect(rec.url).toBeNull();
+    expect(rec.fromOptionEvidence).toBe(true);
+    expect(rec.sku).toBe('HQ1996-001');
+    expect(evidenceRecordLinkText(rec)).toBe('참고 근거 원문 미확인');
+    expect(evidenceLinkText(m.wide, 'men', 'wide')).toBe('참고 근거 원문 미확인');
+    expect(evidenceLinkText(m.wide, 'men', 'wide')).not.toBe('판매처 참고 링크 보기');
+    expect(rec.reference?.label).toBe('여성 와이드 공식몰');
+    expect(evidenceReferenceText(rec.reference)).toBe('다른 옵션 참고: 여성 와이드 공식몰');
+    expect(rec.reference?.url).toBe(m.wide.sourceUrl);
+    expect(rec.reference?.url).toContain('nike.com/kr');
+    // 여성 와이드는 공식 링크가 직접 입증
+    const women = resolveOptionEvidence(m.wide, '와이드', 'women');
+    expect(women.tier).toBe('official');
+    expect(women.url).toBe(m.wide.sourceUrl);
+    expect(women.label).toBe('여성 와이드 공식몰');
+    const view = evidenceViewOf(m.wide, 'men', 'wide');
+    expect(view.link).toBeNull();
+    expect(view.missingText).toBe('참고 근거 원문 미확인');
+    expect(view.reference?.text).toBe('다른 옵션 참고: 여성 와이드 공식몰');
+    expect(view.tierLabel).toBe('판매처 참고');
+  });
+
+  it('젤 님버스 28 남성 2E — 남성 2E 원문 링크 없음 → 참고 근거 원문 미확인 + 다른 옵션 참고: 남성 4E 공식몰 / 4E는 공식 링크', () => {
+    const m = bySlug('아식스-젤-님버스-28');
+    const rec = resolveOptionEvidence(m.wide, '2E', 'men');
+    expect(rec.tier).toBe('retailer');
+    expect(rec.url).toBeNull();
+    expect(rec.sku).toBe('1011C144.251');
+    expect(evidenceRecordLinkText(rec)).toBe('참고 근거 원문 미확인');
+    expect(rec.reference?.label).toBe('남성 4E 공식몰');
+    expect(evidenceReferenceText(rec.reference)).toBe('다른 옵션 참고: 남성 4E 공식몰');
+    expect(rec.reference?.url).toBe('https://www.asics.co.kr/p/21907');
+    const fourE = resolveOptionEvidence(m.wide, '4E', 'men');
+    expect(fourE.tier).toBe('official');
+    expect(fourE.url).toBe('https://www.asics.co.kr/p/21907');
+    expect(fourE.label).toBe('남성 4E 공식몰');
+    expect(fourE.sku).toBe('1011C145.251');
+    const view2E = evidenceViewOf(m.wide, 'men', 'wide');
+    expect(view2E.missingText).toBe('참고 근거 원문 미확인');
+    expect(view2E.reference?.text).toBe('다른 옵션 참고: 남성 4E 공식몰');
+    expect(view2E.tierLabel).toBe('판매처 참고');
+    const view4E = evidenceViewOf(m.wide, 'men', 'extraWide');
+    expect(view4E.tierLabel).toBe('제조사 공식');
+    expect(view4E.link?.text).toBe('남성 4E 공식몰');
+    expect(view4E.link?.url).toBe('https://www.asics.co.kr/p/21907');
+  });
+
+  it('페가수스 41 남성 와이드 — 가이드는 엑스트라 와이드만 입증 → 참고 근거 원문 미확인 + 다른 옵션 참고: 엑스트라 와이드 가이드', () => {
+    const m = bySlug('나이키-페가수스-41');
+    const rec = resolveOptionEvidence(m.wide, '와이드', 'men');
+    expect(rec.tier).toBe('retailer');
+    expect(rec.url).toBeNull();
+    expect(evidenceRecordLinkText(rec)).toBe('참고 근거 원문 미확인');
+    expect(rec.reference?.label).toBe('엑스트라 와이드 가이드');
+    expect(evidenceReferenceText(rec.reference)).toBe('다른 옵션 참고: 엑스트라 와이드 가이드');
+    expect(rec.reference?.url).toBe('https://www.nike.com/kr/a/best-shoes-for-distance-running');
+    const extra = resolveOptionEvidence(m.wide, '엑스트라 와이드', 'men');
+    expect(extra.tier).toBe('official');
+    expect(extra.url).toBe('https://www.nike.com/kr/a/best-shoes-for-distance-running');
+    expect(extra.label).toBe('엑스트라 와이드 가이드');
+    expect(extra.sku).toBe('FN4932-002');
+    const view = evidenceViewOf(m.wide, 'men', 'wide');
+    expect(view.missingText).toBe('참고 근거 원문 미확인');
+    expect(view.reference?.text).toBe('다른 옵션 참고: 엑스트라 와이드 가이드');
+  });
+
+  it('과거 기록·링크 접근 상태·실제 재고 분리 — 레벨 v4는 과거 기록상 확인(실제 재고 미확인)과 현재 링크 상태: 응답 시간 초과를 따로, 본디 9는 스토어 운영 종료 안내', () => {
+    const level = bySlug('뉴발란스-퓨어셀-레벨-v4');
+    const levelRec = resolveOptionEvidence(level.wide, '2E', 'men');
+    expect(levelRec.unavailable).toBe(true);
+    expect(levelRec.sku).toBe('MFCXCN4');
+    expect(levelRec.linkStatus).toBe('timeout');
+    expect(evidenceAvailabilityNote(levelRec, 270)).toBe('과거 기록상 270mm 포함(실제 재고 미확인)');
+    expect(evidenceAvailabilityNote(levelRec)).toBe('과거 기록상 확인(실제 재고 미확인)');
+    const levelView = evidenceViewOf(level.wide, 'men', 'wide');
+    expect(levelView.availability).toBe('과거 기록상 확인(실제 재고 미확인)');
+    expect(levelView.statusLine).toBe('현재 링크 상태: 응답 시간 초과');
+    expect(levelView.statusLine).not.toContain('확인 범위 안');
+    expect(levelView.metaText).toContain('품번 MFCXCN4');
+
+    const bondi = bySlug('호카-본디-9');
+    const bondiRec = resolveOptionEvidence(bondi.wide, '와이드', 'men');
+    expect(bondiRec.tier).toBe('past_record');
+    expect(bondiRec.unavailable).toBe(true);
+    expect(bondiRec.url).toBe('https://brand.naver.com/hoka');
+    expect(bondiRec.label).toBe('HOKA 공식 브랜드스토어(운영 종료 안내)');
+    expect(bondiRec.sku).toBe('1162013');
+    const bondiView = evidenceViewOf(bondi.wide, 'men', 'wide');
+    expect(bondiView.availability).toBe('과거 기록상 확인(실제 재고 미확인)');
+    expect(bondiView.statusLine).toBe('현재 링크 상태: 스토어 운영 종료 안내');
+  });
+
+  it('옵션·성별별 레코드의 등급과 링크 문구가 어긋나지 않는다 — 공식은 직접 링크, 직접 링크가 없으면 참고 근거 원문 미확인', () => {
+    for (const m of optionModels) {
+      for (const opt of m.wide.options) {
+        for (const sex of ['men', 'women'] as const) {
+          const rec = resolveOptionEvidence(m.wide, opt, sex);
+          if (!rec.fromOptionEvidence) continue;
+          if (rec.tier === 'official') {
+            expect(rec.url, `${m.entitySlug} ${opt} ${sex} official`).toBeTruthy();
+            expect(rec.label, `${m.entitySlug} ${opt} ${sex} official label`).toBeTruthy();
+          }
+          if (!rec.url) {
+            expect(evidenceRecordLinkText(rec)).toBe('참고 근거 원문 미확인');
+          } else {
+            expect(evidenceRecordLinkText(rec)).toBe(rec.label);
+          }
+          // 옵션 등급과 같은 레코드의 tier가 같아야 한다
+          expect(rec.tier).toBe(m.wide.optionTier?.[opt]?.[sex] ?? 'unconfirmed');
+        }
+      }
+      // 모델 대표 등급도 같은 레코드에서 나온다
+      expect(evidenceViewOf(m.wide, 'men', 'wide').tier).toBe(resolveEvidenceForGrade(m.wide, 'men', 'wide')!.tier);
+    }
   });
 });

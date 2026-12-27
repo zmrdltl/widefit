@@ -4,7 +4,7 @@ import type { RecommendationModel, Snapshot } from './data/types';
 import type { GradeResult, Sex } from './lib/grade';
 import { needsWideOption, suggestShoeSizes } from './lib/grade';
 import type { MeasurementResult } from './lib/measure';
-import { partitionModelsForFoot, pickDefaultStoreCardModel, sortModels, wideSourceTier, wideTierLabel, wideSummary, sizeRangeLabel, optionTierPhrase, absenceValueOf, type FootFitSpec } from './lib/recommend';
+import { partitionModelsForFoot, pickDefaultStoreCardModel, sortModels, wideTierLabel, wideSummary, sizeRangeLabel, optionTierPhrase, absenceValueOf, type FootFitSpec } from './lib/recommend';
 import {
   addCard,
   addMeasurement,
@@ -35,14 +35,10 @@ import {
   buildModelDescription,
   buildQuestionDescription,
   buildSiteDescription,
-  evidenceLinkStatusLabel,
-  evidenceLinkText,
-  evidenceScopeNote,
-  evidenceTierLabel,
+  evidenceViewOf,
   GENRANK_FIXED_SOURCE_NOTE,
   ROOT_TITLE,
   SITE_URL,
-  wideTierOf,
 } from '../scripts/lib/page-meta.mjs';
 
 interface AppState {
@@ -282,10 +278,13 @@ function renderRoutePanel(): void {
   let statusMsg = '';
 
   function buildModelPanel(m: RecommendationModel): HTMLElement {
+    const panelSex = state.grade?.sex ?? state.sex ?? 'men';
+    const panelGrade = state.filterMine && state.grade && needsWideOption(state.grade.grade) ? state.grade.grade : 'wide';
+    const evidenceView = evidenceViewOf(m.wide, panelSex, panelGrade);
     const wideText = m.wide.options.length > 0
-      ? `발볼 넓은 사이즈: ${m.wide.options.join(' · ')}${sizeRangeLabel(m.wide) ? ` · ${sizeRangeLabel(m.wide)}` : ''} (${optionTierPhrase(m.wide, 'men') ?? wideTierLabel(m.wide, mock)})`
-      : `발볼 넓은 사이즈: ${mock ? wideSummary(m.wide, mock) : absenceValueOf(m.wide)}`;
-    const tier = wideSourceTier(m.wide);
+      ? `발볼 넓은 사이즈: ${m.wide.options.join(' · ')}${sizeRangeLabel(m.wide) ? ` · ${sizeRangeLabel(m.wide)}` : ''} (${optionTierPhrase(m.wide, panelSex) ?? wideTierLabel(m.wide, mock, panelSex, panelGrade)})`
+      : `발볼 넓은 사이즈: ${mock ? wideSummary(m.wide, mock, panelSex) : absenceValueOf(m.wide)}`;
+    const tier = evidenceView.tier;
     const panel = document.createElement('section');
     panel.className = 'route-panel';
     panel.setAttribute('aria-labelledby', 'route-title');
@@ -314,43 +313,59 @@ function renderRoutePanel(): void {
       panel.append(note);
     }
 
-    // 근거 링크 — 등급·확인일과 함께 직접 클릭할 수 있게 보여 준다. 미확인(none)은 참고 링크다.
+    // 근거 링크 — 옵션·성별별 근거 레코드(resolveOptionEvidence)의 링크 이름·대상·품번·확인일·링크 상태를 그대로 보여 준다.
     const evidence = document.createElement('p');
     evidence.className = 'route-evidence';
-    evidence.dataset.tier = mock ? 'mock' : wideTierOf(m.wide);
-    evidence.append(document.createTextNode(`근거: ${evidenceTierLabel(m.wide)}`));
-    if (m.wide.checkedAt) evidence.append(document.createTextNode(` · 확인일 ${m.wide.checkedAt}`));
-    if (m.wide.sourceUrl) {
+    evidence.dataset.tier = mock ? 'mock' : evidenceView.tier;
+    evidence.append(document.createTextNode(`근거: ${evidenceView.metaText}`));
+    if (evidenceView.link) {
       evidence.append(document.createTextNode(' · '));
       const evLink = document.createElement('a');
       evLink.className = 'inline-link';
-      evLink.href = m.wide.sourceUrl;
+      evLink.href = evidenceView.link.url;
       evLink.target = '_blank';
       evLink.rel = 'noopener noreferrer';
-      evLink.textContent = `${evidenceLinkText(m.wide)} ↗`;
+      evLink.textContent = `${evidenceView.link.text} ↗`;
       evidence.append(evLink);
+    } else if (evidenceView.missingText) {
+      evidence.append(document.createTextNode(` · ${evidenceView.missingText}`));
     } else {
       evidence.append(document.createTextNode(' · 근거 링크 없음'));
     }
-    if (wideTierOf(m.wide) === 'unconfirmed') {
-      evidence.append(document.createTextNode(' — 검증 근거가 아니라 참고 링크예요.'));
+    if (evidenceView.reference) {
+      evidence.append(document.createTextNode(' · '));
+      const refLink = document.createElement('a');
+      refLink.className = 'inline-link model-evidence-reference';
+      refLink.href = evidenceView.reference.url;
+      refLink.target = '_blank';
+      refLink.rel = 'noopener noreferrer';
+      refLink.textContent = `${evidenceView.reference.text} ↗`;
+      evidence.append(refLink);
+    }
+    if (evidenceView.unconfirmedNote) {
+      evidence.append(document.createTextNode(` — ${evidenceView.unconfirmedNote}`));
     }
     panel.append(evidence);
 
+    // 과거 기록·링크 접근 불가를 확인 범위 안 표시와 분리한다.
+    if (evidenceView.availability) {
+      const availability = document.createElement('p');
+      availability.className = 'route-availability';
+      availability.textContent = evidenceView.availability;
+      panel.append(availability);
+    }
     // 링크 하나가 모든 성별·폭 옵션을 다 입증하는 것처럼 보이지 않게 범위와 링크 접속 상태를 따로 적는다.
-    const scopeLine = evidenceScopeNote(m.wide);
-    if (scopeLine) {
+    if (evidenceView.scopeLine) {
       const scope = document.createElement('p');
       scope.className = 'route-scope';
-      scope.textContent = scopeLine;
+      scope.textContent = evidenceView.scopeLine;
       panel.append(scope);
     }
-    const statusLine = evidenceLinkStatusLabel(m.wide);
-    if (statusLine) {
+    if (evidenceView.statusLine) {
       const linkStatus = document.createElement('p');
       linkStatus.className = 'route-link-status';
-      linkStatus.dataset.linkStatus = String(m.wide.linkStatus ?? '');
-      linkStatus.textContent = statusLine;
+      linkStatus.dataset.linkStatus = String(evidenceView.record?.linkStatus ?? m.wide.linkStatus ?? '');
+      linkStatus.textContent = evidenceView.statusLine;
       panel.append(linkStatus);
     }
 

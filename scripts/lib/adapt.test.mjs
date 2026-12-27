@@ -311,6 +311,66 @@ describe('adaptToSnapshot', () => {
     expect(snap.models.find((m) => m.name === '호카 본디 9').wide.optionTier).toBeNull();
   });
 
+  it('옵션·성별별 근거 레코드(optionEvidence)를 스냅샷으로 넘기고, optionTier는 그 tier에서 계산한다', () => {
+    const input = makeInput();
+    input.wideOptions[NOVA.slug] = {
+      ...input.wideOptions[NOVA.slug],
+      optionEvidence: {
+        '2E': {
+          men: {
+            url: 'https://example.com/novablast-2e-men',
+            label: '남성 2E 공식몰',
+            sku: '1011C242.002',
+            checkedAt: '2026-12-26',
+            linkStatus: 'ok',
+            tier: 'official',
+            note: '공식몰 2E 페이지 확인',
+          },
+          women: {
+            url: null,
+            label: null,
+            sku: null,
+            checkedAt: '2026-12-26',
+            linkStatus: null,
+            tier: 'retailer',
+            note: '판매처 매물만 확인',
+            reference: {
+              url: 'https://example.com/novablast-2e-men',
+              label: '남성 2E 공식몰',
+              option: '2E',
+              sex: 'men',
+              tier: 'official',
+              sku: '1011C242.002',
+              checkedAt: '2026-12-26',
+              linkStatus: 'ok',
+            },
+          },
+        },
+        '4E': { men: { tier: 'bogus', url: 'https://example.com/x' } },
+      },
+    };
+    const snap = adaptToSnapshot(input);
+    const nova = snap.models.find((m) => m.name === '아식스 노바블라스트5');
+    expect(nova.wide.optionEvidence['2E'].men).toEqual({
+      url: 'https://example.com/novablast-2e-men',
+      label: '남성 2E 공식몰',
+      sku: '1011C242.002',
+      checkedAt: '2026-12-26',
+      linkStatus: 'ok',
+      tier: 'official',
+      note: '공식몰 2E 페이지 확인',
+      reference: null,
+    });
+    expect(nova.wide.optionEvidence['2E'].women.url).toBeNull();
+    expect(nova.wide.optionEvidence['2E'].women.linkStatus).toBeNull();
+    expect(nova.wide.optionEvidence['2E'].women.reference.label).toBe('남성 2E 공식몰');
+    // 모르는 tier는 버린다
+    expect(nova.wide.optionEvidence['4E']).toBeUndefined();
+    // optionTier는 optionEvidence의 tier에서 계산한다
+    expect(nova.wide.optionTier).toEqual({ '2E': { men: 'official', women: 'retailer' } });
+    expect(nova.wide.sourceUrl).toBe('https://example.com/novablast');
+  });
+
   it('발견 문장은 서술어로 끝나는 완성 문장이다', () => {
     const snap = adaptToSnapshot(makeInput());
     for (const fact of snap.unspoken) {

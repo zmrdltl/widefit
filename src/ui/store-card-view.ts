@@ -91,6 +91,7 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot, callbacks:
           <ul class="talk-checks" data-out="checks"></ul>
         </div>
         <footer class="talk-foot">
+          <p class="talk-evidence" data-out="evidenceLine" hidden></p>
           <p class="talk-boundary" data-out="boundaryNote" hidden></p>
           <p class="talk-legend" data-out="legend"></p>
           <p class="talk-note" data-out="note" hidden></p>
@@ -109,6 +110,7 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot, callbacks:
     say: qs(root, '[data-out="say"]'),
     fallback: qs(root, '[data-out="fallback"]'),
     checks: qs<HTMLUListElement>(root, '[data-out="checks"]'),
+    evidenceLine: qs(root, '[data-out="evidenceLine"]'),
     boundaryNote: qs(root, '[data-out="boundaryNote"]'),
     legend: qs(root, '[data-out="legend"]'),
     note: qs(root, '[data-out="note"]'),
@@ -169,6 +171,9 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot, callbacks:
 
     out.note.hidden = !current.mockNote;
     out.note.textContent = current.mockNote ?? '';
+
+    out.evidenceLine.hidden = !current.evidenceLine;
+    out.evidenceLine.textContent = current.evidenceLine ?? '';
 
     out.boundaryNote.hidden = !current.boundaryNote;
     out.boundaryNote.textContent = current.boundaryNote ?? '';

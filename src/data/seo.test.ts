@@ -210,7 +210,8 @@ describe('정적 모델·질문 HTML — 고유 제목·canonical·OG·JSON-LD·
     expect(summary).toContain(model.name);
     expect(summary).toContain('모델 전용 주소');
     expect(summary).toContain(escapeAttr(model.wide.sourceUrl!));
-    expect(summary).toContain('제조사 공식 근거 보기');
+    expect(summary).toContain('근거: 제조사 공식 · 품번 1011B975.020 · 확인일 2026-12-26');
+    expect(summary).toContain('남성 2E 공식몰');
     expect(summary).toContain('확인일 2026-12-26');
     expect(summary).toContain('당시 스냅샷 기준 · 고정 원문 링크 미확보');
     expect(summary).toContain('href="/widefit/"');
@@ -234,8 +235,9 @@ describe('정적 모델·질문 HTML — 고유 제목·canonical·OG·JSON-LD·
 
     // 본디 9 — 200이지만 운영 종료 안내
     const bondi = summaryOf('호카-본디-9');
-    expect(bondi).toContain('링크 상태: 스토어 운영 종료 안내');
+    expect(bondi).toContain('현재 링크 상태: 스토어 운영 종료 안내');
     expect(bondi).toContain('data-link-status="closed"');
+    expect(bondi).toContain('과거 기록상 확인(실제 재고 미확인)');
     expect(bondi).toContain('링크 입증 범위: 남성 와이드(2E)·여성 와이드·남성 엑스트라 와이드(4E) 품번 기준');
     expect(bondi).toContain('현재 운영되고 있지 않습니다.');
 
@@ -248,26 +250,70 @@ describe('정적 모델·질문 HTML — 고유 제목·canonical·OG·JSON-LD·
     expect(summaryOf('뉴발란스-1080-v15')).toContain('링크 입증 범위: 남성 2E·4E 공식 페이지 직접 확인(여성은 D만)');
 
     // 아디다스 2건 — 접근 차단(403)
-    expect(summaryOf('아디다스-아디오스-프로-4')).toContain('링크 상태: 접근 차단(403)');
+    expect(summaryOf('아디다스-아디오스-프로-4')).toContain('현재 링크 상태: 접근 차단(403)');
     expect(summaryOf('adidas-adizero-evo-sl-2')).toContain('data-link-status="blocked"');
 
     // 2026-12-28 옵션·성별 입증 등급 — 본디 9는 제조사 공식이 아니라 과거 확인 · 링크 종료
     expect(bondi).toContain('발볼 넓은 사이즈: 와이드 · 엑스트라 와이드 (과거 확인 · 링크 종료)');
-    expect(bondi).toContain('근거: 과거 확인 · 링크 종료');
-    expect(bondi).toContain('과거 확인 기록 링크 보기');
+    expect(bondi).toContain('근거: 과거 확인 · 링크 종료 · 품번 1162013 · 확인일 2026-12-26');
+    expect(bondi).toContain('HOKA 공식 브랜드스토어(운영 종료 안내)');
+    expect(bondi).toContain('<p class="route-availability">과거 기록상 확인(실제 재고 미확인)</p>');
+    expect(bondi).toContain('<p class="route-link-status" data-link-status="closed">현재 링크 상태: 스토어 운영 종료 안내</p>');
     expect(bondi).not.toContain('제조사 공식 근거 보기');
     // 젤 님버스 28 — 2E는 판매처 참고, 4E는 제조사 공식
     expect(nimbus).toContain('발볼 넓은 사이즈: 2E · 4E · 2E 250–290mm · 4E 250–295mm (2E 판매처 참고 · 4E 제조사 공식)');
+    expect(nimbus).toContain('근거: 판매처 참고 · 품번 1011C144.251 · 확인일 2026-12-26');
+    expect(nimbus).toContain('참고 근거 원문 미확인');
+    expect(nimbus).toContain('다른 옵션 참고: 남성 4E 공식몰');
+    expect(nimbus).not.toContain('판매처 참고 링크 보기');
     // 아디다스 차단 2건은 발볼 넓은 사이즈 없음이 아니라 확인 못 함(링크 차단 403)
     const adios = summaryOf('아디다스-아디오스-프로-4');
     expect(adios).toContain('발볼 넓은 사이즈: 확인 못 함 (링크 차단 403)');
     expect(adios).not.toContain('발볼 넓은 사이즈 없음');
 
-    // 레벨 v4 — 응답 시간 초과 + 품번 MFCXCN4·범위 반영
+    // 레벨 v4 — 응답 시간 초과 + 품번 MFCXCN4·범위 반영, 과거 기록과 링크 상태를 별도 줄로 분리
     const level = summaryOf('뉴발란스-퓨어셀-레벨-v4');
-    expect(level).toContain('링크 상태: 응답 시간 초과');
+    expect(level).toContain('현재 링크 상태: 응답 시간 초과');
+    expect(level).toContain('data-link-status="timeout"');
     expect(level).toContain('MFCXCN4');
     expect(level).toContain('링크 입증 범위: 남성 2E만(판매처)');
+    expect(level).toContain('<p class="route-availability">과거 기록상 확인(실제 재고 미확인)</p>');
+    expect(level).toContain('<p class="route-link-status" data-link-status="timeout">현재 링크 상태: 응답 시간 초과</p>');
+  });
+
+  it('정적 모델 페이지 — 레볼루션 8·님버스 28·페가수스 41 남성 와이드의 링크 이름과 실제 대상이 일치한다', () => {
+    const summaryOf = (slug: string) => {
+      const m = live.models.find((x) => x.entitySlug === slug)!;
+      const page = renderModelPage(html, m, live);
+      return page.slice(page.indexOf('<div id="route-root">'), page.indexOf('<div id="cross-table-root">'));
+    };
+
+    // 레볼루션 시리즈 8 — 남성 와이드는 직접 링크 없음, 여성 와이드 공식몰은 다른 옵션 참고로만
+    const rev8 = summaryOf('나이키-레볼루션-시리즈-8');
+    expect(rev8).toContain('참고 근거 원문 미확인');
+    expect(rev8).toContain('다른 옵션 참고: 여성 와이드 공식몰');
+    expect(rev8).toContain(escapeAttr(live.models.find((m) => m.entitySlug === '나이키-레볼루션-시리즈-8')!.wide.sourceUrl!));
+    expect(rev8).not.toContain('판매처 참고 링크 보기');
+    expect(rev8).toContain('근거: 판매처 참고 · 품번 HQ1996-001 · 확인일 2026-12-26');
+
+    // 젤 님버스 28 — 2E는 직접 링크 없음, 4E 공식몰은 다른 옵션 참고로만
+    const nimbus = summaryOf('아식스-젤-님버스-28');
+    expect(nimbus).toContain('참고 근거 원문 미확인');
+    expect(nimbus).toContain('다른 옵션 참고: 남성 4E 공식몰');
+    expect(nimbus).toContain('href="https://www.asics.co.kr/p/21907"');
+    expect(nimbus).not.toContain('판매처 참고 링크 보기');
+
+    // 페가수스 41 — 와이드는 직접 링크 없음, 엑스트라 와이드 가이드는 다른 옵션 참고로만
+    const pegasus = summaryOf('나이키-페가수스-41');
+    expect(pegasus).toContain('참고 근거 원문 미확인');
+    expect(pegasus).toContain('다른 옵션 참고: 엑스트라 와이드 가이드');
+    expect(pegasus).toContain('href="https://www.nike.com/kr/a/best-shoes-for-distance-running"');
+    expect(pegasus).not.toContain('판매처 참고 링크 보기');
+
+    // 페가수스 42 — 남성·여성 모두 공식몰 직접 링크가 각 성별 레코드에 붙는다
+    const p42 = live.models.find((m) => m.entitySlug === '나이키-페가수스42')!;
+    expect(p42.wide.optionEvidence?.['와이드']?.men?.url).toContain('/IR1228-001');
+    expect(p42.wide.optionEvidence?.['와이드']?.women?.url).toContain('/IH1847-001');
   });
 
   it('질문 페이지 — 고유 제목·canonical·OG·JSON-LD·첫 HTML 요약(모델 목록 포함)', () => {

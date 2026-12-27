@@ -13,7 +13,15 @@ import {
   suggestShoeSizes,
 } from './grade';
 import type { MeasurementResult } from './measure';
-import { effectiveSizeRange, plainWideOptionLabel, sizeRangeStatus, wideFlagsOf, wideRequestCode } from './recommend';
+import {
+  effectiveSizeRange,
+  evidenceViewOf,
+  plainWideOptionLabel,
+  resolveEvidenceForGrade,
+  sizeRangeStatus,
+  wideFlagsOf,
+  wideRequestCode,
+} from './recommend';
 
 export interface StoreCardInput {
   measurement: MeasurementResult | null;
@@ -37,6 +45,8 @@ export interface StoreCardContent {
   mockNote: string | null;
   /** 등급 경계가 측정 오차(±) 안에 걸치는 사진 추정값일 때만 카드 하단·복사본에 남기는 작은 한 줄 — 아니면 null */
   boundaryNote: string | null;
+  /** 옵션·성별별 근거 레코드(resolveOptionEvidence)에서 만든 근거 한 줄 — 링크 이름·대상·재고 확인 여부·링크 상태 */
+  evidenceLine: string | null;
 }
 
 /**
@@ -96,6 +106,7 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
       plainText: lines.join('\n'),
       mockNote,
       boundaryNote: null,
+      evidenceLine: null,
     };
   }
 
@@ -124,6 +135,23 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
   const women = grade.sex === 'women';
   const wideGrade = needsWideOption(grade.grade);
   const checks: string[] = [];
+  // 교차표 행·모델 상세·정적 페이지와 같은 옵션·성별 근거 레코드를 카드에서도 읽는다.
+  const evidenceView = model ? evidenceViewOf(model.wide, grade.sex, grade.grade) : null;
+  const evidenceRecord = model ? resolveEvidenceForGrade(model.wide, grade.sex, grade.grade) : null;
+  let evidenceLine: string | null = null;
+  if (evidenceView?.hasRecord) {
+    const rec = evidenceView.record;
+    const hasEvidenceContext = Boolean(rec && (rec.fromOptionEvidence || rec.url || rec.unavailable || rec.reference));
+    if (hasEvidenceContext) {
+      const parts: string[] = [`근거: ${evidenceView.tierLabel}`];
+      if (evidenceView.link) parts.push(evidenceView.link.text);
+      else if (evidenceView.missingText) parts.push(evidenceView.missingText);
+      if (evidenceView.reference) parts.push(evidenceView.reference.text);
+      if (evidenceView.availability) parts.push(evidenceView.availability);
+      if (evidenceView.statusLine) parts.push(evidenceView.statusLine);
+      evidenceLine = parts.join(' · ');
+    }
+  }
   // 발볼 넓은 사이즈가 제조사 근거로 확인되고 요청 사이즈가 확인 범위 안(ok)인 모델은
   // '발볼 넓은 사이즈가 있나요?' 대신 매장 재고를 묻는다.
   let confirmedInRange = false;
@@ -137,7 +165,14 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
     const okModel = model && wideGrade && status === 'ok' ? model : null;
     confirmedInRange = okModel !== null;
     if (okModel) {
-      checks.push(`매장에 ${wideWord(grade, okModel)} ${sizeA}mm 재고가 있나요?`);
+      if (evidenceRecord?.unavailable) {
+        // 과거 기록·링크 접근 불가 레코드는 '확인 범위 안'을 재고 보장처럼 말하지 않는다.
+        checks.push(
+          `과거 기록상 ${wideWord(grade, okModel)} ${sizeA}mm 포함(실제 재고 미확인)이에요. 매장에 ${wideWord(grade, okModel)} ${sizeA}mm 재고가 있나요?`,
+        );
+      } else {
+        checks.push(`매장에 ${wideWord(grade, okModel)} ${sizeA}mm 재고가 있나요?`);
+      }
     } else if (model && wideGrade && status === 'optionUnconfirmed') {
       const code = wideRequestCode(grade.grade);
       const confirmed = model.wide.options.filter((o) => o.trim().length > 0).join(' · ');
@@ -172,6 +207,7 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
   if (fallback) lines.push(fallback);
   lines.push('매장에서 확인할 것');
   lines.push(...checks.map((c, i) => `${i + 1}. ${c}`));
+  if (evidenceLine) lines.push(evidenceLine);
   if (boundaryNote) lines.push(boundaryNote);
   if (mock) lines.push(`(${mockNote})`);
 
@@ -185,5 +221,6 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
     plainText: lines.join('\n'),
     mockNote,
     boundaryNote,
+    evidenceLine,
   };
 }

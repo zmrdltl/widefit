@@ -57,6 +57,51 @@ export declare function buildQuestionDescription(question: {
   responsesTotal: number;
   wideMentionResponses: number;
 }): string;
+export declare const EVIDENCE_MISSING_DIRECT_LINK_TEXT: string;
+export interface ResolvedOptionEvidence {
+  option: string;
+  sex: 'men' | 'women';
+  tier: OptionEvidenceTier;
+  url: string | null;
+  label: string | null;
+  sku: string | null;
+  checkedAt: string | null;
+  linkStatus: 'ok' | 'closed' | 'blocked' | 'timeout' | null;
+  note: string | null;
+  reference: {
+    url: string;
+    label: string;
+    option: string;
+    sex: 'men' | 'women';
+    tier: OptionEvidenceTier | null;
+    sku: string | null;
+    checkedAt: string | null;
+    linkStatus: 'ok' | 'closed' | 'blocked' | 'timeout' | null;
+  } | null;
+  fromOptionEvidence: boolean;
+  unavailable: boolean;
+}
+export interface EvidenceView {
+  hasRecord: boolean;
+  tier: EvidenceTier;
+  tierLabel: string;
+  link: { url: string; text: string; label: string | null } | null;
+  missingText: string | null;
+  reference: { url: string; text: string; label: string } | null;
+  metaText: string;
+  availability: string | null;
+  statusLine: string | null;
+  scopeLine: string | null;
+  unconfirmedNote: string | null;
+  record: ResolvedOptionEvidence | null;
+}
+export declare function resolveOptionEvidence(wide: unknown, option: unknown, sex?: string): ResolvedOptionEvidence;
+export declare function resolveEvidenceForGrade(wide: unknown, sex?: string, grade?: string): ResolvedOptionEvidence | null;
+export declare function evidenceRecordLinkText(record: unknown): string | null;
+export declare function evidenceReferenceText(reference: unknown): string | null;
+export declare function evidenceRecordMetaText(record: unknown): string;
+export declare function evidenceAvailabilityNote(record: unknown, requestedSizeMm?: number | null): string | null;
+export declare function evidenceViewOf(wide: unknown, sex?: string, grade?: string): EvidenceView;
 export declare function evidenceLinkText(wide: unknown, sex?: string, grade?: string): string;
 export declare function evidenceTierLabel(wide: unknown, sex?: string, grade?: string): string;
 export declare function evidenceLinkStatusLabel(wide: unknown): string | null;

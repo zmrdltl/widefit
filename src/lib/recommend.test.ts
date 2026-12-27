@@ -171,6 +171,40 @@ describe('sizeRangeStatus / sizeRangeBadge — 확인 범위 비교', () => {
     expect(sizeRangeBadge(nb1080, 250, 'extraWide')).toBe('확인 범위 최소 255mm보다 요청 250mm가 작아요.');
   });
 
+  it('과거 기록·링크 접근 불가 레코드는 sizeRangeBadge가 확인 범위 안 대신 과거 기록상 Nmm 포함(실제 재고 미확인)을 쓴다', () => {
+    const pastWide = {
+      options: ['2E'],
+      sizesMinMm: 250,
+      sizesMaxMm: 300,
+      optionRanges: { '2E': { minMm: 250, maxMm: 300 } },
+      optionEvidence: {
+        '2E': {
+          men: {
+            url: 'https://kream.co.kr/products/416390',
+            label: 'KREAM 레벨 v4 매물',
+            sku: 'MFCXCN4',
+            checkedAt: '2026-12-26',
+            linkStatus: 'timeout' as const,
+            tier: 'retailer' as const,
+            note: 'KREAM 상품 416390 — 응답 시간 초과',
+            reference: null,
+          },
+        },
+      },
+    };
+    expect(sizeRangeBadge(pastWide, 270, 'wide', 'men')).toBe('과거 기록상 270mm 포함(실제 재고 미확인)');
+    expect(sizeRangeBadge(pastWide, 270, 'wide', 'men')).not.toContain('확인 범위 안');
+    const okWide = {
+      ...pastWide,
+      optionEvidence: {
+        '2E': {
+          men: { ...pastWide.optionEvidence['2E'].men, linkStatus: 'ok' as const, tier: 'official' as const },
+        },
+      },
+    };
+    expect(sizeRangeBadge(okWide, 270, 'wide', 'men')).toBe('요청 270mm는 확인 범위 안에 있어요.');
+  });
+
   it("'와이드'만 있는 모델은 4E 요청을 미확인으로 보고, 2E 요청은 기존처럼 와이드로 판정한다", () => {
     const wideOnly = {
       options: ['와이드'],

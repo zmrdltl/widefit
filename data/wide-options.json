@@ -1,7 +1,7 @@
 {
   "meta": {
     "checkedAt": "2026-12-26",
-    "note": "GenRank 엔티티 slug별 와이드 옵션 확인표. 2026-12-26 29개 모델 전수 재검증 + 출처 3단계 분리(제조사 공식 / 제3자 참고 / 확인 못 함). sourceKind=manufacturer는 제조사 공식몰·공식 폭표·공식 기술시트에서 직접 확인한 근거, third_party는 판매처·리셀·리뷰·기사(KREAM, 다나와, 렉스몬드, RunRepeat, Sneakerlens, 론칭 기사) 근거다. verified:false는 화면에서 \"확인 못 함\"으로 표시하고 옵션은 비워 둔다. 비제조사 출처라 제조사 공식 부재 근거가 없는 \"와이드 없음\" 3건(아디제로 드롭셋 프로·Alphafly 3·온 클라우드 X4)은 확인 못 함으로 낮췄다. 세대가 특정되지 않은 시리즈 엔티티(페가수스·젤 님버스·1080 시리즈)와 성별이 고정되지 않은 엔티티(New Balance 480)도 확인 못 함이다. 1080 v15 별칭 엔티티(뉴발란스-프레시폼-1080-v15)는 aliasOf로 표시해 추천 목록에서 중복 노출하지 않는다. checkedAt·sourceUrl은 확인 시점의 근거이며 재고·판매 여부를 보장하지 않는다. 옵션마다 확인된 사이즈 범위가 다르면(뉴발란스 1080 v15 2E 250~300·4E 255~300, 아식스 젤 님버스 28 2E 250~290·4E 250~295) optionRanges에 옵션별 minMm/maxMm을 따로 적었다. 옵션별 범위가 없는 모델은 모델 공통 sizesMinMm/sizesMaxMm을 쓴다. 2026-12-27 근거 링크 전수 점검에서 링크 응답 상태(linkStatus)와 그 링크가 직접 입증하는 범위(evidenceScope)를 덧붙였다. linkStatus가 없는 모델은 정상 응답(HTTP 200)을 확인했고, closed는 200이지만 운영 종료 안내가 뜬 링크, blocked는 접근 차단(403), timeout은 응답 시간 초과다. evidenceScope가 없는 모델은 옵션이 비어 있거나(확인 못 함·없음) 성별 제한 없는 공식 근거다. 2026-12-28 Dots 재검수 반영으로 옵션·성별별 입증 등급(optionTier)을 덧붙였다. official은 클릭 가능한 최신 공식 링크가 그 성별·폭 옵션을 직접 입증하는 경우, retailer는 판매처·매물·리뷰·기사 참고, past_record는 과거 확인 기록(링크 종료 등), unconfirmed는 원문 차단·확인 못 함이다. 옵션 키 아래 men·women 중 적지 않은 성별은 그 성별의 폭 옵션이 입증되지 않았다는 뜻이다. 옵션이 없는 모델은 부재 판정을 verified·sourceKind·linkStatus로 계산한다: 링크 차단(403)·응답 시간 초과·미확인·비제조사 출처 부재 주장은 확인 못 함, 제조사 공식몰·공식 폭표에서 확인된 부재만 발볼 넓은 사이즈 없음이다. 옵션이 있는 모델의 기존 model 단위 verified·sourceKind는 유지하고(집계 호환), 화면·추천 판단은 optionTier를 먼저 쓴다.",
+    "note": "GenRank 엔티티 slug별 와이드 옵션 확인표. 2026-12-26 29개 모델 전수 재검증 + 출처 3단계 분리(제조사 공식 / 제3자 참고 / 확인 못 함). sourceKind=manufacturer는 제조사 공식몰·공식 폭표·공식 기술시트에서 직접 확인한 근거, third_party는 판매처·리셀·리뷰·기사(KREAM, 다나와, 렉스몬드, RunRepeat, Sneakerlens, 론칭 기사) 근거다. verified:false는 화면에서 \"확인 못 함\"으로 표시하고 옵션은 비워 둔다. 비제조사 출처라 제조사 공식 부재 근거가 없는 \"와이드 없음\" 3건(아디제로 드롭셋 프로·Alphafly 3·온 클라우드 X4)은 확인 못 함으로 낮췄다. 세대가 특정되지 않은 시리즈 엔티티(페가수스·젤 님버스·1080 시리즈)와 성별이 고정되지 않은 엔티티(New Balance 480)도 확인 못 함이다. 1080 v15 별칭 엔티티(뉴발란스-프레시폼-1080-v15)는 aliasOf로 표시해 추천 목록에서 중복 노출하지 않는다. checkedAt·sourceUrl은 확인 시점의 근거이며 재고·판매 여부를 보장하지 않는다. 옵션마다 확인된 사이즈 범위가 다르면(뉴발란스 1080 v15 2E 250~300·4E 255~300, 아식스 젤 님버스 28 2E 250~290·4E 250~295) optionRanges에 옵션별 minMm/maxMm을 따로 적었다. 옵션별 범위가 없는 모델은 모델 공통 sizesMinMm/sizesMaxMm을 쓴다. 2026-12-27 근거 링크 전수 점검에서 링크 응답 상태(linkStatus)와 그 링크가 직접 입증하는 범위(evidenceScope)를 덧붙였다. linkStatus가 없는 모델은 정상 응답(HTTP 200)을 확인했고, closed는 200이지만 운영 종료 안내가 뜬 링크, blocked는 접근 차단(403), timeout은 응답 시간 초과다. evidenceScope가 없는 모델은 옵션이 비어 있거나(확인 못 함·없음) 성별 제한 없는 공식 근거다. 2026-12-28 Dots 재검수 반영으로 옵션·성별별 입증 등급(optionTier)을 덧붙였다. official은 클릭 가능한 최신 공식 링크가 그 성별·폭 옵션을 직접 입증하는 경우, retailer는 판매처·매물·리뷰·기사 참고, past_record는 과거 확인 기록(링크 종료 등), unconfirmed는 원문 차단·확인 못 함이다. 옵션 키 아래 men·women 중 적지 않은 성별은 그 성별의 폭 옵션이 입증되지 않았다는 뜻이다. 옵션이 없는 모델은 부재 판정을 verified·sourceKind·linkStatus로 계산한다: 링크 차단(403)·응답 시간 초과·미확인·비제조사 출처 부재 주장은 확인 못 함, 제조사 공식몰·공식 폭표에서 확인된 부재만 발볼 넓은 사이즈 없음이다. 옵션이 있는 모델의 기존 model 단위 verified·sourceKind는 유지하고(집계 호환), 화면·추천 판단은 optionTier를 먼저 쓴다. 2026-12-28 Dots 재검수 반영으로 옵션·성별별 근거 레코드(optionEvidence: url·label·sku·checkedAt·linkStatus·tier·note)를 같은 레코드에 묶었다. 직접 입증 링크가 없는 옵션은 url을 비우고 \"참고 근거 원문 미확인\"으로 표시하며, 다른 옵션·성별 링크는 reference에 정확한 이름으로만 붙인다.",
     "sources": "제조사 공식(asics.co.kr, asics.com 기술시트 PDF, nike.com/kr, nbkorea.com, adidas.co.kr, reebok.co.kr, brand.naver.com/hoka) + 제3자 참고(다나와 공식판매처, KREAM, 렉스몬드, RunRepeat, Sneakerlens, HOKA 코리아 론칭 기사)"
   },
   "models": {
@@ -21,6 +21,20 @@
       "optionTier": {
         "2E": {
           "men": "official"
+        }
+      },
+      "optionEvidence": {
+        "2E": {
+          "men": {
+            "url": "https://www.asics.co.kr/p/21559",
+            "label": "남성 2E 공식몰",
+            "sku": "1011B975.020",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "ok",
+            "tier": "official",
+            "note": "공식몰 2E 페이지 확인 — 당시 표시 사이즈 260 품절, 실제 재고 미확인.",
+            "reference": null
+          }
         }
       }
     },
@@ -46,6 +60,42 @@
         },
         "엑스트라 와이드": {
           "men": "past_record"
+        }
+      },
+      "optionEvidence": {
+        "와이드": {
+          "men": {
+            "url": "https://brand.naver.com/hoka",
+            "label": "HOKA 공식 브랜드스토어(운영 종료 안내)",
+            "sku": "1162013",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "closed",
+            "tier": "past_record",
+            "note": "과거 기록상 확인 — 스토어 운영 종료 안내로 원문 열 수 없음. 실제 재고 미확인.",
+            "reference": null
+          },
+          "women": {
+            "url": "https://brand.naver.com/hoka",
+            "label": "HOKA 공식 브랜드스토어(운영 종료 안내)",
+            "sku": "1162014",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "closed",
+            "tier": "past_record",
+            "note": "과거 기록상 확인 — 스토어 운영 종료 안내로 원문 열 수 없음. 실제 재고 미확인.",
+            "reference": null
+          }
+        },
+        "엑스트라 와이드": {
+          "men": {
+            "url": "https://brand.naver.com/hoka",
+            "label": "HOKA 공식 브랜드스토어(운영 종료 안내)",
+            "sku": "1162015",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "closed",
+            "tier": "past_record",
+            "note": "과거 기록상 확인 — 스토어 운영 종료 안내로 원문 열 수 없음. 실제 재고 미확인.",
+            "reference": null
+          }
         }
       }
     },
@@ -94,6 +144,60 @@
         "엑스트라 와이드": {
           "men": "official"
         }
+      },
+      "optionEvidence": {
+        "와이드": {
+          "men": {
+            "url": null,
+            "label": null,
+            "sku": null,
+            "checkedAt": "2026-12-26",
+            "linkStatus": null,
+            "tier": "retailer",
+            "note": "KREAM 421882 매물만 확인 — 원문 링크 미확인. 실제 재고 미확인.",
+            "reference": {
+              "url": "https://www.nike.com/kr/a/best-shoes-for-distance-running",
+              "label": "엑스트라 와이드 가이드",
+              "option": "엑스트라 와이드",
+              "sex": "men",
+              "tier": "official",
+              "sku": "FN4932-002",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "ok"
+            }
+          },
+          "women": {
+            "url": null,
+            "label": null,
+            "sku": null,
+            "checkedAt": "2026-12-26",
+            "linkStatus": null,
+            "tier": "retailer",
+            "note": "KREAM 612806 매물만 확인 — 원문 링크 미확인. 실제 재고 미확인.",
+            "reference": {
+              "url": "https://www.nike.com/kr/a/best-shoes-for-distance-running",
+              "label": "엑스트라 와이드 가이드",
+              "option": "엑스트라 와이드",
+              "sex": "men",
+              "tier": "official",
+              "sku": "FN4932-002",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "ok"
+            }
+          }
+        },
+        "엑스트라 와이드": {
+          "men": {
+            "url": "https://www.nike.com/kr/a/best-shoes-for-distance-running",
+            "label": "엑스트라 와이드 가이드",
+            "sku": "FN4932-002",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "ok",
+            "tier": "official",
+            "note": "나이키 코리아 공식 가이드에서 엑스트라 와이드 확인 — 실제 재고 미확인.",
+            "reference": null
+          }
+        }
       }
     },
     "아디다스-아디제로-드롭셋-프로": {
@@ -141,6 +245,20 @@
         "2E": {
           "men": "official"
         }
+      },
+      "optionEvidence": {
+        "2E": {
+          "men": {
+            "url": "https://www.asics.co.kr/p/22796",
+            "label": "남성 2E 공식몰",
+            "sku": "1011C242.002",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "ok",
+            "tier": "official",
+            "note": "공식몰 2E 페이지 확인 — 2026-12-26 당시 250~290mm 재고, 실제 재고 미확인.",
+            "reference": null
+          }
+        }
       }
     },
     "나이키-보메로-플러스": {
@@ -159,6 +277,20 @@
       "optionTier": {
         "와이드": {
           "men": "official"
+        }
+      },
+      "optionEvidence": {
+        "와이드": {
+          "men": {
+            "url": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%EB%B3%B4%EB%A9%94%EB%A1%9C-%ED%94%8C%EB%9F%AC%EC%8A%A4-%EB%82%A8%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-SUmL0LYm/IH3251-001",
+            "label": "남성 와이드 공식몰",
+            "sku": "IH3251-001",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "ok",
+            "tier": "official",
+            "note": "공식몰 남성 와이드 페이지 확인 — 실제 재고 미확인.",
+            "reference": null
+          }
         }
       }
     },
@@ -193,6 +325,41 @@
         "4E": {
           "men": "official"
         }
+      },
+      "optionEvidence": {
+        "2E": {
+          "men": {
+            "url": null,
+            "label": null,
+            "sku": "1011C144.251",
+            "checkedAt": "2026-12-26",
+            "linkStatus": null,
+            "tier": "retailer",
+            "note": "판매처(Hmall) 매물만 확인 — 원문 링크 미확인. 실제 재고 미확인.",
+            "reference": {
+              "url": "https://www.asics.co.kr/p/21907",
+              "label": "남성 4E 공식몰",
+              "option": "4E",
+              "sex": "men",
+              "tier": "official",
+              "sku": "1011C145.251",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "ok"
+            }
+          }
+        },
+        "4E": {
+          "men": {
+            "url": "https://www.asics.co.kr/p/21907",
+            "label": "남성 4E 공식몰",
+            "sku": "1011C145.251",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "ok",
+            "tier": "official",
+            "note": "공식몰 4E 페이지 확인 — 2026-12-26 당시 260만 재고, 실제 재고 미확인.",
+            "reference": null
+          }
+        }
       }
     },
     "뉴발란스-1080-v15": {
@@ -226,6 +393,32 @@
         "4E": {
           "men": "official"
         }
+      },
+      "optionEvidence": {
+        "2E": {
+          "men": {
+            "url": "https://www.nbkorea.com/product/searchResult.action?schWord=1080V15MEN",
+            "label": "뉴발란스 공식몰 1080 v15 남성 검색",
+            "sku": "NBPFGS103M·W",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "ok",
+            "tier": "official",
+            "note": "공식몰 남성 검색 결과에서 2E 확인 — 실제 재고 미확인.",
+            "reference": null
+          }
+        },
+        "4E": {
+          "men": {
+            "url": "https://www.nbkorea.com/product/searchResult.action?schWord=1080V15MEN",
+            "label": "뉴발란스 공식몰 1080 v15 남성 검색",
+            "sku": "NBPFGF701J",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "ok",
+            "tier": "official",
+            "note": "공식몰 남성 검색 결과에서 4E 확인 — 실제 재고 미확인.",
+            "reference": null
+          }
+        }
       }
     },
     "뉴발란스-880-v15": {
@@ -248,6 +441,41 @@
         "4E": {
           "men": "retailer"
         }
+      },
+      "optionEvidence": {
+        "2E": {
+          "men": {
+            "url": "https://kream.co.kr/products/416388",
+            "label": "KREAM 880 v15 매물",
+            "sku": null,
+            "checkedAt": "2026-12-25",
+            "linkStatus": "ok",
+            "tier": "retailer",
+            "note": "KREAM 매물에서 2E 확인 — 실제 재고 미확인.",
+            "reference": null
+          }
+        },
+        "4E": {
+          "men": {
+            "url": null,
+            "label": null,
+            "sku": null,
+            "checkedAt": "2026-12-25",
+            "linkStatus": null,
+            "tier": "retailer",
+            "note": "크로켓 확인 — 원문 링크 미기록. 실제 재고 미확인.",
+            "reference": {
+              "url": "https://kream.co.kr/products/416388",
+              "label": "남성 2E KREAM 매물",
+              "option": "2E",
+              "sex": "men",
+              "tier": "retailer",
+              "sku": null,
+              "checkedAt": "2026-12-25",
+              "linkStatus": "ok"
+            }
+          }
+        }
       }
     },
     "나이키-레볼루션-시리즈-8": {
@@ -267,6 +495,39 @@
         "와이드": {
           "men": "retailer",
           "women": "official"
+        }
+      },
+      "optionEvidence": {
+        "와이드": {
+          "men": {
+            "url": null,
+            "label": null,
+            "sku": "HQ1996-001",
+            "checkedAt": "2026-12-26",
+            "linkStatus": null,
+            "tier": "retailer",
+            "note": "Hmall·KREAM 683053 매물만 확인 — 원문 링크 미확인. 실제 재고 미확인.",
+            "reference": {
+              "url": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%EB%A0%88%EB%B3%BC%EB%A3%A8%EC%85%98-8-%EC%97%AC%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-KKEtZuye",
+              "label": "여성 와이드 공식몰",
+              "option": "와이드",
+              "sex": "women",
+              "tier": "official",
+              "sku": "HQ1995-501·003",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "ok"
+            }
+          },
+          "women": {
+            "url": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%EB%A0%88%EB%B3%BC%EB%A3%A8%EC%85%98-8-%EC%97%AC%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-KKEtZuye",
+            "label": "여성 와이드 공식몰",
+            "sku": "HQ1995-501·003",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "ok",
+            "tier": "official",
+            "note": "공식몰 여성 와이드 페이지 확인 — 실제 재고 미확인.",
+            "reference": null
+          }
         }
       }
     },
@@ -301,6 +562,32 @@
         "4E": {
           "men": "retailer"
         }
+      },
+      "optionEvidence": {
+        "2E": {
+          "men": {
+            "url": "https://brooksrunning.com.sg/products/mens-adrenaline-gts-25",
+            "label": "브룩스 어드레날린 GTS 25 남성 페이지",
+            "sku": null,
+            "checkedAt": "2026-12-25",
+            "linkStatus": "ok",
+            "tier": "retailer",
+            "note": "브룩스 남성 페이지에서 D·2E·4E 확인 — 실제 재고 미확인.",
+            "reference": null
+          }
+        },
+        "4E": {
+          "men": {
+            "url": "https://brooksrunning.com.sg/products/mens-adrenaline-gts-25",
+            "label": "브룩스 어드레날린 GTS 25 남성 페이지",
+            "sku": null,
+            "checkedAt": "2026-12-25",
+            "linkStatus": "ok",
+            "tier": "retailer",
+            "note": "브룩스 남성 페이지에서 D·2E·4E 확인 — 실제 재고 미확인.",
+            "reference": null
+          }
+        }
       }
     },
     "호카-클리프톤-와이드": {
@@ -319,6 +606,20 @@
         "와이드": {
           "men": "retailer"
         }
+      },
+      "optionEvidence": {
+        "와이드": {
+          "men": {
+            "url": "https://kream.co.kr/products/1000982",
+            "label": "KREAM 클리프톤 와이드 매물",
+            "sku": "1177538",
+            "checkedAt": "2026-12-25",
+            "linkStatus": "ok",
+            "tier": "retailer",
+            "note": "KREAM 매물에서 호카 클리프톤 11 와이드 확인 — 실제 재고 미확인.",
+            "reference": null
+          }
+        }
       }
     },
     "나이키-rev-8-wide": {
@@ -336,6 +637,20 @@
       "optionTier": {
         "와이드": {
           "men": "retailer"
+        }
+      },
+      "optionEvidence": {
+        "와이드": {
+          "men": {
+            "url": "https://kream.co.kr/products/683053",
+            "label": "KREAM 레볼루션 8 와이드 매물",
+            "sku": "HQ1996-001",
+            "checkedAt": "2026-12-25",
+            "linkStatus": "ok",
+            "tier": "retailer",
+            "note": "KREAM 매물에서 레볼루션 8 와이드 확인 — 실제 재고 미확인.",
+            "reference": null
+          }
         }
       }
     },
@@ -378,6 +693,30 @@
         "와이드": {
           "men": "official",
           "women": "official"
+        }
+      },
+      "optionEvidence": {
+        "와이드": {
+          "men": {
+            "url": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%8E%98%EA%B0%80%EC%88%98%EC%8A%A4-42-%EB%82%A8%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-XuHjeH83/IR1228-001",
+            "label": "남성 와이드 공식몰",
+            "sku": "IR1228-001·108",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "ok",
+            "tier": "official",
+            "note": "공식몰 남성 와이드 페이지 확인 — 실제 재고 미확인.",
+            "reference": null
+          },
+          "women": {
+            "url": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%8E%98%EA%B0%80%EC%88%98%EC%8A%A4-42-%EC%97%AC%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-wsTF7yIV/IH1847-001",
+            "label": "여성 와이드 공식몰",
+            "sku": "IH1847-001·100",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "ok",
+            "tier": "official",
+            "note": "공식몰 여성 와이드 페이지 확인 — 실제 재고 미확인.",
+            "reference": null
+          }
         }
       }
     },
@@ -445,6 +784,32 @@
         "4E": {
           "men": "official"
         }
+      },
+      "optionEvidence": {
+        "2E": {
+          "men": {
+            "url": "https://www.nbkorea.com/product/searchResult.action?schWord=1080V15MEN",
+            "label": "뉴발란스 공식몰 1080 v15 남성 검색",
+            "sku": "NBPFGS103M·W",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "ok",
+            "tier": "official",
+            "note": "공식몰 남성 검색 결과에서 2E 확인 — 실제 재고 미확인.",
+            "reference": null
+          }
+        },
+        "4E": {
+          "men": {
+            "url": "https://www.nbkorea.com/product/searchResult.action?schWord=1080V15MEN",
+            "label": "뉴발란스 공식몰 1080 v15 남성 검색",
+            "sku": "NBPFGF701J",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "ok",
+            "tier": "official",
+            "note": "공식몰 남성 검색 결과에서 4E 확인 — 실제 재고 미확인.",
+            "reference": null
+          }
+        }
       }
     },
     "온-클라우드-x4": {
@@ -481,6 +846,20 @@
         "와이드": {
           "men": "retailer"
         }
+      },
+      "optionEvidence": {
+        "와이드": {
+          "men": {
+            "url": "https://prod.danawa.com/info/?cate=13227956&pcode=107989796",
+            "label": "다나와 판매처 와이드 상품",
+            "sku": "JQ5953",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "ok",
+            "tier": "retailer",
+            "note": "다나와 판매처에서 남성 와이드 확인 — 실제 재고 미확인.",
+            "reference": null
+          }
+        }
       }
     },
     "뉴발란스-퓨어셀-레벨-v4": {
@@ -507,6 +886,20 @@
         "2E": {
           "men": "retailer"
         }
+      },
+      "optionEvidence": {
+        "2E": {
+          "men": {
+            "url": "https://kream.co.kr/products/416390",
+            "label": "KREAM 레벨 v4 매물",
+            "sku": "MFCXCN4",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "timeout",
+            "tier": "retailer",
+            "note": "KREAM 상품 416390 — 2026-12-27 응답 시간 초과로 원문 열 수 없음. 실제 재고 미확인.",
+            "reference": null
+          }
+        }
       }
     },
     "호카-가비오타-6": {
@@ -530,6 +923,32 @@
         "엑스트라 와이드": {
           "men": "retailer"
         }
+      },
+      "optionEvidence": {
+        "와이드": {
+          "men": {
+            "url": "https://www.handmk.com/news/articleView.html?idxno=35122",
+            "label": "HOKA 가비오타 6 론칭 기사",
+            "sku": "1171934",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "ok",
+            "tier": "retailer",
+            "note": "론칭 기사에서 남성 와이드 확인 — 실제 재고 미확인.",
+            "reference": null
+          }
+        },
+        "엑스트라 와이드": {
+          "men": {
+            "url": "https://www.handmk.com/news/articleView.html?idxno=35122",
+            "label": "HOKA 가비오타 6 론칭 기사",
+            "sku": "1171936",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "ok",
+            "tier": "retailer",
+            "note": "론칭 기사에서 남성 엑스트라 와이드 확인 — 실제 재고 미확인.",
+            "reference": null
+          }
+        }
       }
     },
     "호카-클리프턴": {
@@ -548,6 +967,20 @@
       "optionTier": {
         "와이드": {
           "men": "retailer"
+        }
+      },
+      "optionEvidence": {
+        "와이드": {
+          "men": {
+            "url": "https://www.rexmonde.com/products/view?no=845752",
+            "label": "렉스몬드 클리프턴 매물",
+            "sku": "1177538",
+            "checkedAt": "2026-12-26",
+            "linkStatus": "ok",
+            "tier": "retailer",
+            "note": "렉스몬드 매물에서 남성 11 와이드 확인 — 실제 재고 미확인.",
+            "reference": null
+          }
         }
       }
     },

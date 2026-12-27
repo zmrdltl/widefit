@@ -70,9 +70,19 @@ function legacyOptionTier(wide) {
   return 'official';
 }
 
-/** 옵션 하나·성별 하나의 입증 등급. 옵션은 있는데 그 성별 입증이 없으면 'unconfirmed'. */
+/** 옵션 하나·성별 하나의 입증 등급. 옵션은 있는데 그 성별 입증이 없으면 'unconfirmed'.
+ *  optionEvidence[옵션][성별].tier를 먼저 보고, 없으면 옛 optionTier·verified/sourceKind로 계산한다. */
 export function optionTierOf(wide, option, sex = 'men') {
   const key = String(option ?? '').trim();
+  const evidence = wide && typeof wide.optionEvidence === 'object' && wide.optionEvidence && !Array.isArray(wide.optionEvidence) ? wide.optionEvidence : null;
+  if (evidence && key) {
+    const bySex = evidence[key];
+    if (bySex && typeof bySex === 'object') {
+      const record = bySex[sex];
+      if (record && typeof record === 'object') return validOptionTier(record.tier) ?? 'unconfirmed';
+    }
+    return 'unconfirmed';
+  }
   const map = wide && typeof wide.optionTier === 'object' && wide.optionTier && !Array.isArray(wide.optionTier) ? wide.optionTier : null;
   if (map && key) {
     if (Object.prototype.hasOwnProperty.call(map, key)) {
@@ -156,6 +166,193 @@ export function absenceValueOf(wide) {
   const tier = absenceTierOf(wide);
   if (tier === 'none') return '없음 (제조사 공식)';
   return absenceLabelOf(wide);
+}
+
+/** 직접 입증 링크가 없는 옵션에 보여 주는 문구 — 다른 옵션·성별 링크로 대신하지 않는다. */
+export const EVIDENCE_MISSING_DIRECT_LINK_TEXT = '참고 근거 원문 미확인';
+
+const UNAVAILABLE_LINK_STATUSES = new Set(['closed', 'blocked', 'timeout']);
+
+function cleanText(value) {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+}
+
+function validLinkStatus(value) {
+  return value === 'ok' || value === 'closed' || value === 'blocked' || value === 'timeout' ? value : null;
+}
+
+function normalizeEvidenceReference(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const url = cleanText(raw.url);
+  const label = cleanText(raw.label);
+  const option = cleanText(raw.option);
+  const sex = raw.sex === 'men' || raw.sex === 'women' ? raw.sex : null;
+  if (!url || !label || !option || !sex) return null;
+  return {
+    url,
+    label,
+    option,
+    sex,
+    tier: validOptionTier(raw.tier),
+    sku: cleanText(raw.sku),
+    checkedAt: cleanText(raw.checkedAt),
+    linkStatus: validLinkStatus(raw.linkStatus),
+  };
+}
+
+/**
+ * 옵션 하나·성별 하나의 근거 레코드 — 링크 이름과 실제 이동 대상을 같은 레코드에서 읽는다(단일 출처).
+ * optionEvidence가 있으면 그 레코드만 쓰고, 직접 링크(url)가 없으면 모델의 다른 링크로 대신하지 않는다.
+ * optionEvidence가 없는 샘플·구데이터만 모델 단위 sourceUrl/optionTier로 폴백한다.
+ */
+export function resolveOptionEvidence(wide, option, sex = 'men') {
+  const key = String(option ?? '').trim();
+  const s = sex === 'women' ? 'women' : 'men';
+  const evidence = wide && typeof wide.optionEvidence === 'object' && wide.optionEvidence && !Array.isArray(wide.optionEvidence) ? wide.optionEvidence : null;
+  const raw = evidence && key && evidence[key] && typeof evidence[key] === 'object' ? evidence[key][s] : null;
+  if (raw && typeof raw === 'object') {
+    const tier = validOptionTier(raw.tier) ?? 'unconfirmed';
+    const url = cleanText(raw.url);
+    const linkStatus = validLinkStatus(raw.linkStatus) ?? (url ? 'ok' : null);
+    const reference = normalizeEvidenceReference(raw.reference);
+    return {
+      option: key,
+      sex: s,
+      tier,
+      url,
+      label: cleanText(raw.label),
+      sku: cleanText(raw.sku),
+      checkedAt: cleanText(raw.checkedAt) ?? cleanText(wide?.checkedAt),
+      linkStatus,
+      note: cleanText(raw.note),
+      reference: reference && reference.url !== url ? reference : null,
+      fromOptionEvidence: true,
+      unavailable: tier === 'past_record' || (linkStatus !== null && UNAVAILABLE_LINK_STATUSES.has(linkStatus)),
+    };
+  }
+  if (evidence) {
+    // optionEvidence가 있는데 이 옵션·성별 레코드가 없으면 그 성별·폭은 입증되지 않았다.
+    const tier = optionTierOf(wide, key, s);
+    return {
+      option: key,
+      sex: s,
+      tier,
+      url: null,
+      label: null,
+      sku: null,
+      checkedAt: cleanText(wide?.checkedAt),
+      linkStatus: null,
+      note: null,
+      reference: null,
+      fromOptionEvidence: false,
+      unavailable: tier === 'past_record',
+    };
+  }
+  // 옛 데이터·샘플 폴백 — 모델 단위 sourceUrl을 그 옵션의 링크로 본다.
+  const tier = optionTierOf(wide, key, s);
+  const url = cleanText(wide?.sourceUrl);
+  const linkStatus = validLinkStatus(wide?.linkStatus) ?? (url ? 'ok' : null);
+  return {
+    option: key,
+    sex: s,
+    tier,
+    url,
+    label: null,
+    sku: null,
+    checkedAt: cleanText(wide?.checkedAt),
+    linkStatus,
+    note: cleanText(wide?.note),
+    reference: null,
+    fromOptionEvidence: false,
+    unavailable: tier === 'past_record' || (linkStatus !== null && UNAVAILABLE_LINK_STATUSES.has(linkStatus)),
+  };
+}
+
+/** 등급(2E→와이드→4E→엑스트라 와이드 우선순위)에 맞는 옵션의 근거 레코드를 고른다. 옵션이 없으면 null. */
+export function resolveEvidenceForGrade(wide, sex = 'men', grade = 'wide') {
+  const options = cleanOptions(wide);
+  if (options.length === 0) return null;
+  const matched = matchedOptionsForGrade(options, grade);
+  if (matched.length === 0) return null;
+  return resolveOptionEvidence(wide, matched[0], sex);
+}
+
+function defaultLinkTextForTier(tier) {
+  if (tier === 'official' || tier === 'none') return '제조사 공식 근거 보기';
+  if (tier === 'retailer') return '판매처 참고 링크 보기';
+  if (tier === 'past_record') return '과거 확인 기록 링크 보기';
+  return '미확인 · 참고 링크(검증 근거 아님)';
+}
+
+/** 레코드의 실제 링크 이름. 직접 링크가 없으면 '참고 근거 원문 미확인'. */
+export function evidenceRecordLinkText(record) {
+  if (!record) return null;
+  if (record.url) return record.label || defaultLinkTextForTier(record.tier);
+  return EVIDENCE_MISSING_DIRECT_LINK_TEXT;
+}
+
+/** 다른 옵션·성별 링크를 보조로 보여 줄 때의 이름 — 예: '다른 옵션 참고: 여성 와이드 공식몰'. */
+export function evidenceReferenceText(reference) {
+  return reference && reference.label ? `다른 옵션 참고: ${reference.label}` : null;
+}
+
+/** 근거 레코드의 한 줄 메타 — 등급 · 품번 · 확인일. */
+export function evidenceRecordMetaText(record) {
+  if (!record) return '';
+  const parts = [OPTION_TIER_LABELS[record.tier] ?? '확인 못 함'];
+  if (record.sku) parts.push(`품번 ${record.sku}`);
+  if (record.checkedAt) parts.push(`확인일 ${record.checkedAt}`);
+  return parts.join(' · ');
+}
+
+/** 과거 기록·접근 불가 레코드의 재고 안내 — 확인 범위 안 표시와 분리해 '실제 재고 미확인'을 밝힌다. */
+export function evidenceAvailabilityNote(record, requestedSizeMm = null) {
+  if (!record || !record.unavailable) return null;
+  return requestedSizeMm != null
+    ? `과거 기록상 ${requestedSizeMm}mm 포함(실제 재고 미확인)`
+    : '과거 기록상 확인(실제 재고 미확인)';
+}
+
+/**
+ * 모델 하나의 근거 표시 묶음 — 교차표 행·모델 상세·정적 모델 페이지·매장 카드가 같은 레코드를 읽는다.
+ * 옵션이 있으면 resolveEvidenceForGrade() 결과를, 없으면 옛 부재 판정(sourceKind·linkStatus)을 쓴다.
+ */
+export function evidenceViewOf(wide, sex = 'men', grade = 'wide') {
+  const record = resolveEvidenceForGrade(wide, sex, grade);
+  if (record) {
+    return {
+      hasRecord: true,
+      tier: record.tier,
+      tierLabel: OPTION_TIER_LABELS[record.tier] ?? '확인 못 함',
+      link: record.url ? { url: record.url, text: evidenceRecordLinkText(record), label: record.label } : null,
+      missingText: record.url ? null : EVIDENCE_MISSING_DIRECT_LINK_TEXT,
+      reference: record.reference ? { url: record.reference.url, text: evidenceReferenceText(record.reference), label: record.reference.label } : null,
+      metaText: evidenceRecordMetaText(record),
+      availability: evidenceAvailabilityNote(record),
+      statusLine: evidenceLinkStatusLabel(record),
+      scopeLine: evidenceScopeNote(wide),
+      unconfirmedNote: record.tier === 'unconfirmed' ? '검증 근거가 아니라 참고 링크예요.' : null,
+      record,
+    };
+  }
+  const tier = footEvidenceTier(wide, sex, grade);
+  const tierLabel = tier === 'none' ? '제조사 공식' : OPTION_TIER_LABELS[tier];
+  const sourceUrl = cleanText(wide?.sourceUrl);
+  const absence = absenceTierOf(wide);
+  return {
+    hasRecord: false,
+    tier,
+    tierLabel,
+    link: sourceUrl ? { url: sourceUrl, text: defaultLinkTextForTier(tier), label: null } : null,
+    missingText: sourceUrl ? null : '근거 링크 없음',
+    reference: null,
+    metaText: `${tierLabel}${wide?.checkedAt ? ` · 확인일 ${wide.checkedAt}` : ''}`,
+    availability: absence === 'past_record' ? '과거 기록상 확인(실제 재고 미확인)' : null,
+    statusLine: evidenceLinkStatusLabel(wide),
+    scopeLine: evidenceScopeNote(wide),
+    unconfirmedNote: tier === 'unconfirmed' ? '검증 근거가 아니라 참고 링크예요.' : null,
+    record: null,
+  };
 }
 
 /** 스냅샷 모델별 옵션 배열에서 정확한 2E·4E 라벨 유무를 센다. */
@@ -313,13 +510,12 @@ export function buildQuestionDescription(question) {
   );
 }
 
-/** 근거 등급별 링크 문구 — 확인 못 함은 검증 근거가 아니라 참고 링크로 분리한다. */
+/** 근거 등급별 링크 문구 — 옵션 모델은 같은 옵션·성별 레코드의 실제 링크 이름을 쓴다. */
 export function evidenceLinkText(wide, sex = 'men', grade = 'wide') {
+  const record = resolveEvidenceForGrade(wide, sex, grade);
+  if (record) return evidenceRecordLinkText(record);
   const tier = wideTierOf(wide, sex, grade);
-  if (tier === 'official' || tier === 'none') return '제조사 공식 근거 보기';
-  if (tier === 'retailer') return '판매처 참고 링크 보기';
-  if (tier === 'past_record') return '과거 확인 기록 링크 보기';
-  return '미확인 · 참고 링크(검증 근거 아님)';
+  return defaultLinkTextForTier(tier);
 }
 
 export function evidenceTierLabel(wide, sex = 'men', grade = 'wide') {
@@ -338,7 +534,7 @@ export function evidenceLinkStatusLabel(wide) {
   const s = wide?.linkStatus;
   if (!s || s === 'ok') return null;
   const label = LINK_STATUS_LABEL[s];
-  return label ? `링크 상태: ${label}` : null;
+  return label ? `현재 링크 상태: ${label}` : null;
 }
 
 /** 근거 링크 하나가 직접 입증하는 범위 메모 — 예: '링크 입증 범위: 남성 4E만'. 없으면 null. */

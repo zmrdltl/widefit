@@ -15,18 +15,34 @@ import {
   absenceTierOf,
   absenceValueOf,
   EVIDENCE_TIER_LABELS,
+  evidenceAvailabilityNote,
   evidenceCountsForGrade,
+  evidenceViewOf,
   footEvidenceTier,
   matchedOptionsForGrade,
   optionTierOf,
   optionTierPhrase,
+  resolveEvidenceForGrade,
+  resolveOptionEvidence,
   type EvidenceCounts,
   type EvidenceTier,
   type OptionEvidenceTier,
 } from '../../scripts/lib/page-meta.mjs';
 
 export type { EvidenceCounts, EvidenceTier, OptionEvidenceTier };
-export { absenceLabelOf, absenceTierOf, absenceValueOf, footEvidenceTier, matchedOptionsForGrade, optionTierOf, optionTierPhrase };
+export {
+  absenceLabelOf,
+  absenceTierOf,
+  absenceValueOf,
+  evidenceAvailabilityNote,
+  evidenceViewOf,
+  footEvidenceTier,
+  matchedOptionsForGrade,
+  optionTierOf,
+  optionTierPhrase,
+  resolveEvidenceForGrade,
+  resolveOptionEvidence,
+};
 
 export interface WideFlags {
   has2E: boolean;
@@ -153,6 +169,13 @@ export interface SizeRange {
 type RangeSource = Pick<WideOptionInfo, 'sizesMinMm' | 'sizesMaxMm'> & {
   options?: readonly string[];
   optionRanges?: Record<string, { minMm: number | null; maxMm: number | null }> | null;
+  optionEvidence?: WideOptionInfo['optionEvidence'];
+  optionTier?: WideOptionInfo['optionTier'];
+  linkStatus?: WideOptionInfo['linkStatus'];
+  sourceUrl?: WideOptionInfo['sourceUrl'];
+  checkedAt?: WideOptionInfo['checkedAt'];
+  sourceKind?: WideOptionInfo['sourceKind'];
+  verified?: WideOptionInfo['verified'];
 };
 
 /**
@@ -208,11 +231,14 @@ export function sizeRangeStatus(
   return 'ok';
 }
 
-/** 행 배지용 문구 — 요청 사이즈가 확인 범위 밖이면 최대/최소 mm를 함께 밝힌다. */
+/** 행 배지용 문구 — 요청 사이즈가 확인 범위 밖이면 최대/최소 mm를 함께 밝힌다.
+ *  과거 기록·링크 접근 불가(past_record·closed·timeout·blocked) 레코드는 '확인 범위 안' 대신
+ *  '과거 기록상 Nmm 포함(실제 재고 미확인)'으로 써서 재고 보장처럼 읽히지 않게 한다. */
 export function sizeRangeBadge(
   wide: RangeSource,
   requestedSizeMm: number | null | undefined,
   grade?: WidthGrade | null,
+  sex: Sex = 'men',
 ): string | null {
   if (requestedSizeMm == null) return null;
   const status = sizeRangeStatus(wide, requestedSizeMm, grade);
@@ -224,6 +250,9 @@ export function sizeRangeBadge(
   const range = effectiveSizeRange(wide, grade);
   if (status === 'above') return `확인 범위 최대 ${range.maxMm}mm보다 요청 ${requestedSizeMm}mm가 커요.`;
   if (status === 'below') return `확인 범위 최소 ${range.minMm}mm보다 요청 ${requestedSizeMm}mm가 작아요.`;
+  const record = grade && needsWideOption(grade) ? resolveEvidenceForGrade(wide, sex, grade) : null;
+  const pastNote = evidenceAvailabilityNote(record, requestedSizeMm);
+  if (pastNote) return pastNote;
   return `요청 ${requestedSizeMm}mm는 확인 범위 안에 있어요.`;
 }
 

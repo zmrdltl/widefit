@@ -20,15 +20,10 @@ import {
   buildModelTitle,
   buildQuestionDescription,
   buildQuestionTitle,
-  evidenceLinkText,
-  evidenceLinkStatusLabel,
-  evidenceScopeNote,
-  evidenceTierLabel,
-  EVIDENCE_TIER_LABELS,
+  evidenceViewOf,
   GENRANK_FIXED_SOURCE_NOTE,
   optionTierPhrase,
   sizeRangeLabel,
-  wideTierOf,
 } from './lib/page-meta.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -137,13 +132,13 @@ function webPageGraph({ title, description, canonical, about }) {
   return { '@context': 'https://schema.org', '@graph': [page] };
 }
 
-const WIDE_TIER_TEXT = EVIDENCE_TIER_LABELS;
-
 function modelSummaryHtml(model, snapshot) {
   const mock = snapshot?.meta?.mode === 'MOCK';
   const options = (model.wide?.options ?? []).map((o) => String(o).trim()).filter(Boolean);
-  const tier = mock ? 'mock' : wideTierOf(model.wide);
-  const tierLabel = mock ? '샘플' : tier === 'none' ? '제조사 공식' : WIDE_TIER_TEXT[tier] ?? '확인 못 함';
+  // 정적 모델 페이지는 남성·넓음(2E) 기준의 옵션·성별 근거 레코드(resolveOptionEvidence)를 읽는다.
+  const view = evidenceViewOf(model.wide, 'men', 'wide');
+  const tier = mock ? 'mock' : view.tier;
+  const tierLabel = mock ? '샘플' : view.tierLabel;
   const range = sizeRangeLabel(model.wide);
   const phrase = optionTierPhrase(model.wide, 'men');
   const wideText = options.length > 0
@@ -151,23 +146,26 @@ function modelSummaryHtml(model, snapshot) {
     : `발볼 넓은 사이즈: ${mock ? '확인 못 함 (샘플)' : absenceValueOf(model.wide)}`;
   const metaText = `${model.brand} · AI ${model.aiTotal}곳 중 ${model.aiCount}곳 언급${model.bestRank != null ? ` · 최고 ${model.bestRank}위` : ''} · 질문 ${model.appearances?.length ?? 0}개 답변에서 언급`;
 
-  const evidenceParts = [`근거: ${evidenceTierLabel(model.wide)}`];
-  if (model.wide.checkedAt) evidenceParts.push(`확인일 ${model.wide.checkedAt}`);
-  let evidenceHtml = `<p class="route-evidence" data-tier="${escapeHtml(tier)}">${escapeHtml(evidenceParts.join(' · '))}`;
-  if (model.wide.sourceUrl) {
-    evidenceHtml += ` · <a class="inline-link" href="${escapeHtml(model.wide.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(evidenceLinkText(model.wide))} ↗</a>`;
+  let evidenceHtml = `<p class="route-evidence" data-tier="${escapeHtml(tier)}">근거: ${escapeHtml(view.metaText)}`;
+  if (view.link) {
+    evidenceHtml += ` · <a class="inline-link" href="${escapeHtml(view.link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(view.link.text)} ↗</a>`;
+  } else if (view.missingText) {
+    evidenceHtml += ` · ${escapeHtml(view.missingText)}`;
   } else {
     evidenceHtml += ' · 근거 링크 없음';
   }
-  if (wideTierOf(model.wide) === 'unconfirmed') evidenceHtml += ' — 검증 근거가 아니라 참고 링크예요.';
+  if (view.reference) {
+    evidenceHtml += ` · <a class="inline-link model-evidence-reference" href="${escapeHtml(view.reference.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(view.reference.text)} ↗</a>`;
+  }
+  if (view.unconfirmedNote) evidenceHtml += ` — ${escapeHtml(view.unconfirmedNote)}`;
   evidenceHtml += '</p>';
 
-  // 링크 하나가 모든 성별·폭 옵션을 다 입증하는 것처럼 보이지 않게 범위와 링크 접속 상태를 따로 적는다.
-  const scopeLine = evidenceScopeNote(model.wide);
-  const statusLine = evidenceLinkStatusLabel(model.wide);
-  const scopeHtml = scopeLine ? `<p class="route-scope">${escapeHtml(scopeLine)}</p>` : '';
-  const statusHtml = statusLine
-    ? `<p class="route-link-status" data-link-status="${escapeHtml(model.wide.linkStatus)}">${escapeHtml(statusLine)}</p>`
+  // 과거 기록·링크 접근 불가를 확인 범위 안 표시와 분리하고, 링크가 직접 입증하는 범위와 접속 상태를 따로 적는다.
+  const availabilityHtml = view.availability ? `<p class="route-availability">${escapeHtml(view.availability)}</p>` : '';
+  const scopeHtml = view.scopeLine ? `<p class="route-scope">${escapeHtml(view.scopeLine)}</p>` : '';
+  const linkStatus = view.record?.linkStatus ?? model.wide.linkStatus ?? '';
+  const statusHtml = view.statusLine
+    ? `<p class="route-link-status" data-link-status="${escapeHtml(linkStatus)}">${escapeHtml(view.statusLine)}</p>`
     : '';
 
   return (
@@ -178,6 +176,7 @@ function modelSummaryHtml(model, snapshot) {
     `<p class="route-wide" data-tier="${escapeHtml(tier)}">${escapeHtml(wideText)}</p>` +
     (model.wide.note ? `<p class="route-note">${escapeHtml(model.wide.note)}</p>` : '') +
     evidenceHtml +
+    availabilityHtml +
     scopeHtml +
     statusHtml +
     `<div class="route-actions">` +

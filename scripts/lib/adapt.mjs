@@ -104,6 +104,79 @@ function normalizeOptionTier(record) {
 }
 
 /**
+ * 옵션·성별별 근거 레코드(optionEvidence)를 정리한다.
+ * wide-options.json의 예) { "2E": { "men": { url, label, sku, checkedAt, linkStatus, tier, note, reference } } }
+ * 링크 이름·품번·확인일·접속 상태·등급·메모를 한 레코드로 묶고, 모르는 값은 버린다.
+ */
+function normalizeOptionEvidenceReference(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const url = typeof raw.url === 'string' && raw.url.trim().length > 0 ? raw.url.trim() : null;
+  const label = typeof raw.label === 'string' && raw.label.trim().length > 0 ? raw.label.trim() : null;
+  const option = typeof raw.option === 'string' && raw.option.trim().length > 0 ? raw.option.trim() : null;
+  const sex = raw.sex === 'men' || raw.sex === 'women' ? raw.sex : null;
+  if (!url || !label || !option || !sex) return null;
+  return {
+    url,
+    label,
+    option,
+    sex,
+    tier: OPTION_TIERS.has(raw.tier) ? raw.tier : null,
+    sku: typeof raw.sku === 'string' && raw.sku.trim().length > 0 ? raw.sku.trim() : null,
+    checkedAt: typeof raw.checkedAt === 'string' && raw.checkedAt.trim().length > 0 ? raw.checkedAt.trim() : null,
+    linkStatus: LINK_STATUSES.has(raw.linkStatus) ? raw.linkStatus : null,
+  };
+}
+
+function normalizeOptionEvidence(record) {
+  const raw = record?.optionEvidence;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  /** @type {Record<string, any>} */
+  const out = {};
+  for (const [key, value] of Object.entries(raw)) {
+    const option = String(key).trim();
+    if (!option || !value || typeof value !== 'object' || Array.isArray(value)) continue;
+    /** @type {Record<string, any>} */
+    const bySex = {};
+    for (const sex of ['men', 'women']) {
+      const entry = value[sex];
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+      if (!OPTION_TIERS.has(entry.tier)) continue;
+      const url = typeof entry.url === 'string' && entry.url.trim().length > 0 ? entry.url.trim() : null;
+      const linkStatus = LINK_STATUSES.has(entry.linkStatus) ? entry.linkStatus : url ? 'ok' : null;
+      const reference = normalizeOptionEvidenceReference(entry.reference);
+      bySex[sex] = {
+        url,
+        label: typeof entry.label === 'string' && entry.label.trim().length > 0 ? entry.label.trim() : null,
+        sku: typeof entry.sku === 'string' && entry.sku.trim().length > 0 ? entry.sku.trim() : null,
+        checkedAt: typeof entry.checkedAt === 'string' && entry.checkedAt.trim().length > 0 ? entry.checkedAt.trim() : null,
+        linkStatus,
+        tier: entry.tier,
+        note: typeof entry.note === 'string' && entry.note.trim().length > 0 ? entry.note.trim() : null,
+        reference: reference && reference.url !== url ? reference : null,
+      };
+    }
+    if (Object.keys(bySex).length > 0) out[option] = bySex;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+/** optionEvidence의 tier에서 호환용 optionTier 투영을 만든다. */
+function optionTierFromEvidence(optionEvidence) {
+  if (!optionEvidence) return null;
+  /** @type {Record<string, {men?: string, women?: string}>} */
+  const out = {};
+  for (const [option, bySex] of Object.entries(optionEvidence)) {
+    const entry = {};
+    for (const sex of ['men', 'women']) {
+      const tier = bySex?.[sex]?.tier;
+      if (OPTION_TIERS.has(tier)) entry[sex] = tier;
+    }
+    if (Object.keys(entry).length > 0) out[option] = entry;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+/**
  * 옵션별 확인 사이즈 범위(optionRanges)를 정리한다.
  * wide-options.json의 예) { "2E": { "minMm": 250, "maxMm": 300 }, "4E": { "minMm": 255, "maxMm": 300 } }
  * 값이 없거나 비면 null.
@@ -139,6 +212,7 @@ function normalizeWideOption(record) {
       linkStatus: null,
       evidenceScope: null,
       optionTier: null,
+      optionEvidence: null,
     };
   }
   const options = Array.isArray(record.options) ? record.options.map(String).filter((s) => s.trim().length > 0) : [];
@@ -146,6 +220,7 @@ function normalizeWideOption(record) {
   // 근거 출처 3단계: manufacturer = 제조사 공식, third_party = 제3자 참고(판매처·리뷰·기사), none = 확인 못 함.
   // 확인한 모델(verified)에 sourceKind가 없으면 기존 데이터 호환상 제조사 공식으로 본다. 명시적으로 third_party만 분리한다.
   const sourceKind = !verified ? 'none' : record.sourceKind === 'third_party' ? 'third_party' : 'manufacturer';
+  const optionEvidence = normalizeOptionEvidence(record);
   return {
     options,
     sizesMinMm: Number.isFinite(record.sizesMinMm) ? record.sizesMinMm : null,
@@ -159,8 +234,9 @@ function normalizeWideOption(record) {
     // 근거 링크 접속 상태(없으면 null = 정상 응답 확인)와 링크가 직접 입증하는 범위 메모.
     linkStatus: LINK_STATUSES.has(record.linkStatus) ? record.linkStatus : null,
     evidenceScope: typeof record.evidenceScope === 'string' && record.evidenceScope.trim().length > 0 ? record.evidenceScope.trim() : null,
-    // 옵션·성별별 입증 등급 — 화면·추천 판단이 모델 단일 sourceKind 대신 이 값을 먼저 본다.
-    optionTier: normalizeOptionTier(record),
+    // 옵션·성별별 근거 레코드(optionEvidence)가 있으면 그 tier에서 optionTier를 계산한다 — 단일 출처.
+    optionTier: optionEvidence ? optionTierFromEvidence(optionEvidence) : normalizeOptionTier(record),
+    optionEvidence,
   };
 }
 
@@ -494,7 +570,7 @@ export function adaptToSnapshot(input) {
       edition: editionLabelFromStart(weekStart),
       methodologyVersion: methodologyVersion ?? 'v?',
       fetchedAt,
-      note: `GenRank.com API v2에서 ${fetchedAt}에 내려받은 스냅샷입니다. 측정 주 ${weekStart}(일요일 KST 시작), 방법론 ${methodologyVersion ?? 'v?'}. 와이드 옵션 '확인 못 함'은 제조사·판매 페이지를 아직 확인하지 않은 모델입니다.`,
+      note: `GenRank.com API v2에서 ${fetchedAt}에 내려받은 스냅샷입니다. 측정 주 ${weekStart}(일요일 KST 시작), 방법론 ${methodologyVersion ?? 'v?'}. 와이드 옵션 '확인 못 함'은 제조사·판매 페이지를 아직 확인하지 않은 모델입니다. 옵션·성별별 근거 레코드(optionEvidence)에 url·label·sku·checkedAt·linkStatus·tier·note를 같은 레코드로 묶었습니다.`,
     },
     questions,
     models,
