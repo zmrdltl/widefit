@@ -398,6 +398,47 @@ export function filterModelsForFoot(
   return partitionModelsForFoot(models, spec).recommended;
 }
 
+/**
+ * 요청 사이즈가 확인 범위 안(sizeRangeStatus==='ok')인 모델의 근거 레코드 분류.
+ * '직접 링크'는 그 상점의 실시간 접속·재고를 입증한 것이 아니라 원문 링크가 있는 비과거 기록이라는 뜻이다.
+ */
+export interface RangeRecordCounts {
+  /** 직접 링크(url)가 있고 과거 기록·접근 불가가 아닌 레코드 */
+  direct: number;
+  /** 직접 링크가 없음(url === null) — 보조 링크만 있거나 원문 미확인 */
+  missing: number;
+  /** 과거 기록·링크 접근 불가(unavailable: past_record · closed · blocked · timeout) */
+  past: number;
+}
+
+/** 요청 사이즈가 확인 범위 안인 모델의 근거 레코드를 직접 링크 / 원문 미확인 / 과거 기록으로 나눠 센다. */
+export function rangeRecordCounts(
+  models: readonly RecommendationModel[],
+  requestedSizeMm: number | null | undefined,
+  grade: WidthGrade,
+  sex: Sex = 'men',
+): RangeRecordCounts {
+  const counts: RangeRecordCounts = { direct: 0, missing: 0, past: 0 };
+  if (requestedSizeMm == null) return counts;
+  for (const m of models) {
+    if (sizeRangeStatus(m.wide, requestedSizeMm, grade) !== 'ok') continue;
+    const record = resolveEvidenceForGrade(m.wide, sex, grade);
+    if (record?.unavailable) counts.past += 1;
+    else if (record?.url) counts.direct += 1;
+    else counts.missing += 1;
+  }
+  return counts;
+}
+
+/** '직접 링크 3 · 원문 미확인 1 · 과거 기록 1' — 있는 항목만 적는다. */
+function rangeRecordBreakdownText(c: RangeRecordCounts): string {
+  const parts: string[] = [];
+  if (c.direct > 0) parts.push(`직접 링크 ${c.direct}`);
+  if (c.missing > 0) parts.push(`원문 미확인 ${c.missing}`);
+  if (c.past > 0) parts.push(`과거 기록 ${c.past}`);
+  return parts.join(' · ');
+}
+
 export interface FootFilterSummaryInput {
   /** 전체 모델 수 */
   total: number;
@@ -405,6 +446,8 @@ export interface FootFilterSummaryInput {
   label: string;
   /** 폭 등급 — 옵션별 사이즈 범위 비교에 쓴다 */
   grade: WidthGrade;
+  /** 성별 — 옵션·성별별 근거 레코드(resolveEvidenceForGrade)를 고를 때 쓴다. 없으면 라벨에서 읽는다. */
+  sex?: Sex;
   /** 발볼 필터 결과 (근거 등급 집계 포함) */
   result: Pick<FootFilterResult, 'recommended' | 'outOfRange' | 'requestedSizeMm' | 'evidence'>;
 }
@@ -418,18 +461,19 @@ export function plainGradeName(label: string): string {
 
 /**
  * 발볼 필터의 요약 문구.
- * 필터에 남은 신발(recommended) 안에서 요청 사이즈가 확인 범위 안인 모델(ok)과
- * 범위를 확인하지 못한 모델(unknown)을 나눠 쓴다. 확인 범위를 넘은 모델(outOfRange)은 따로 안내한다.
- * 처음 보는 사람도 읽을 수 있게 '발볼 넓은 버전(2E)이 나오는 신발'처럼 풀어 쓰고,
- * 사이즈 범위를 확인하지 못한 수는 '매장에서 사이즈를 물어봐야 해요'로 말한다.
+ * 필터에 남은 신발(recommended) 안에서 요청 사이즈가 확인 범위 안인 모델(ok)은 근거 레코드 상태로
+ * 직접 링크 · 원문 미확인 · 과거 기록을 나눠 세고, 범위를 확인하지 못한 모델(unknown)은 '범위 미확인'으로 따로 센다.
+ * 확인 범위를 넘은 모델(outOfRange)은 따로 안내한다.
+ * '확인된 건 N개'처럼 실시간 재고·원문 입증으로 과장하지 않도록 '범위 기록'이라고 쓴다.
  */
-export function footFilterSummary({ total, label, grade, result }: FootFilterSummaryInput): string {
+export function footFilterSummary({ total, label, grade, sex, result }: FootFilterSummaryInput): string {
   const count = result.recommended.length;
   const outCount = result.outOfRange.length;
   const req = result.requestedSizeMm;
   const outSentence = outCount > 0 ? ` 확인 범위를 넘는 ${outCount}개는 아래에 따로 모았어요.` : '';
   const head = `러닝화 ${total}개 중 ${wideShoePhrase(label)}`;
   const evidenceSentence = ` 전체 ${total}개 근거 등급: ${evidenceCountsText(result.evidence, grade)}.`;
+  const resolvedSex: Sex = sex ?? (label.startsWith('여성 ') ? 'women' : 'men');
 
   if (req == null) {
     return `${head}은 ${count}개예요.${evidenceSentence}${outSentence}`;
@@ -442,17 +486,20 @@ export function footFilterSummary({ total, label, grade, result }: FootFilterSum
     if (status === 'ok') inRange += 1;
     else if (status === 'unknown' || status === 'optionUnconfirmed') unknown += 1;
   }
+  const records = rangeRecordCounts(result.recommended, req, grade, resolvedSex);
+  const breakdown = rangeRecordBreakdownText(records);
+  const rangeText = `${req}mm 범위 기록 ${inRange}개(${breakdown})`;
 
   if (unknown === 0) {
     if (count === 0) {
-      return `${head}은 없고, ${req}mm 사이즈까지 확인된 모델도 없어요.${evidenceSentence}${outSentence}`;
+      return `${head}은 없고, ${req}mm 범위 기록이 있는 모델도 없어요.${evidenceSentence}${outSentence}`;
     }
-    return `${head} ${count}개는 모두 ${req}mm 사이즈까지 확인됐어요.${evidenceSentence}${outSentence}`;
+    return `${head} ${count}개는 모두 ${req}mm 범위 기록이 있어요(${breakdown}).${evidenceSentence}${outSentence}`;
   }
   if (inRange === 0) {
-    return `${head}은 ${count}개예요. ${req}mm 사이즈까지 확인된 모델은 없고, ${unknown}개 모두 매장에서 사이즈를 물어봐야 해요.${evidenceSentence}${outSentence}`;
+    return `${head}은 ${count}개예요. ${req}mm 범위 기록은 없고, 범위 미확인 ${unknown}개는 매장에서 사이즈를 물어봐야 해요.${evidenceSentence}${outSentence}`;
   }
-  return `${head}은 ${count}개예요. ${req}mm 사이즈까지 확인된 건 ${inRange}개, 나머지 ${unknown}개는 매장에서 사이즈를 물어봐야 해요.${evidenceSentence}${outSentence}`;
+  return `${head}은 ${count}개예요. ${rangeText} · 범위 미확인 ${unknown}개는 매장에서 사이즈를 물어봐야 해요.${evidenceSentence}${outSentence}`;
 }
 
 /**

@@ -16,10 +16,9 @@ import type { MeasurementResult } from './measure';
 import {
   effectiveSizeRange,
   evidenceViewOf,
-  plainWideOptionLabel,
+  matchedOptionsForGrade,
   resolveEvidenceForGrade,
   sizeRangeStatus,
-  wideFlagsOf,
   wideRequestCode,
 } from './recommend';
 
@@ -65,16 +64,16 @@ function wideWord(grade: GradeResult, model: RecommendationModel): string {
   if (grade.sex === 'women' && needsWideOption(grade.grade)) {
     return grade.grade === 'extraWide' ? '여성 2E' : '여성 D(넓음)';
   }
-  const flags = wideFlagsOf(model);
-  // 아주 넓음(4E): 이 모델에 4E 옵션이 없어도 2E·와이드로 좁혀 대체하지 않고 4E를 그대로 묻는다.
-  if (grade.grade === 'extraWide') return '4E';
-  if (grade.grade === 'wide') {
-    if (flags.has2E) return '2E';
-    if (flags.hasWide) return '발볼 넓은 사이즈';
-    return flags.has4E ? '4E' : '발볼 넓은 사이즈';
+  const options = model.wide.options.map((o) => o.trim()).filter((o) => o.length > 0);
+  if (needsWideOption(grade.grade)) {
+    // 이 모델이 실제로 표시하는 옵션 이름을 그대로 묻는다 — 페가수스 41 4E는 '엑스트라 와이드',
+    // 젤 님버스 28·1080 v15 4E는 '4E', 노바블라스트 6 2E는 '2E', 페가수스 41 2E는 '와이드'다.
+    // 요청 등급 옵션이 없는 모델(예: 4E 미확인 레벨 v4)은 요청 등급 코드로 묻는다.
+    const matched = matchedOptionsForGrade(options, grade.grade);
+    const option = matched[0];
+    return option ?? wideRequestCode(grade.grade);
   }
-  const first = model.wide.options.find((o) => o.trim().length > 0);
-  return first ? plainWideOptionLabel(first) : '발볼 넓은 사이즈';
+  return options[0] ?? '발볼 넓은 사이즈';
 }
 
 export function buildStoreCard(input: StoreCardInput): StoreCardContent {

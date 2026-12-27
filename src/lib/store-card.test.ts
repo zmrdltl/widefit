@@ -127,7 +127,42 @@ describe('buildStoreCard', () => {
       alternate: null,
       mock: false,
     });
-    expect(card.say).toBe('"나이키 페가수스 41, 발볼 넓은 사이즈 270mm 있나요?"');
+    expect(card.say).toBe('"나이키 페가수스 41, 와이드 270mm 있나요?"');
+  });
+
+  it('회귀: 페가수스 41 270×111(4E)은 실제 옵션 표시 이름인 엑스트라 와이드로 묻고, 사용자 측정 등급은 별도 줄에 남는다', () => {
+    const grade270 = classifyWidth(270, 111, 'men');
+    expect(grade270.grade).toBe('extraWide');
+    expect(grade270.gradeCode).toBe('4E');
+    const card = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 270, widthMm: 111 }),
+      grade: grade270,
+      model: model('나이키 페가수스 41', ['와이드', '엑스트라 와이드']),
+      alternate: model('아식스 젤 님버스 28', ['2E', '4E']),
+      mock: false,
+    });
+    expect(card.say).toBe('"나이키 페가수스 41, 엑스트라 와이드 270mm 있나요?"');
+    expect(card.say).not.toContain('4E 270mm');
+    // 대체 모델도 그 모델의 실제 옵션 이름을 쓴다
+    expect(card.fallback).toBe('없으면 "아식스 젤 님버스 28 4E 270mm도 보여주세요."');
+    // 사용자의 측정 등급은 질문 문장이 아니라 측정 줄에 그대로 남는다
+    expect(card.measurementLine).toBe('발 270mm · 발볼 111mm · 4E · 아주 넓음');
+    expect(card.plainText).toContain('내 발 발 270mm · 발볼 111mm · 4E · 아주 넓음');
+    expect(card.plainText).toContain('말해 보세요: "나이키 페가수스 41, 엑스트라 와이드 270mm 있나요?"');
+  });
+
+  it('대표가 실제 4E 표기 모델(님버스 28·1080 v15)이면 4E로, 대체가 페가수스 41이면 엑스트라 와이드로 묻는다', () => {
+    for (const name of ['아식스 젤 님버스 28', '뉴발란스 1080 v15']) {
+      const card = buildStoreCard({
+        measurement: measureFromManual({ lengthMm: 270, widthMm: 111 }),
+        grade: classifyWidth(270, 111, 'men'),
+        model: model(name, ['2E', '4E']),
+        alternate: model('나이키 페가수스 41', ['와이드', '엑스트라 와이드']),
+        mock: false,
+      });
+      expect(card.say).toBe(`"${name}, 4E 270mm 있나요?"`);
+      expect(card.fallback).toBe('없으면 "나이키 페가수스 41 엑스트라 와이드 270mm도 보여주세요."');
+    }
   });
 
   it("여성 넓음(D) 등급은 '여성 D(넓음)'으로 말한다", () => {

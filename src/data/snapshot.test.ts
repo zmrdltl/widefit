@@ -12,6 +12,7 @@ import {
   footFilterSummary,
   partitionModelsForFoot,
   pickDefaultStoreCardModel,
+  rangeRecordCounts,
   sizeRangeBadge,
   sizeRangeStatus,
   wideOptionCounts,
@@ -285,36 +286,46 @@ describe('실제 응답 스냅샷 (snapshot.json, LIVE)', () => {
     expect(pickDefaultStoreCardModel(part320.recommended, 320, at320.grade)?.name).toBe(part320.recommended[0]?.name);
   });
 
-  it('요약 문구 회귀: 320/118·250/118·270/118에서 확인 범위 안과 미확인을 나눠 쓰고 근거 등급을 합산한다', () => {
+  it('요약 문구 회귀: 320/118·250/118·270/118에서 범위 기록(직접 링크·원문 미확인·과거 기록)과 범위 미확인을 나눠 쓰고 근거 등급을 합산한다', () => {
     const at320 = classifyWidth(320, 118, 'men');
     const part320 = partitionModelsForFoot(live.models, { sex: at320.sex, grade: at320.grade, requestedSizeMm: 320 });
-    expect(footFilterSummary({ total: live.models.length, label: at320.label, grade: at320.grade, result: part320 })).toBe(
-      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 3개예요. 320mm 사이즈까지 확인된 모델은 없고, 3개 모두 매장에서 사이즈를 물어봐야 해요. 전체 28개 근거 등급: 제조사 공식 3개 · 판매처 참고 1개 · 과거 확인 1개 · 확인 못 함 10개 · 없음 5개 · 4E 옵션 없음 8개. 확인 범위를 넘는 2개는 아래에 따로 모았어요.',
+    expect(footFilterSummary({ total: live.models.length, label: at320.label, grade: at320.grade, sex: at320.sex, result: part320 })).toBe(
+      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 3개예요. 320mm 범위 기록은 없고, 범위 미확인 3개는 매장에서 사이즈를 물어봐야 해요. 전체 28개 근거 등급: 제조사 공식 3개 · 판매처 참고 1개 · 과거 확인 1개 · 확인 못 함 10개 · 없음 5개 · 4E 옵션 없음 8개. 확인 범위를 넘는 2개는 아래에 따로 모았어요.',
     );
+    expect(rangeRecordCounts(part320.recommended, 320, at320.grade, at320.sex)).toEqual({ direct: 0, missing: 0, past: 0 });
 
     const at250 = classifyWidth(250, 118, 'men');
     const part250 = partitionModelsForFoot(live.models, { sex: at250.sex, grade: at250.grade, requestedSizeMm: 250 });
-    expect(footFilterSummary({ total: live.models.length, label: at250.label, grade: at250.grade, result: part250 })).toBe(
-      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 4개예요. 250mm 사이즈까지 확인된 건 1개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요. 전체 28개 근거 등급: 제조사 공식 3개 · 판매처 참고 1개 · 과거 확인 1개 · 확인 못 함 10개 · 없음 5개 · 4E 옵션 없음 8개. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
+    expect(footFilterSummary({ total: live.models.length, label: at250.label, grade: at250.grade, sex: at250.sex, result: part250 })).toBe(
+      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 4개예요. 250mm 범위 기록 1개(직접 링크 1) · 범위 미확인 3개는 매장에서 사이즈를 물어봐야 해요. 전체 28개 근거 등급: 제조사 공식 3개 · 판매처 참고 1개 · 과거 확인 1개 · 확인 못 함 10개 · 없음 5개 · 4E 옵션 없음 8개. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
     );
+    // 250mm/4E 범위 안은 아식스 젤 님버스 28 4E 하나 — 제조사 공식 직접 링크
+    expect(rangeRecordCounts(part250.recommended, 250, at250.grade, at250.sex)).toEqual({ direct: 1, missing: 0, past: 0 });
 
     const at270 = classifyWidth(270, 118, 'men');
     const part270 = partitionModelsForFoot(live.models, { sex: at270.sex, grade: at270.grade, requestedSizeMm: 270 });
-    expect(footFilterSummary({ total: live.models.length, label: at270.label, grade: at270.grade, result: part270 })).toBe(
-      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 5개예요. 270mm 사이즈까지 확인된 건 2개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요. 전체 28개 근거 등급: 제조사 공식 3개 · 판매처 참고 1개 · 과거 확인 1개 · 확인 못 함 10개 · 없음 5개 · 4E 옵션 없음 8개.',
+    expect(footFilterSummary({ total: live.models.length, label: at270.label, grade: at270.grade, sex: at270.sex, result: part270 })).toBe(
+      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 5개예요. 270mm 범위 기록 2개(직접 링크 2) · 범위 미확인 3개는 매장에서 사이즈를 물어봐야 해요. 전체 28개 근거 등급: 제조사 공식 3개 · 판매처 참고 1개 · 과거 확인 1개 · 확인 못 함 10개 · 없음 5개 · 4E 옵션 없음 8개.',
     );
+    // 270mm/4E 범위 안은 1080 v15 4E와 젤 님버스 28 4E(둘 다 공식 링크 직접 링크)
+    expect(rangeRecordCounts(part270.recommended, 270, at270.grade, at270.sex)).toEqual({ direct: 2, missing: 0, past: 0 });
   });
 
-  it('요약 문구 회귀: 데모 268/107(남성 2E·넓음) → 270mm는 13개 중 5개 확인 · 8개 매장 확인 + 5버킷 합 28', () => {
+  it('요약 문구 회귀: 데모 268/107(남성 2E·넓음) → 270mm 범위 기록 5개(직접 링크 3 · 원문 미확인 1 · 과거 기록 1) · 범위 미확인 8개 + 5버킷 합 28', () => {
     const at268 = classifyWidth(268, 107, 'men');
     expect(at268.grade).toBe('wide');
     expect(at268.label).toBe('2E · 넓음');
     const part = partitionModelsForFoot(live.models, { sex: at268.sex, grade: at268.grade, requestedSizeMm: 270 });
     expect(part.recommended.length).toBe(13);
     expect(part.outOfRange).toEqual([]);
-    expect(footFilterSummary({ total: live.models.length, label: at268.label, grade: at268.grade, result: part })).toBe(
-      '러닝화 28개 중 발볼 넓은 버전(2E)이 나오는 신발은 13개예요. 270mm 사이즈까지 확인된 건 5개, 나머지 8개는 매장에서 사이즈를 물어봐야 해요. 전체 28개 근거 등급: 제조사 공식 5개 · 판매처 참고 7개 · 과거 확인 1개 · 확인 못 함 10개 · 없음 5개.',
+    // 직접 링크 3(ASICS Novablast 6·1080 v15·adidas Supernova Rise 3) · 원문 미확인 1(젤 님버스 28 2E) · 과거 기록 1(레벨 v4 2E 타임아웃) · 범위 미확인 8
+    expect(rangeRecordCounts(part.recommended, 270, at268.grade, at268.sex)).toEqual({ direct: 3, missing: 1, past: 1 });
+    const summary = footFilterSummary({ total: live.models.length, label: at268.label, grade: at268.grade, sex: at268.sex, result: part });
+    expect(summary).toBe(
+      '러닝화 28개 중 발볼 넓은 버전(2E)이 나오는 신발은 13개예요. 270mm 범위 기록 5개(직접 링크 3 · 원문 미확인 1 · 과거 기록 1) · 범위 미확인 8개는 매장에서 사이즈를 물어봐야 해요. 전체 28개 근거 등급: 제조사 공식 5개 · 판매처 참고 7개 · 과거 확인 1개 · 확인 못 함 10개 · 없음 5개.',
     );
+    // '확인된 건 5개'처럼 실시간 재고·원문 입증으로 과장하지 않는다
+    expect(summary).not.toContain('사이즈까지 확인된 건');
     // 남성 270mm/2E 기준 5버킷이 정확히 28로 합산된다.
     const ev = part.evidence;
     expect(ev).toEqual({ official: 5, retailer: 7, past_record: 1, unconfirmed: 10, none: 5, otherWide: 0 });
@@ -586,6 +597,49 @@ describe('실제 응답 스냅샷 (snapshot.json, LIVE)', () => {
     });
     expect(nova6Card.checks[0]).toBe('매장에 2E 270mm 재고가 있나요?');
     expect(nova6Card.evidenceLine).toBe('근거: 제조사 공식 · 남성 2E 공식몰');
+  });
+
+  it('페가수스 41 270×111(4E) 매장 카드 회귀: 실제 옵션 표시 이름 그대로 엑스트라 와이드로 묻고 사용자 측정 등급(4E · 아주 넓음)은 별도 줄에 남는다', () => {
+    const bySlug = (slug: string) => live.models.find((m) => m.entitySlug === slug)!;
+    const at270111 = classifyWidth(270, 111, 'men');
+    expect(at270111.grade).toBe('extraWide');
+    expect(at270111.gradeCode).toBe('4E');
+    const pegasus = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 270, widthMm: 111 }),
+      grade: at270111,
+      model: bySlug('나이키-페가수스-41'),
+      alternate: bySlug('아식스-젤-님버스-28'),
+      mock: false,
+    });
+    expect(pegasus.say).toBe('"나이키 페가수스 41, 엑스트라 와이드 270mm 있나요?"');
+    expect(pegasus.fallback).toBe('없으면 "아식스 젤 님버스 28 4E 270mm도 보여주세요."');
+    expect(pegasus.measurementLine).toBe('발 270mm · 발볼 111mm · 4E · 아주 넓음');
+    expect(pegasus.plainText).toContain('말해 보세요: "나이키 페가수스 41, 엑스트라 와이드 270mm 있나요?"');
+    expect(pegasus.say).not.toContain('4E 270mm');
+
+    // 대조군: 실제 4E 표기 모델(젤 님버스 28·1080 v15)은 그대로 4E로 묻는다
+    for (const slug of ['아식스-젤-님버스-28', '뉴발란스-1080-v15']) {
+      const m = bySlug(slug);
+      const c = buildStoreCard({
+        measurement: measureFromManual({ lengthMm: 270, widthMm: 111 }),
+        grade: at270111,
+        model: m,
+        alternate: null,
+        mock: false,
+      });
+      expect(c.say).toBe(`"${m.name}, 4E 270mm 있나요?"`);
+    }
+
+    // 2E 등급의 페가수스 41은 '와이드'로 묻는다
+    const at268 = classifyWidth(268, 107, 'men');
+    const pegasus2e = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 268, widthMm: 107 }),
+      grade: at268,
+      model: bySlug('나이키-페가수스-41'),
+      alternate: null,
+      mock: false,
+    });
+    expect(pegasus2e.say).toBe('"나이키 페가수스 41, 와이드 270mm 있나요?"');
   });
 
   it('패널·출처 링크가 있다', () => {

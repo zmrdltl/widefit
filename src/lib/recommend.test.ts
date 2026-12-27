@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { RecommendationModel } from '../data/types';
+import type { OptionEvidenceRecord, RecommendationModel } from '../data/types';
 import {
   effectiveSizeRange,
   filterModelsForFoot,
@@ -12,6 +12,7 @@ import {
   pickDefaultStoreCardModel,
   plainGradeName,
   plainWideOptionLabel,
+  rangeRecordCounts,
   sizeRangeBadge,
   sizeRangeLabel,
   sizeRangeStatus,
@@ -326,11 +327,11 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     ];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 320 });
     expect(footFilterSummary({ total: 5, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '러닝화 5개 중 발볼 넓은 버전(4E)이 나오는 신발은 3개예요. 320mm 사이즈까지 확인된 모델은 없고, 3개 모두 매장에서 사이즈를 물어봐야 해요. 전체 5개 근거 등급: 제조사 공식 5개 · 판매처 참고 0개 · 과거 확인 0개 · 확인 못 함 0개 · 없음 0개. 확인 범위를 넘는 2개는 아래에 따로 모았어요.',
+      '러닝화 5개 중 발볼 넓은 버전(4E)이 나오는 신발은 3개예요. 320mm 범위 기록은 없고, 범위 미확인 3개는 매장에서 사이즈를 물어봐야 해요. 전체 5개 근거 등급: 제조사 공식 5개 · 판매처 참고 0개 · 과거 확인 0개 · 확인 못 함 0개 · 없음 0개. 확인 범위를 넘는 2개는 아래에 따로 모았어요.',
     );
   });
 
-  it('inRange 2 · unknown 3 → 확인 범위 안 2개와 매장 확인 필요 3개를 나눠 쓴다', () => {
+  it('inRange 2 · unknown 3 → 범위 기록 2개(원문 미확인)와 범위 미확인 3개를 나눠 쓴다', () => {
     const list = [
       unknown4E('u1', '미확인1'),
       unknown4E('u2', '미확인2'),
@@ -340,7 +341,7 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     ];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 270 });
     expect(footFilterSummary({ total: 5, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '러닝화 5개 중 발볼 넓은 버전(4E)이 나오는 신발은 5개예요. 270mm 사이즈까지 확인된 건 2개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요. 전체 5개 근거 등급: 제조사 공식 5개 · 판매처 참고 0개 · 과거 확인 0개 · 확인 못 함 0개 · 없음 0개.',
+      '러닝화 5개 중 발볼 넓은 버전(4E)이 나오는 신발은 5개예요. 270mm 범위 기록 2개(원문 미확인 2) · 범위 미확인 3개는 매장에서 사이즈를 물어봐야 해요. 전체 5개 근거 등급: 제조사 공식 5개 · 판매처 참고 0개 · 과거 확인 0개 · 확인 못 함 0개 · 없음 0개.',
     );
   });
 
@@ -354,15 +355,15 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     ];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 250 });
     expect(footFilterSummary({ total: 5, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '러닝화 5개 중 발볼 넓은 버전(4E)이 나오는 신발은 4개예요. 250mm 사이즈까지 확인된 건 1개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요. 전체 5개 근거 등급: 제조사 공식 5개 · 판매처 참고 0개 · 과거 확인 0개 · 확인 못 함 0개 · 없음 0개. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
+      '러닝화 5개 중 발볼 넓은 버전(4E)이 나오는 신발은 4개예요. 250mm 범위 기록 1개(원문 미확인 1) · 범위 미확인 3개는 매장에서 사이즈를 물어봐야 해요. 전체 5개 근거 등급: 제조사 공식 5개 · 판매처 참고 0개 · 과거 확인 0개 · 확인 못 함 0개 · 없음 0개. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
     );
   });
 
-  it('unknown 0(모두 확인 범위 안) → 신발 수를 그대로 쓴 완성 문장', () => {
+  it('unknown 0(모두 확인 범위 안) → 범위 기록과 분류를 그대로 쓴 완성 문장', () => {
     const list = [range4E('r1', '범위1', 250, 300), range4E('r2', '범위2', 250, 295)];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 270 });
     expect(footFilterSummary({ total: 2, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '러닝화 2개 중 발볼 넓은 버전(4E)이 나오는 신발 2개는 모두 270mm 사이즈까지 확인됐어요. 전체 2개 근거 등급: 제조사 공식 2개 · 판매처 참고 0개 · 과거 확인 0개 · 확인 못 함 0개 · 없음 0개.',
+      '러닝화 2개 중 발볼 넓은 버전(4E)이 나오는 신발 2개는 모두 270mm 범위 기록이 있어요(원문 미확인 2). 전체 2개 근거 등급: 제조사 공식 2개 · 판매처 참고 0개 · 과거 확인 0개 · 확인 못 함 0개 · 없음 0개.',
     );
   });
 
@@ -371,7 +372,7 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 320 });
     expect(result.recommended).toEqual([]);
     expect(footFilterSummary({ total: 1, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '러닝화 1개 중 발볼 넓은 버전(4E)이 나오는 신발은 없고, 320mm 사이즈까지 확인된 모델도 없어요. 전체 1개 근거 등급: 제조사 공식 1개 · 판매처 참고 0개 · 과거 확인 0개 · 확인 못 함 0개 · 없음 0개. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
+      '러닝화 1개 중 발볼 넓은 버전(4E)이 나오는 신발은 없고, 320mm 범위 기록이 있는 모델도 없어요. 전체 1개 근거 등급: 제조사 공식 1개 · 판매처 참고 0개 · 과거 확인 0개 · 확인 못 함 0개 · 없음 0개. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
     );
   });
 
@@ -381,6 +382,112 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     expect(footFilterSummary({ total: 2, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
       '러닝화 2개 중 발볼 넓은 버전(4E)이 나오는 신발은 2개예요. 전체 2개 근거 등급: 제조사 공식 2개 · 판매처 참고 0개 · 과거 확인 0개 · 확인 못 함 0개 · 없음 0개.',
     );
+  });
+
+  it('범위 기록을 직접 링크 · 원문 미확인 · 과거 기록으로 나눠 센다 — 과거 기록(타임아웃·링크 종료)과 원문 미확인을 직접 링크로 세지 않는다', () => {
+    const rec = (over: Partial<OptionEvidenceRecord>): OptionEvidenceRecord => ({
+      url: 'https://example.com/evidence',
+      label: '근거 링크',
+      sku: null,
+      checkedAt: '2026-12-26',
+      linkStatus: 'ok',
+      tier: 'official',
+      note: null,
+      reference: null,
+      ...over,
+    });
+    const withRecord = (id: string, name: string, options: string[], men?: OptionEvidenceRecord, women?: OptionEvidenceRecord) =>
+      makeModel({
+        id,
+        name,
+        wide: {
+          options,
+          sizesMinMm: 250,
+          sizesMaxMm: 300,
+          optionRanges: { [options[0]!]: { minMm: 250, maxMm: 300 } },
+          verified: true,
+          sourceUrl: null,
+          checkedAt: '2026-12-26',
+          optionEvidence: { [options[0]!]: { ...(men ? { men } : {}), ...(women ? { women } : {}) } },
+        },
+      });
+    const direct = withRecord('direct', '직접 링크', ['2E'], rec({}));
+    const missing = withRecord('missing', '원문 미확인', ['2E'], rec({ url: null, label: null, linkStatus: null, tier: 'retailer' }));
+    const timeout = withRecord('timeout', '타임아웃', ['2E'], rec({ linkStatus: 'timeout', tier: 'retailer' }));
+    const closed = withRecord('closed', '링크 종료', ['2E'], rec({ linkStatus: 'closed', tier: 'past_record' }));
+    const noRange = makeModel({ id: 'norange', name: '범위 미확인', wide: { options: ['2E'], sizesMinMm: null, sizesMaxMm: null, verified: true, sourceUrl: null, checkedAt: null } });
+    const outOfRange = withRecord('out', '범위 초과', ['2E'], rec({}));
+    outOfRange.wide.optionRanges = { '2E': { minMm: 250, maxMm: 260 } };
+    const list = [direct, missing, timeout, closed, noRange, outOfRange];
+    expect(rangeRecordCounts(list, 270, 'wide', 'men')).toEqual({ direct: 1, missing: 1, past: 2 });
+    expect(rangeRecordCounts(list, null, 'wide', 'men')).toEqual({ direct: 0, missing: 0, past: 0 });
+
+    const result = partitionModelsForFoot(list, { sex: 'men', grade: 'wide', requestedSizeMm: 270 });
+    const summary = footFilterSummary({ total: list.length, label: '2E · 넓음', grade: 'wide', sex: 'men', result });
+    expect(summary).toBe(
+      '러닝화 6개 중 발볼 넓은 버전(2E)이 나오는 신발은 5개예요. 270mm 범위 기록 4개(직접 링크 1 · 원문 미확인 1 · 과거 기록 2) · 범위 미확인 1개는 매장에서 사이즈를 물어봐야 해요. 전체 6개 근거 등급: 제조사 공식 3개 · 판매처 참고 2개 · 과거 확인 1개 · 확인 못 함 0개 · 없음 0개. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
+    );
+    expect(summary).not.toContain('사이즈까지 확인된 건');
+    expect(summary).toContain('직접 링크 1 · 원문 미확인 1 · 과거 기록 2');
+  });
+
+  it('여성 등급도 여성 근거 레코드로 같은 기준을 센다 — 남성 링크를 여성 레코드로 대신하지 않는다', () => {
+    const rec = (over: Partial<OptionEvidenceRecord>): OptionEvidenceRecord => ({
+      url: 'https://example.com/evidence',
+      label: '근거 링크',
+      sku: null,
+      checkedAt: '2026-12-26',
+      linkStatus: 'ok',
+      tier: 'official',
+      note: null,
+      reference: null,
+      ...over,
+    });
+    const womenDirect = makeModel({
+      id: 'wd',
+      name: '여성 직접',
+      wide: {
+        options: ['2E'],
+        sizesMinMm: 250,
+        sizesMaxMm: 300,
+        optionRanges: { '2E': { minMm: 250, maxMm: 300 } },
+        verified: true,
+        sourceUrl: null,
+        checkedAt: '2026-12-26',
+        optionEvidence: { '2E': { men: rec({ url: null, label: null, linkStatus: null, tier: 'retailer' }), women: rec({}) } },
+      },
+    });
+    const womenMissing = makeModel({
+      id: 'wm',
+      name: '여성 원문 미확인',
+      wide: {
+        options: ['2E'],
+        sizesMinMm: 250,
+        sizesMaxMm: 300,
+        optionRanges: { '2E': { minMm: 250, maxMm: 300 } },
+        verified: true,
+        sourceUrl: null,
+        checkedAt: '2026-12-26',
+        optionEvidence: { '2E': { women: rec({ url: null, label: null, linkStatus: null, tier: 'retailer' }) } },
+      },
+    });
+    expect(rangeRecordCounts([womenDirect, womenMissing], 270, 'wide', 'women')).toEqual({ direct: 1, missing: 1, past: 0 });
+    expect(rangeRecordCounts([womenDirect, womenMissing], 270, 'wide', 'men')).toEqual({ direct: 0, missing: 2, past: 0 });
+
+    const summary = footFilterSummary({
+      total: 4,
+      label: '여성 D · 넓음',
+      grade: 'wide',
+      sex: 'women',
+      result: {
+        recommended: [womenDirect, womenMissing],
+        outOfRange: [],
+        requestedSizeMm: 270,
+        evidence: { official: 1, retailer: 1, past_record: 0, unconfirmed: 0, none: 0, otherWide: 0 },
+      },
+    });
+    expect(summary).toContain('러닝화 4개 중 여성 발볼 넓은 버전(D)이 나오는 신발 2개는 모두 270mm 범위 기록이 있어요(직접 링크 1 · 원문 미확인 1).');
+    expect(summary).toContain('전체 4개 근거 등급: 제조사 공식 1개 · 판매처 참고 1개 · 과거 확인 0개 · 확인 못 함 0개 · 없음 0개.');
   });
 
   it('등급 이름은 처음 보는 사람이 읽기 쉽게 "넓음(2E)"·"아주 넓음(4E)"로 풀어 쓴다', () => {

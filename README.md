@@ -55,7 +55,7 @@ npm run build                                                # 메타·sitemap·
 
 ```
 Test Files  18 passed (18)
-Tests       250 passed (250)
+Tests       255 passed (255)
 ```
 
 `npm test` 기준이에요. 공개 CI에서는 `tests/fetch-from-raw.test.mjs`의 raw 원문 파일(로컬 보관, `.gitignore`)이 없어 그 1건만 건너뛰어요.
@@ -135,7 +135,7 @@ Tests       250 passed (250)
 ```bash
 npm ci
 npm run dev          # http://127.0.0.1:5173
-npm test             # Vitest 18 files / 250 tests
+npm test             # Vitest 18 files / 255 tests
 npm run build        # prebuild(메타·sitemap) → tsc --noEmit → vite build → postbuild(정적 모델·질문 36개 + 404.html) → dist/
 npm run preview      # http://127.0.0.1:4173/widefit/ (dist 미리보기)
 npm run screenshots  # 헤드리스 Chromium 390×844 · 1440×900 캡처 + 검증 (Playwright Python 필요)
@@ -324,7 +324,7 @@ widefit/
 
 ```
 Test Files  18 passed (18)
-Tests       250 passed (250)
+Tests       255 passed (255)
 ```
 
 - `src/lib/storage.test.ts` — localStorage 읽기·쓰기·깨진 값 복구, 최근 5개 유지, 같은 측정 중복 방지, 지난 측정 비교, 찜 토글, 카드 저장·삭제, 새 주 변화 비교, 구버전 seen(`legacy_missing`) 기준선 복구 → 2027-01 → 2027-02 새 주 알림 회귀, 구버전 2027-02(weekStart 누락)에 2026-52·2027-01 역행 캐시가 와도 older로 보존하고 2027-03에서만 조용히 복구

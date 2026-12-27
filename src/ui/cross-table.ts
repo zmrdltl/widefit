@@ -525,6 +525,7 @@ export function mountCrossTable(
           total,
           label: gradeInfo.label,
           grade: gradeInfo.grade,
+          sex: gradeInfo.sex,
           result,
         });
       }
