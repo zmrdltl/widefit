@@ -219,6 +219,10 @@ a {
   font-weight: 700;
 }
 
+.hero-lede + .hero-lede-sub {
+  margin-top: -8px;
+}
+
 .width-key {
   margin: 0 0 16px;
   padding: 12px 14px;
@@ -1513,6 +1517,7 @@ a {
   gap: 4px;
 }
 
+.talk-boundary,
 .talk-legend {
   margin: 0;
   font-size: 11.5px;
@@ -1602,6 +1607,7 @@ a {
   .hero > .overline,
   .hero > .hero-title,
   .hero > .hero-lede,
+  .hero > .hero-lede-sub,
   .hero > .width-key {
     grid-column: 1;
   }

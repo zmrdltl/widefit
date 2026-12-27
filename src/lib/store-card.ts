@@ -5,7 +5,13 @@
 
 import type { RecommendationModel } from '../data/types';
 import type { GradeResult, Sex } from './grade';
-import { needsWideOption, suggestShoeSizes } from './grade';
+import {
+  GRADE_BOUNDARY_CARD_NOTE,
+  gradeBoundary,
+  needsWideOption,
+  resolveBoundaryTolerances,
+  suggestShoeSizes,
+} from './grade';
 import type { MeasurementResult } from './measure';
 import { effectiveSizeRange, sizeRangeStatus, wideFlagsOf, wideRequestCode } from './recommend';
 
@@ -29,6 +35,8 @@ export interface StoreCardContent {
   checks: string[];
   plainText: string;
   mockNote: string | null;
+  /** 등급 경계가 측정 오차(±) 안에 걸치는 사진 추정값일 때만 카드 하단·복사본에 남기는 작은 한 줄 — 아니면 null */
+  boundaryNote: string | null;
 }
 
 /**
@@ -87,12 +95,20 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
       checks,
       plainText: lines.join('\n'),
       mockNote,
+      boundaryNote: null,
     };
   }
 
   const measurementLine = `발 ${Math.round(measurement.lengthMm)}mm · 발볼 ${Math.round(measurement.widthMm)}mm · ${grade.label}`;
   const [sizeA, sizeB] = suggestShoeSizes(measurement.lengthMm);
   const sizeLine = `신발 사이즈 후보 ${sizeA} / ${sizeB}mm`;
+  // 사진(또는 데모 사진) 추정값이 등급 경계에 걸칠 때만 작은 한 줄을 남긴다. 줄자 직접 입력에는 넣지 않는다.
+  const fromPhoto = measurement.source !== 'manual';
+  const tol = resolveBoundaryTolerances(measurement.uncertaintyLengthMm, measurement.uncertaintyWidthMm);
+  const boundary = fromPhoto
+    ? gradeBoundary(measurement.lengthMm, measurement.widthMm, grade.sex, tol.widthMm, tol.lengthMm)
+    : null;
+  const boundaryNote = boundary?.near ? GRADE_BOUNDARY_CARD_NOTE : null;
 
   let say = '';
   let fallback: string | null = null;
@@ -156,6 +172,7 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
   if (fallback) lines.push(fallback);
   lines.push('매장에서 확인할 것');
   lines.push(...checks.map((c, i) => `${i + 1}. ${c}`));
+  if (boundaryNote) lines.push(boundaryNote);
   if (mock) lines.push(`(${mockNote})`);
 
   return {
@@ -167,5 +184,6 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
     checks,
     plainText: lines.join('\n'),
     mockNote,
+    boundaryNote,
   };
 }

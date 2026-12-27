@@ -418,6 +418,65 @@ describe('buildStoreCard', () => {
   });
 });
 
+describe('buildStoreCard — 등급 경계일 때만 남기는 작은 한 줄', () => {
+  const photo = (lengthMm: number, widthMm: number) => ({
+    ...measureFromManual({ lengthMm, widthMm }),
+    source: 'photo' as const,
+    uncertaintyLengthMm: 6,
+    uncertaintyWidthMm: 5,
+  });
+  const NOTE = '사진 추정값 · 매장에서 다른 발볼 옵션도 함께 비교해 보세요.';
+
+  it('데모 사진 268/107(2E·넓음)은 등급 경계라 카드 하단과 복사본에 작은 한 줄이 붙는다', () => {
+    const card = buildStoreCard({
+      measurement: photo(268, 107),
+      grade: classifyWidth(268, 107, 'men'),
+      model: model('ASICS Novablast 6', ['2E'], { min: 250, max: 290 }),
+      alternate: null,
+      mock: false,
+    });
+    expect(card.boundaryNote).toBe(NOTE);
+    expect(card.plainText.endsWith(NOTE)).toBe(true);
+    expect(card.plainText).not.toMatch(/등급 경계|실측|틀릴|참고값|경고/);
+  });
+
+  it('등급 경계가 아니면(사진 270/122·4E) 한 줄을 넣지 않는다', () => {
+    const card = buildStoreCard({
+      measurement: photo(270, 122),
+      grade: classifyWidth(270, 122, 'men'),
+      model: null,
+      alternate: null,
+      mock: false,
+    });
+    expect(card.boundaryNote).toBeNull();
+    expect(card.plainText).not.toContain('사진 추정값');
+  });
+
+  it('길이 ±6mm까지 넣으면 경계가 되는 270/114(4E) 사진은 한 줄이 붙는다', () => {
+    const card = buildStoreCard({
+      measurement: photo(270, 114),
+      grade: classifyWidth(270, 114, 'men'),
+      model: null,
+      alternate: null,
+      mock: false,
+    });
+    expect(card.boundaryNote).toBe(NOTE);
+    expect(card.plainText).not.toMatch(/등급 경계|실측|틀릴|참고값/);
+  });
+
+  it('줄자로 직접 잰 값(manual)에는 사진 추정값 한 줄을 넣지 않는다', () => {
+    const card = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 268, widthMm: 108 }),
+      grade: classifyWidth(268, 108, 'men'),
+      model: model('ASICS Novablast 6', ['2E'], { min: 250, max: 290 }),
+      alternate: null,
+      mock: false,
+    });
+    expect(card.boundaryNote).toBeNull();
+    expect(card.plainText).not.toContain('사진 추정값');
+  });
+});
+
 describe('footWidthLegend — 선택한 성별 발볼 표기 안내', () => {
   it('남성 기준은 D·2E·4E로 안내한다', () => {
     expect(footWidthLegend('men')).toBe('발볼 표기(남성): 보통(D) · 넓음(2E) · 아주 넓음(4E)');

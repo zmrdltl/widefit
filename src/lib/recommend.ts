@@ -289,7 +289,22 @@ export function pickDefaultStoreCardModel(
   return models[0] ?? null;
 }
 
-/** '발볼 기준 후보' 필터 결과(추천 후보만). */
+/** 등급 라벨에서 코드만 뽑는다 — '4E · 아주 넓음' → '4E', '여성 2E · 아주 넓음' → '2E'. */
+export function gradeCodeFromLabel(label: string): string {
+  return (label.split(' · ')[0] ?? label).replace(/^여성\s+/, '').trim();
+}
+
+/**
+ * 처음 보는 사람이 바로 읽는 말 — '발볼 넓은 버전(2E)이 나오는 신발'.
+ * 여성 등급 라벨('여성 D · 넓음')이면 "여성 발볼 넓은 버전(D)이 나오는 신발"로 코드를 그대로 쓴다.
+ */
+export function wideShoePhrase(label: string): string {
+  const women = label.startsWith('여성 ');
+  const code = gradeCodeFromLabel(label);
+  return `${women ? '여성 ' : ''}발볼 넓은 버전(${code})이 나오는 신발`;
+}
+
+/** 발볼 필터 결과(내 발볼 기준으로 골라낸 신발만). */
 export function filterModelsForFoot(
   models: readonly RecommendationModel[],
   spec: FootFitSpec | null,
@@ -304,7 +319,7 @@ export interface FootFilterSummaryInput {
   label: string;
   /** 폭 등급 — 옵션별 사이즈 범위 비교에 쓴다 */
   grade: WidthGrade;
-  /** '발볼 기준 후보' 필터 결과 */
+  /** 발볼 필터 결과 */
   result: Pick<FootFilterResult, 'recommended' | 'outOfRange' | 'requestedSizeMm'>;
 }
 
@@ -316,22 +331,21 @@ export function plainGradeName(label: string): string {
 }
 
 /**
- * '발볼 기준 후보' 필터의 요약 문구.
- * 추천 후보(recommended) 안에서 요청 사이즈가 확인 범위 안인 모델(ok)과
+ * 발볼 필터의 요약 문구.
+ * 필터에 남은 신발(recommended) 안에서 요청 사이즈가 확인 범위 안인 모델(ok)과
  * 범위를 확인하지 못한 모델(unknown)을 나눠 쓴다. 확인 범위를 넘은 모델(outOfRange)은 따로 안내한다.
- * 처음 보는 사람도 읽을 수 있게 '2E · 넓음'은 '넓음(2E)'으로 풀어 쓰고,
+ * 처음 보는 사람도 읽을 수 있게 '발볼 넓은 버전(2E)이 나오는 신발'처럼 풀어 쓰고,
  * 사이즈 범위를 확인하지 못한 수는 '매장에서 사이즈를 물어봐야 해요'로 말한다.
  */
 export function footFilterSummary({ total, label, grade, result }: FootFilterSummaryInput): string {
   const count = result.recommended.length;
   const outCount = result.outOfRange.length;
   const req = result.requestedSizeMm;
-  const gradeName = plainGradeName(label);
   const outSentence = outCount > 0 ? ` 확인 범위를 넘는 ${outCount}개는 아래에 따로 모았어요.` : '';
-  const head = `AI가 추천한 ${total}개 중 ${gradeName} 후보`;
+  const head = `AI가 추천한 ${total}개 중 ${wideShoePhrase(label)}`;
 
   if (req == null) {
-    return `${head}는 ${count}개예요.${outSentence}`;
+    return `${head}은 ${count}개예요.${outSentence}`;
   }
 
   let inRange = 0;
@@ -344,14 +358,14 @@ export function footFilterSummary({ total, label, grade, result }: FootFilterSum
 
   if (unknown === 0) {
     if (count === 0) {
-      return `${head}에서 ${req}mm 사이즈까지 확인된 모델은 없어요.${outSentence}`;
+      return `${head}은 없고, ${req}mm 사이즈까지 확인된 모델도 없어요.${outSentence}`;
     }
     return `${head} ${count}개는 모두 ${req}mm 사이즈까지 확인됐어요.${outSentence}`;
   }
   if (inRange === 0) {
-    return `${head}는 ${count}개예요. ${req}mm 사이즈까지 확인된 모델은 없고, ${unknown}개 모두 매장에서 사이즈를 물어봐야 해요.${outSentence}`;
+    return `${head}은 ${count}개예요. ${req}mm 사이즈까지 확인된 모델은 없고, ${unknown}개 모두 매장에서 사이즈를 물어봐야 해요.${outSentence}`;
   }
-  return `${head}는 ${count}개예요. ${req}mm 사이즈까지 확인된 건 ${inRange}개, 나머지 ${unknown}개는 매장에서 사이즈를 물어봐야 해요.${outSentence}`;
+  return `${head}은 ${count}개예요. ${req}mm 사이즈까지 확인된 건 ${inRange}개, 나머지 ${unknown}개는 매장에서 사이즈를 물어봐야 해요.${outSentence}`;
 }
 
 /** 근거 출처 3단계: 제조사 공식 / 제3자 참고 / 확인 못 함 */

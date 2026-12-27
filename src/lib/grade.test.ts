@@ -162,9 +162,9 @@ describe('gradeBoundary — 등급 경계와 측정 오차', () => {
     expect(chartLookupLengthMm(200, 'women')).toBe(220);
   });
 
-  it('사진 측정 참고 줄은 차분한 한 줄로 고정돼 있다', () => {
+  it('사진 측정 참고 줄은 축 이름을 밝힌 차분한 한 줄로 고정돼 있다', () => {
     expect(photoReferenceNote(6, 5)).toBe(
-      '참고: 사진 측정이라 ±6/±5mm 차이가 날 수 있어, 경계라면 매장에서 위아래 반 치수도 함께 신어 보세요.',
+      '참고: 사진 추정값이라 발 길이 ±6mm · 발볼 ±5mm 차이가 날 수 있어요. 경계라면 매장에서 위아래 반 치수도 함께 신어 보세요.',
     );
     expect(photoReferenceNote(6, 5)).not.toMatch(/실측|틀릴|100%|정확/);
   });

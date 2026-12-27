@@ -5,6 +5,7 @@ import {
   filterModelsForFoot,
   fitsFoot,
   footFilterSummary,
+  gradeCodeFromLabel,
   hasWideOptionForGrade,
   parseWideOptions,
   partitionModelsForFoot,
@@ -17,6 +18,7 @@ import {
   WIDE_TIER_LABEL,
   wideOptionCounts,
   wideOptionSummary,
+  wideShoePhrase,
   wideSourceTier,
   wideSummary,
   wideTierLabel,
@@ -289,7 +291,7 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     ];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 320 });
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      'AI가 추천한 28개 중 아주 넓음(4E) 후보는 3개예요. 320mm 사이즈까지 확인된 모델은 없고, 3개 모두 매장에서 사이즈를 물어봐야 해요. 확인 범위를 넘는 2개는 아래에 따로 모았어요.',
+      'AI가 추천한 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 3개예요. 320mm 사이즈까지 확인된 모델은 없고, 3개 모두 매장에서 사이즈를 물어봐야 해요. 확인 범위를 넘는 2개는 아래에 따로 모았어요.',
     );
   });
 
@@ -303,7 +305,7 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     ];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 270 });
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      'AI가 추천한 28개 중 아주 넓음(4E) 후보는 5개예요. 270mm 사이즈까지 확인된 건 2개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요.',
+      'AI가 추천한 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 5개예요. 270mm 사이즈까지 확인된 건 2개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요.',
     );
   });
 
@@ -317,32 +319,32 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     ];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 250 });
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      'AI가 추천한 28개 중 아주 넓음(4E) 후보는 4개예요. 250mm 사이즈까지 확인된 건 1개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
+      'AI가 추천한 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 4개예요. 250mm 사이즈까지 확인된 건 1개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
     );
   });
 
-  it('unknown 0(모두 확인 범위 안) → 후보 수를 그대로 쓴 완성 문장', () => {
+  it('unknown 0(모두 확인 범위 안) → 신발 수를 그대로 쓴 완성 문장', () => {
     const list = [range4E('r1', '범위1', 250, 300), range4E('r2', '범위2', 250, 295)];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 270 });
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      'AI가 추천한 28개 중 아주 넓음(4E) 후보 2개는 모두 270mm 사이즈까지 확인됐어요.',
+      'AI가 추천한 28개 중 발볼 넓은 버전(4E)이 나오는 신발 2개는 모두 270mm 사이즈까지 확인됐어요.',
     );
   });
 
-  it('unknown 0 · 후보 0 · 범위 초과 1 → 맞는 모델이 없다고 쓴다', () => {
+  it('unknown 0 · 신발 0 · 범위 초과 1 → 맞는 모델이 없다고 쓴다', () => {
     const list = [range4E('r1', '범위1', 250, 300)];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 320 });
     expect(result.recommended).toEqual([]);
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      'AI가 추천한 28개 중 아주 넓음(4E) 후보에서 320mm 사이즈까지 확인된 모델은 없어요. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
+      'AI가 추천한 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 없고, 320mm 사이즈까지 확인된 모델도 없어요. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
     );
   });
 
-  it('요청 사이즈가 없으면 후보 수만 알린다', () => {
+  it('요청 사이즈가 없으면 신발 수만 알린다', () => {
     const list = [unknown4E('u1', '미확인1'), range4E('r1', '범위1', 250, 300)];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: null });
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      'AI가 추천한 28개 중 아주 넓음(4E) 후보는 2개예요.',
+      'AI가 추천한 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 2개예요.',
     );
   });
 
@@ -350,6 +352,15 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     expect(plainGradeName('2E · 넓음')).toBe('넓음(2E)');
     expect(plainGradeName('4E · 아주 넓음')).toBe('아주 넓음(4E)');
     expect(plainGradeName('보통')).toBe('보통');
+  });
+
+  it("wideShoePhrase — 등급 코드를 그대로 쓴 평이한 말", () => {
+    expect(wideShoePhrase('2E · 넓음')).toBe('발볼 넓은 버전(2E)이 나오는 신발');
+    expect(wideShoePhrase('4E · 아주 넓음')).toBe('발볼 넓은 버전(4E)이 나오는 신발');
+    expect(wideShoePhrase('여성 D · 넓음')).toBe('여성 발볼 넓은 버전(D)이 나오는 신발');
+    expect(wideShoePhrase('여성 2E · 아주 넓음')).toBe('여성 발볼 넓은 버전(2E)이 나오는 신발');
+    expect(gradeCodeFromLabel('여성 2E · 아주 넓음')).toBe('2E');
+    expect(gradeCodeFromLabel('4E · 아주 넓음')).toBe('4E');
   });
 });
 
