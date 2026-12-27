@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RecommendationModel } from '../data/types';
-import { classifyWidth, GRADE_BOUNDARY_HINT } from './grade';
+import { classifyWidth } from './grade';
 import { measureFromManual } from './measure';
 import { buildStoreCard, footWidthLegend } from './store-card';
 
@@ -249,12 +249,11 @@ describe('buildStoreCard', () => {
     expect(card.checks[0]).toBe('매장에 2E 270mm 재고가 있나요?');
     expect(card.checks.some((c) => c.includes('와이드 옵션이 있나요'))).toBe(false);
     expect(card.checks[card.checks.length - 1]).toBe('재고가 없으면, 와이드 재고가 있는 다른 모델을 보여주실 수 있나요?');
-    expect(card.boundaryNote).toBe('측정값과 등급 경계가 가까워 매장 실측을 먼저 확인해 주세요.');
     expect(card.plainText).toContain('1. 매장에 2E 270mm 재고가 있나요?');
-    expect(card.plainText).toContain('측정값과 등급 경계가 가까워');
+    expect(card.plainText).not.toMatch(/등급 경계|실측|참고값/);
   });
 
-  it('아주 넓음(4E) 확인 모델(ok)은 4E 재고를 묻고, 경계에서 먼 270/118은 경계 힌트가 없다', () => {
+  it('아주 넓음(4E) 확인 모델(ok)은 4E 재고를 묻는다', () => {
     const grade = classifyWidth(270, 118, 'men');
     const card = buildStoreCard({
       measurement: measureFromManual({ lengthMm: 270, widthMm: 118 }),
@@ -275,36 +274,26 @@ describe('buildStoreCard', () => {
       mock: false,
     });
     expect(card.checks[0]).toBe('매장에 4E 270mm 재고가 있나요?');
-    expect(card.boundaryNote).toBeNull();
     expect(card.plainText).not.toContain('등급 경계');
   });
 
-  it('사진 오차 ±6mm/±5mm면 남성 270/114(4E)도 경계 힌트가 붙고, 270/122는 붙지 않는다', () => {
+  it('사진 측정 오차가 커도 카드에는 경고 문구(등급 경계·실측)를 넣지 않는다', () => {
     const photo = (lengthMm: number, widthMm: number) => ({
       ...measureFromManual({ lengthMm, widthMm }),
       source: 'photo' as const,
       uncertaintyLengthMm: 6,
       uncertaintyWidthMm: 5,
     });
-    const nearCard = buildStoreCard({
-      measurement: photo(270, 114),
-      grade: classifyWidth(270, 114, 'men'),
-      model: null,
-      alternate: null,
-      mock: false,
-    });
-    expect(nearCard.boundaryNote).toBe(GRADE_BOUNDARY_HINT);
-    expect(nearCard.plainText).toContain(GRADE_BOUNDARY_HINT);
-
-    const farCard = buildStoreCard({
-      measurement: photo(270, 122),
-      grade: classifyWidth(270, 122, 'men'),
-      model: null,
-      alternate: null,
-      mock: false,
-    });
-    expect(farCard.boundaryNote).toBeNull();
-    expect(farCard.plainText).not.toContain(GRADE_BOUNDARY_HINT);
+    for (const [lengthMm, widthMm] of [[270, 114], [270, 122]] as const) {
+      const card = buildStoreCard({
+        measurement: photo(lengthMm, widthMm),
+        grade: classifyWidth(lengthMm, widthMm, 'men'),
+        model: null,
+        alternate: null,
+        mock: false,
+      });
+      expect(card.plainText).not.toMatch(/등급 경계|실측|참고값|틀릴/);
+    }
   });
 
   it('여성 와이드 등급은 모델 범위가 확인돼도 여성 와이드 옵션 질문을 유지한다', () => {

@@ -5,13 +5,7 @@
 
 import type { RecommendationModel } from '../data/types';
 import type { GradeResult, Sex } from './grade';
-import {
-  GRADE_BOUNDARY_HINT,
-  gradeBoundary,
-  needsWideOption,
-  resolveBoundaryTolerances,
-  suggestShoeSizes,
-} from './grade';
+import { needsWideOption, suggestShoeSizes } from './grade';
 import type { MeasurementResult } from './measure';
 import { effectiveSizeRange, sizeRangeStatus, wideFlagsOf, wideRequestCode } from './recommend';
 
@@ -35,8 +29,6 @@ export interface StoreCardContent {
   checks: string[];
   plainText: string;
   mockNote: string | null;
-  /** 등급 경계가 측정 오차(±) 안에 걸칠 때 한 줄 — 아니면 null */
-  boundaryNote: string | null;
 }
 
 /**
@@ -95,16 +87,12 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
       checks,
       plainText: lines.join('\n'),
       mockNote,
-      boundaryNote: null,
     };
   }
 
   const measurementLine = `발 ${Math.round(measurement.lengthMm)}mm · 발볼 ${Math.round(measurement.widthMm)}mm · ${grade.label}`;
   const [sizeA, sizeB] = suggestShoeSizes(measurement.lengthMm);
   const sizeLine = `신발 사이즈 후보 ${sizeA} / ${sizeB}mm`;
-  const tol = resolveBoundaryTolerances(measurement.uncertaintyLengthMm, measurement.uncertaintyWidthMm);
-  const boundary = gradeBoundary(measurement.lengthMm, measurement.widthMm, grade.sex, tol.widthMm, tol.lengthMm);
-  const boundaryNote = boundary.near ? GRADE_BOUNDARY_HINT : null;
 
   let say = '';
   let fallback: string | null = null;
@@ -168,7 +156,6 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
   if (fallback) lines.push(fallback);
   lines.push('매장에서 확인할 것');
   lines.push(...checks.map((c, i) => `${i + 1}. ${c}`));
-  if (boundaryNote) lines.push(boundaryNote);
   if (mock) lines.push(`(${mockNote})`);
 
   return {
@@ -180,6 +167,5 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
     checks,
     plainText: lines.join('\n'),
     mockNote,
-    boundaryNote,
   };
 }

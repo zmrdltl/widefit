@@ -7,9 +7,7 @@ import { createDemoScene } from '../lib/demo-scene';
 import {
   chartLookupLengthMm,
   classifyWidth,
-  GRADE_BOUNDARY_HINT,
-  gradeBoundary,
-  resolveBoundaryTolerances,
+  photoReferenceNote,
   type GradeResult,
   type Sex,
 } from '../lib/grade';
@@ -131,12 +129,11 @@ const TEMPLATE = `
     <span class="grade-detail" data-out="gradeDetail"></span>
   </p>
   <p class="uncertainty" data-out="uncertainty" hidden></p>
-  <p class="boundary-hint" data-out="boundary" hidden></p>
   <ul class="warnings" data-out="warnings" hidden></ul>
   <p class="readout-hint" data-out="hint">사진을 넣으면 측정이 바로 시작돼요. 카메라 권한이 없거나 줄자로 잰 값이 있으면 아래 <strong>직접 입력</strong>으로도 계산할 수 있어요.</p>
 
   <details class="panel fine-adjust" data-panel="adjust" hidden>
-    <summary>미세 보정 <span class="summary-note">사진 각도나 조명 때문에 오차가 걱정될 때 펼쳐 보세요</span></summary>
+    <summary>미세 보정 <span class="summary-note">사진이 살짝 기울었거나 값을 더 다듬고 싶을 때 펼쳐 보세요</span></summary>
     <label class="slider-row">
       <span class="slider-label">길이 보정 <b data-out="lenDelta">+0.0</b>mm</span>
       <input type="range" min="-15" max="15" step="0.5" value="0" data-input="lenDelta" aria-label="발 길이 미세 보정(mm)">
@@ -219,7 +216,6 @@ export function mountMeasureView(
     gradeChip: qs(root, '[data-out="gradeChip"]'),
     gradeDetail: qs(root, '[data-out="gradeDetail"]'),
     uncertainty: qs(root, '[data-out="uncertainty"]'),
-    boundary: qs(root, '[data-out="boundary"]'),
     warnings: qs(root, '[data-out="warnings"]'),
     hint: qs(root, '[data-out="hint"]'),
     lenDelta: qs(root, '[data-out="lenDelta"]'),
@@ -515,24 +511,16 @@ export function mountMeasureView(
 
     if (measurement && (mode === 'photo' || mode === 'demo')) {
       out.uncertainty.hidden = false;
-      out.uncertainty.textContent = `발 길이 오차 ±${roundUpMm(measurement.uncertaintyLengthMm)}mm · 발볼 오차 ±${roundUpMm(measurement.uncertaintyWidthMm)}mm 참고값이에요. 손가락으로 찍은 점 위치를 기준으로 계산했으니 매장 실측이 우선이에요.`;
+      out.uncertainty.textContent = photoReferenceNote(
+        roundUpMm(measurement.uncertaintyLengthMm),
+        roundUpMm(measurement.uncertaintyWidthMm),
+      );
     } else if (measurement && mode === 'manual') {
       out.uncertainty.hidden = false;
       out.uncertainty.textContent = '줄자로 직접 잰 값을 그대로 계산했어요.';
     } else {
       out.uncertainty.hidden = true;
       out.uncertainty.textContent = '';
-    }
-
-    // 발볼 등급이 경계와 가까워 길이·발볼 오차(±) 안에서 등급이 뒤집힐 수 있으면 한 줄로 알려 준다.
-    if (measurement && grade) {
-      const tol = resolveBoundaryTolerances(measurement.uncertaintyLengthMm, measurement.uncertaintyWidthMm);
-      const boundary = gradeBoundary(measurement.lengthMm, measurement.widthMm, grade.sex, tol.widthMm, tol.lengthMm);
-      out.boundary.hidden = !boundary.near;
-      out.boundary.textContent = boundary.near ? GRADE_BOUNDARY_HINT : '';
-    } else {
-      out.boundary.hidden = true;
-      out.boundary.textContent = '';
     }
 
     const warnings = measurement ? plausibilityWarnings(measurement.lengthMm, measurement.widthMm) : [];

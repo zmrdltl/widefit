@@ -4,10 +4,10 @@ import {
   classifyWidth,
   DEFAULT_LENGTH_TOLERANCE_MM,
   DEFAULT_WIDTH_TOLERANCE_MM,
-  GRADE_BOUNDARY_HINT,
   gradeBoundary,
   interpolateThresholds,
   needsWideOption,
+  photoReferenceNote,
   resolveBoundaryTolerances,
   suggestShoeSizes,
   WIDTH_CHARTS,
@@ -162,8 +162,11 @@ describe('gradeBoundary — 등급 경계와 측정 오차', () => {
     expect(chartLookupLengthMm(200, 'women')).toBe(220);
   });
 
-  it('경계 힌트 문구는 한 줄로 고정돼 있다', () => {
-    expect(GRADE_BOUNDARY_HINT).toBe('측정값과 등급 경계가 가까워 매장 실측을 먼저 확인해 주세요.');
+  it('사진 측정 참고 줄은 차분한 한 줄로 고정돼 있다', () => {
+    expect(photoReferenceNote(6, 5)).toBe(
+      '참고: 사진 측정이라 ±6/±5mm 차이가 날 수 있어, 경계라면 매장에서 위아래 반 치수도 함께 신어 보세요.',
+    );
+    expect(photoReferenceNote(6, 5)).not.toMatch(/실측|틀릴|100%|정확/);
   });
 });
 

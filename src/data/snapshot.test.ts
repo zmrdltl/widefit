@@ -19,7 +19,7 @@ import { buildStoreCard } from '../lib/store-card';
 const live = liveJson as unknown as Snapshot;
 const mock = mockJson as unknown as Snapshot;
 
-describe('실측 스냅샷 (snapshot.json, LIVE)', () => {
+describe('실제 응답 스냅샷 (snapshot.json, LIVE)', () => {
   it('출처·측정 주·모드가 실데이터로 표시된다', () => {
     expect(live.meta.mode).toBe('LIVE');
     expect(live.meta.mockLabel).toBeNull();

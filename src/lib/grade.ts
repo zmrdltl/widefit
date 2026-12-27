@@ -184,8 +184,10 @@ export const DEFAULT_WIDTH_TOLERANCE_MM = 5;
 /** 같은 참고 정책의 발 길이 오차(mm) — 사진 측정은 실제 계산 오차(uncertaintyLengthMm)를 쓴다. */
 export const DEFAULT_LENGTH_TOLERANCE_MM = 5;
 
-/** 등급 경계가 측정 오차 안에 걸칠 때 화면·카드에 보여 주는 한 줄. */
-export const GRADE_BOUNDARY_HINT = '측정값과 등급 경계가 가까워 매장 실측을 먼저 확인해 주세요.';
+/** 사진 측정 뒤 화면에 작은 글씨로 보여 주는 한 줄 참고 — 경고 상자 대신 차분한 안내만 남긴다. */
+export function photoReferenceNote(lengthUncertaintyMm: number, widthUncertaintyMm: number): string {
+  return `참고: 사진 측정이라 ±${lengthUncertaintyMm}/±${widthUncertaintyMm}mm 차이가 날 수 있어, 경계라면 매장에서 위아래 반 치수도 함께 신어 보세요.`;
+}
 
 export interface GradeBoundaryTolerances {
   lengthMm: number;

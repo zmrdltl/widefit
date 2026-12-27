@@ -72,7 +72,6 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot): StoreCard
           <ul class="talk-checks" data-out="checks"></ul>
         </div>
         <footer class="talk-foot">
-          <p class="talk-boundary" data-out="boundaryNote" hidden></p>
           <p class="talk-legend" data-out="legend"></p>
           <p class="talk-note" data-out="note" hidden></p>
         </footer>
@@ -89,7 +88,6 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot): StoreCard
     say: qs(root, '[data-out="say"]'),
     fallback: qs(root, '[data-out="fallback"]'),
     checks: qs<HTMLUListElement>(root, '[data-out="checks"]'),
-    boundaryNote: qs(root, '[data-out="boundaryNote"]'),
     legend: qs(root, '[data-out="legend"]'),
     note: qs(root, '[data-out="note"]'),
     copyStatus: qs(root, '[data-out="copyStatus"]'),
@@ -144,9 +142,6 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot): StoreCard
 
     out.note.hidden = !current.mockNote;
     out.note.textContent = current.mockNote ?? '';
-
-    out.boundaryNote.hidden = !current.boundaryNote;
-    out.boundaryNote.textContent = current.boundaryNote ?? '';
 
     // 하단 발볼 표기 안내는 지금 선택한 성별 기준으로 바꾼다(측정 전에도 선택한 성별을 따른다).
     out.legend.textContent = footWidthLegend(sex);
