@@ -62,6 +62,12 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, format, *args):  # noqa: A002
         pass
 
+    def translate_path(self, path):
+        # dist/를 vite base('/widefit/') 아래에 올린 것처럼 제공한다.
+        if path == "/widefit" or path.startswith("/widefit/"):
+            path = path[len("/widefit"):] or "/"
+        return super().translate_path(path)
+
 
 def serve_dist() -> tuple[socketserver.ThreadingTCPServer, int]:
     handler = functools.partial(QuietHandler, directory=str(DIST))
@@ -100,7 +106,7 @@ def main() -> int:
 
     OUT.mkdir(exist_ok=True)
     server, port = serve_dist()
-    base = f"http://127.0.0.1:{port}/"
+    base = f"http://127.0.0.1:{port}/widefit/"
     report: dict = {"base": base, "viewport": "390x844", "console": [], "pageErrors": [], "failedRequests": []}
 
     env = dict(os.environ)
@@ -301,9 +307,9 @@ def main() -> int:
             }"""
         )
 
-        # 08 모델 전용 주소 (?model=)
+        # 08 모델 전용 정적 주소 (/model/<slug>/)
         model_slug = "아식스-노바블라스트5"
-        page.goto(base + "?model=" + urllib.parse.quote(model_slug), wait_until="networkidle")
+        page.goto(base + "model/" + urllib.parse.quote(model_slug) + "/", wait_until="networkidle")
         page.wait_for_timeout(400)
         page.evaluate("() => { document.documentElement.style.scrollBehavior = 'auto'; }")
         report["modelRoute"] = page.evaluate(
@@ -320,8 +326,8 @@ def main() -> int:
         page.wait_for_timeout(150)
         page.screenshot(path=str(OUT / "mobile-390x844-08-model-page.png"))
 
-        # 09 질문 전용 주소 (?question=)
-        page.goto(base + "?question=sports-running-best-general", wait_until="networkidle")
+        # 09 질문 전용 정적 주소 (/question/<slug>/)
+        page.goto(base + "question/sports-running-best-general/", wait_until="networkidle")
         page.wait_for_timeout(400)
         page.evaluate("() => { document.documentElement.style.scrollBehavior = 'auto'; }")
         report["questionRoute"] = page.evaluate(

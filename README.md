@@ -1,6 +1,6 @@
 # 한치수 (widefit)
 
-**신용카드로 발볼을 재서, AI 6곳이 추천한 러닝화 28개 중 발볼 넓은 사이즈(2E·4E)가 확인된 13개만 골라 주는 무료 웹앱이에요.**
+**신용카드로 발볼을 재서, AI 6곳이 추천한 러닝화 28개 중 발볼 넓은 사이즈 옵션이 있는 13개 모델(이 중 2E 5개·4E 2개, 중복 포함)만 골라 주는 무료 웹앱이에요.**
 
 집에서 신용카드(가로 85.6mm) 옆에 발을 두고 사진 한 장만 찍으면 발 길이·발볼·발볼 등급이 나와요.
 내 발볼에 맞는 신발만 남기고, 매장에서 보여 줄 "말하기 카드" 문구까지 복사해 줘요.
@@ -26,10 +26,10 @@
 
 1. 일요일마다 새 측정 주가 올라와요. `scripts/fetch-genrank.mjs`가 `GET /runs`로 최신 `completed` 주를 먼저 찾아요.
 2. 그 주의 질문 8개 결과를 받아 `src/data/snapshot.json`을 새로 써요(API 키는 환경변수로만).
-3. `npm run build`가 `public/snapshot-meta.json`·`sitemap.xml`을 스냅샷에서 같이 만들어요.
+3. `npm run build`가 `public/snapshot-meta.json`·`sitemap.xml`(정적 주소 37개)을 스냅샷에서 같이 만들고, 빌드 뒤 `dist/model/<slug>/index.html` 28개·`dist/question/<slug>/index.html` 8개·`dist/404.html`을 생성해요.
 4. `main`에 푸시하면 GitHub Actions가 `npm test` → `npm run build` → GitHub Pages 배포까지 해요.
-5. 화면은 열릴 때 `snapshot-meta.json`을 한 번 확인해요. 더 새 주가 있으면 "새 주 측정이 나왔어요" 안내와 새로고침 버튼을 띄우고,
-   지난 방문에 본 추천 목록과 비교해 새로 들어온·빠진 모델을 보여 줘요.
+5. 화면은 열릴 때 `snapshot-meta.json`을 한 번 확인해요. edition과 weekStart(실제 달력 날짜)를 함께 비교해서 더 새 주일 때만 "새 주 측정이 나왔어요" 안내와 새로고침 버튼을 띄우고,
+   지난 방문에 본 추천 목록과 비교해 새로 들어온·빠진 모델을 보여 줘요. 오래된 응답·잘못된 날짜·충돌이면 새 주로 오표시하지 않고 기존 기록을 보존해요.
 
 ```bash
 GENRANK_API_KEY=<키> node scripts/fetch-genrank.mjs          # /runs로 최신 completed 주를 찾아 수집
@@ -115,25 +115,25 @@ Tests       200 passed (200)
 
 1. **첫 화면** — `내 발 재기 시작` 또는 `데모 사진으로 바로 해보기` 버튼으로 바로 시작해요. 아래 `AI 추천에 빠진 것` 카드에서 78% vs 14%, 13/7/8을 먼저 볼 수 있어요.
 2. **01 발 재기** — 평평한 바닥에 발과 신용카드를 나란히 두고 위에서 찍어요(또는 "데모 사진으로 해보기"). 사진 위 점 8개(카드 네 모서리 A–D, 발점 4개)를 맞추면 발 길이·발볼·±오차·발볼 등급이 나와요. 카메라 권한이 없으면 **줄자로 잰 값 직접 입력**.
-3. **02 내 발에 맞는 신발** — 측정하면 `발볼 넓은 버전(2E)이 나오는 신발` 필터가 자동으로 켜져요(버튼 문구는 남성 넓음 `2E`, 아주 넓음 `4E`, 여성은 `여성 ... D`·`2E`). 남성 2E·넓음 기준이면 전체 28개 중 **13개**, 남성 4E·아주 넓음 기준이면 **5개**만 남아요. 모델마다 `GenRank.com 모델 페이지 ↗`와 `모델 전용 주소`, `찜` 버튼이 붙어요. 요청 사이즈가 확인 범위 밖이면 "확인 범위를 넘어 추천에서 뺀 모델"로 따로 모아요.
+3. **02 내 발에 맞는 신발** — 측정하면 `발볼 넓은 버전(2E)이 나오는 신발` 필터가 자동으로 켜져요(버튼 문구는 남성 넓음 `2E`, 아주 넓음 `4E`, 여성은 `여성 ... D`·`2E`). 남성 2E·넓음 기준이면 전체 28개 중 **13개**, 남성 4E·아주 넓음 기준이면 **5개**만 남아요. 모델마다 `GenRank.com 모델 페이지 ↗`와 `모델 전용 주소`, `찜` 버튼, 그리고 근거 링크(제조사 공식 근거 / 판매처·리뷰 참고 / 미확인은 참고 링크)(등급·확인일 2026-12-26)가 붙어요. 요청 사이즈가 확인 범위 밖이면 "확인 범위를 넘어 추천에서 뺀 모델"로 따로 모아요.
 4. **03 구매 전 꼭 확인할 것** — 위 실측 수치와 인용 출처 요약.
 5. **04 매장 말하기 카드** — 측정값·사이즈 후보·"말해 보세요" 문구·확인 질문 3~4개를 한 장에 담았어요. `카드 문구 복사`와 `이 카드 저장하기` 버튼이 있어요.
-6. **다시 오면 이어서** — 최근 측정 숫자(최대 5개), 찜한 모델, 저장한 매장 카드(최대 6장)를 이 기기 브라우저에만 저장해요. 지난 측정과 비교한 변화와, 새 주 측정이 나왔을 때 바뀐 모델을 알려 줘요.
-7. **모델·질문 전용 주소** — 모델마다 `?model=<slug>`, 질문마다 `?question=<slug>` 주소가 따로 열려요. `sitemap.xml`에 37개 주소(첫 화면 + 모델 28 + 질문 8)가 들어 있어요.
+6. **다시 오면 이어서** — 최근 측정 숫자(최대 5개), 찜한 모델, 저장한 매장 카드(최대 6장)를 이 기기 브라우저에만 저장해요. 지난 측정과 비교한 변화와, 새 주 측정이 나왔을 때 바뀐 모델을 알려 줘요(오래된 캐시·충돌·날짜 누락이면 새 주 알림과 추가·삭제 목록을 만들지 않아요).
+7. **모델·질문 전용 주소** — 모델마다 `/widefit/model/<slug>/`, 질문마다 `/widefit/question/<slug>/` 정적 페이지가 따로 열려요(새로고침·직접 접근 OK, 예전 `?model=<slug>`·`?question=<slug>` 주소도 호환). 각 페이지에 고유 `<title>`·`description`·`canonical`·`OG`·`Twitter`·`JSON-LD`·첫 HTML 요약이 들어가고, 없는 slug는 안내와 `전체 목록으로`를 보여 줘요. `sitemap.xml`에 정적 주소 37개(첫 화면 + 모델 28 + 질문 8)가 들어 있어요.
 
 ### 로컬 실행
 
 ```bash
 npm ci
 npm run dev          # http://127.0.0.1:5173
-npm test             # Vitest 17 files / 200 tests
-npm run build        # prebuild(메타·sitemap) → tsc --noEmit → vite build → dist/
-npm run preview      # http://127.0.0.1:4173 (dist 미리보기)
+npm test             # Vitest 18 files / 225 tests
+npm run build        # prebuild(메타·sitemap) → tsc --noEmit → vite build → postbuild(정적 모델·질문 36개 + 404.html) → dist/
+npm run preview      # http://127.0.0.1:4173/widefit/ (dist 미리보기)
 npm run screenshots  # 헤드리스 Chromium 390×844 · 1440×900 캡처 + 검증 (Playwright Python 필요)
 npm run og           # public/og-image.png (1200×630) 다시 만들기
 ```
 
-빌드는 `base: './'` 상대 경로라 GitHub Pages(`/widefit/`), Vercel, Cloudflare Pages 어디에 올려도 자산 경로가 깨지지 않아요. `.github/workflows/deploy-pages.yml`이 있어 `main`에 푸시하면 `npm test` → `npm run build` → GitHub Pages 배포가 자동으로 돌아요.
+빌드는 `base: '/widefit/'` 루트 기준 자산 경로라 GitHub Pages 프로젝트 주소(`/widefit/`)의 하위 정적 페이지(`/widefit/model/<slug>/` 등)에서도 자산·`snapshot-meta.json` 조회가 깨지지 않아요. `.github/workflows/deploy-pages.yml`이 있어 `main`에 푸시하면 `npm test` → `npm run build` → GitHub Pages 배포가 자동으로 돌아요.
 
 ### 데이터 다시 수집 (선택)
 
@@ -211,9 +211,10 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 - **AI 추천에 빠진 것(`06-insight.png`)**: 답변 36편 중 발볼 언급 28/36(78%) vs 2E·4E 표기 5/36(14%) 막대 2개, 추천 28개 = 있음 13 · 없음 7 · 확인 못 함 8 누적 막대, 출처 등급 16·4·8.
 - **다시 오면 이어서(`07-revisit.png`)**: 측정 주 배지(`2026-12-20 (2026-52주)`), 최근 측정 5개(각 `이 값 다시 보기`), 지난 측정 대비 변화 문장, 찜한 모델, 저장한 매장 카드, `이 기기의 저장 기록 지우기`. 새 주가 나오면 "새 주 측정이 나왔어요"와 새로 들어온·빠진 모델을 보여 줘요.
 - **상태 안내**: 열릴 때 `snapshot-meta.json`을 확인해요. 응답이 느리면 "응답이 조금 느려요…", 6초 넘게 없으면 "확인하지 못했어요(응답 없음)" + `다시 확인`, 연결 오류·오프라인·화면 오류에도 기준일(`2026-12-20 (2026-52주)`)과 `다시 확인`/`새로고침` 버튼을 띄워요.
-- **모델·질문 전용 주소**: `?model=<entitySlug>`는 모델 패널(이름·브랜드·AI 언급 수·발볼 넓은 사이즈와 출처 등급·확인일·메모·`GenRank.com 모델 페이지 ↗`·`이 모델 주소 복사`·`매장 말하기 카드에 담기`)과 강조 행을 보여 줘요. `?question=<slug>`는 질문 요약과 그 질문 답변에 나온 모델만 보여 줘요. 페이지마다 `<title>`·meta description도 바꿔요.
+- **모델·질문 전용 주소**: `/widefit/model/<entitySlug>/`는 모델 패널(이름·브랜드·AI 언급 수·발볼 넓은 사이즈와 출처 등급·확인일·근거 링크·메모·`GenRank.com 모델 페이지 ↗`·`이 모델 주소 복사`·`매장 말하기 카드에 담기`)과 강조 행을 보여 줘요. `/widefit/question/<slug>/`는 질문 요약과 그 질문 답변에 나온 모델만 보여 줘요. 정적 페이지마다 고유 `<title>`·`meta description`·`canonical`·`OG`·`Twitter`·`JSON-LD`·첫 HTML 요약이 있고, 예전 `?model=`·`?question=` 주소도 그대로 읽어요.
+- **근거 링크**: 모델 행과 모델 상세에 `wide.sourceUrl`·`sourceKind`·`checkedAt`·`verified`를 클릭 링크 + 확인일(`2026-12-26`) + 등급으로 붙여요. 제조사 공식 16개 / 판매처·리뷰 참고 4개 / 미확인 8개를 나누고, 미확인(`sourceKind=none`)은 검증 근거가 아니라 참고 링크로 표시해요. GenRank 모델·질문 링크는 현재 공개 페이지이고 `당시 스냅샷 기준 · 고정 원문 링크 미확보`를 함께 적어요.
 - **GenRank.com 연결**: 모델 행마다 `GenRank.com 모델 페이지 ↗`, 질문 목록마다 `GenRank.com 질문 페이지 ↗`와 `이 질문 전용 주소`, 꼬리말에 질문 8개·카테고리 2개 직행 링크(첫 HTML에 그대로 있음).
-- **검색·공유**: `index.html`에 canonical·`og:image`(1200×630 `public/og-image.png`)·`twitter:card`·`JSON-LD(WebApplication)`; `public/robots.txt`(전체 허용 + 사이트맵), `public/sitemap.xml`(37개 주소).
+- **검색·공유**: `index.html` 4곳(description·og:description·twitter:description·JSON-LD)이 스냅샷에서 계산한 같은 문장(`러닝화 28개 중 발볼 넓은 사이즈 옵션이 있는 13개 모델(이 중 2E 5개·4E 2개, 중복 포함)`)을 써요. `og:image`(1200×630 `public/og-image.png`)·`twitter:card`·`JSON-LD(WebApplication)`; 모델·질문 정적 페이지마다 고유 canonical·OG·JSON-LD; `public/robots.txt`(전체 허용 + 사이트맵), `public/sitemap.xml`(정적 주소 37개).
 - **매장 말하기 카드**: 측정값, 사이즈 후보, 말해 보세요 문구, 대안 모델, 확인 질문 3~4개. 등급 경계 사진 추정값이면 작은 회색 한 줄. `카드 문구 복사`·`이 카드 저장하기`.
 - **04 카드 자간 수정**: Pretendard 가변 글꼴(굵기 780 이상)에서 앞에 따옴표가 오면 글꼴 `kern` 기능이 `A`–`S`를 벌려 `"A SICS`처럼 보이던 문제를, `.talk-say`에 `font-feature-settings: 'kern' 0`을 적용해 고쳤어요.
 - **문체**: 화면 문구는 해요체. 03번 실측 문장(`snapshot.json`)은 데이터라 원문 그대로예요.
@@ -230,8 +231,8 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 | `05-store-card.png` | 매장 말하기 카드 (복사됨 · 저장됨 · `ASICS` 자간 정상) |
 | `06-insight.png` | AI 추천에 빠진 것 (78% vs 14% · 13/7/8) |
 | `07-revisit.png` | 다시 오면 이어서 (최근 측정 · 찜한 모델 · 저장한 카드) |
-| `08-model-page.png` | 모델 전용 주소 (`?model=아식스-노바블라스트5`) |
-| `09-question-page.png` | 질문 전용 주소 (`?question=sports-running-best-general`) |
+| `08-model-page.png` | 모델 전용 주소 (`/model/아식스-노바블라스트5/`) |
+| `09-question-page.png` | 질문 전용 주소 (`/question/sports-running-best-general/`) |
 | `10-offline-notice.png` | 오프라인 안내 배너 |
 | `desktop-01-first.png` | 데스크톱 첫 화면 (1440×900) |
 | `desktop-02-insight.png` | 데스크톱 인사이트 2단 |
@@ -251,7 +252,7 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 | 매장 카드 기본 선택 | 확인 범위 안 우선으로 `ASICS Novablast 6` |
 | 매장 카드 복사·저장 | 버튼 `복사됨`·`저장됨`, 클립보드에 plainText 복사 확인 |
 | 이 기기 저장 | 측정 1 · 찜 1 · 카드 1 → 새로고침 뒤에도 유지 |
-| 모델·질문 전용 주소 | `?model=` 패널·강조 행, `?question=` 질문 패널 + 그 질문 모델만 (12개) |
+| 모델·질문 전용 주소 | `/model/<slug>/` 정적 페이지 직행·새로고침, `/question/<slug>/` 질문 패널 + 그 질문 모델만 (12개), 예전 `?model=`·`?question=` 호환 |
 | 오프라인 안내 | 배너 표시 + 기준일 + `다시 확인` |
 | 04 카드 `ASICS` 자간 | `font-feature-settings: "kern" 0` 적용 확인 |
 

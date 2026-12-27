@@ -1,9 +1,9 @@
 import { defineConfig } from 'vitest/config';
 
-// 정적 산출물(dist/)만 배포하는 Vite 구성. base './'라서 하위 경로·GitHub Pages·Vercel·
-// Cloudflare Pages 어디에 올려도 자산 경로가 깨지지 않는다.
+// 정적 산출물(dist/)만 배포하는 Vite 구성. 사이트 루트는 GitHub Pages 프로젝트 주소(/widefit/)라
+// 하위 정적 페이지(/widefit/model/<slug>/ 등)에서도 자산·아이콘 경로가 깨지지 않게 루트 기준으로 둔다.
 export default defineConfig({
-  base: './',
+  base: '/widefit/',
   build: {
     target: 'es2020',
     outDir: 'dist',

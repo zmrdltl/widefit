@@ -9,6 +9,8 @@
  * 을 보여 준다. 어느 경우에도 지금 보는 자료의 기준일(측정 주)을 함께 적는다.
  */
 
+import { classifyEdition, type EditionInfo } from '../lib/edition';
+
 export interface StatusMeta {
   edition: string;
   weekLabel: string;
@@ -17,20 +19,46 @@ export interface StatusMeta {
 
 export type MetaCheckClass =
   | { kind: 'same' }
+  | { kind: 'older' }
   | { kind: 'newer'; edition: string; weekLabel: string }
+  | { kind: 'conflict' }
   | { kind: 'invalid' };
 
-/** 최신 주 안내 파일(snapshot-meta.json) 응답을 현재 빌드와 비교한다. */
-export function classifyMetaCheck(currentEdition: string, payload: unknown): MetaCheckClass {
+/**
+ * 최신 주 안내 파일(snapshot-meta.json) 응답을 현재 빌드와 비교한다.
+ * edition 문자열만 보지 않고 edition과 weekStart를 함께 봐서 이전(older)·충돌(conflict)·무효(invalid)를 구분한다.
+ * 오래된 응답이나 날짜가 빠진 응답은 새 주로 오표시하지 않는다.
+ */
+export function classifyMetaCheck(current: EditionInfo, payload: unknown): MetaCheckClass {
   if (!payload || typeof payload !== 'object') return { kind: 'invalid' };
   const p = payload as Record<string, unknown>;
   if (typeof p.edition !== 'string' || p.edition.trim().length === 0) return { kind: 'invalid' };
-  if (p.edition === currentEdition) return { kind: 'same' };
-  return {
-    kind: 'newer',
+  const incoming: EditionInfo = {
     edition: p.edition,
-    weekLabel: typeof p.weekLabel === 'string' ? p.weekLabel : p.edition,
+    weekStart: typeof p.weekStart === 'string' ? p.weekStart : null,
   };
+  const relation = classifyEdition(current, incoming);
+  switch (relation) {
+    case 'same':
+      return { kind: 'same' };
+    case 'older':
+      return { kind: 'older' };
+    case 'newer': {
+      const edition = p.edition.trim();
+      const weekLabel = typeof p.weekLabel === 'string' && p.weekLabel.trim().length > 0 ? p.weekLabel : edition;
+      return { kind: 'newer', edition, weekLabel };
+    }
+    case 'conflict':
+      return { kind: 'conflict' };
+    default:
+      return { kind: 'invalid' };
+  }
+}
+
+/** 사이트 루트 기준으로 snapshot-meta.json 주소를 만든다(하위 모델·질문 페이지에서도 루트 파일을 읽는다). */
+export function snapshotMetaUrl(origin: string, baseUrl: string): string {
+  const base = baseUrl.length > 0 ? (baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`) : '/';
+  return new URL('snapshot-meta.json', new URL(base, origin)).toString();
 }
 
 export type BannerTone = 'info' | 'warn' | 'error';
@@ -57,7 +85,9 @@ export interface StatusHandle {
 export function mountStatus(root: HTMLElement, current: StatusMeta, options: StatusOptions = {}): StatusHandle {
   const slowMs = options.slowMs ?? 1800;
   const timeoutMs = options.timeoutMs ?? 6000;
-  const metaUrl = options.metaUrl ?? new URL('snapshot-meta.json', document.baseURI).toString();
+  const metaUrl =
+    options.metaUrl ??
+    snapshotMetaUrl(window.location.origin, import.meta.env.BASE_URL ?? '/widefit/');
   const baseNote = `지금은 ${current.weekStart} (${current.edition}) 측정 자료로 보여 드려요.`;
 
   let state: BannerState | null = null;
@@ -172,8 +202,9 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
         return;
       }
       const payload: unknown = await res.json();
-      const result = classifyMetaCheck(current.edition, payload);
-      if (result.kind === 'same') {
+      const result = classifyMetaCheck(current, payload);
+      if (result.kind === 'same' || result.kind === 'older') {
+        // 같은 주이거나 안내 파일이 지금 빌드보다 오래된 응답이면 새 주 알림을 하지 않는다.
         set(null);
         return;
       }
@@ -184,6 +215,10 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
           actionLabel: '새로고침',
           onAction: reload,
         });
+        return;
+      }
+      if (result.kind === 'conflict') {
+        showFailure('최신 측정 주 안내 파일이 지금 보고 있는 자료와 맞지 않아요.');
         return;
       }
       showFailure('최신 측정 주 안내 파일을 읽지 못했어요.');

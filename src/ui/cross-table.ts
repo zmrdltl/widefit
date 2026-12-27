@@ -21,6 +21,13 @@ import {
   type SizeRangeStatus,
 } from '../lib/recommend';
 import { el, qs } from './dom';
+import {
+  evidenceLinkText,
+  evidenceTierLabel,
+  GENRANK_FIXED_SOURCE_NOTE,
+  wideTierOf,
+} from '../../scripts/lib/page-meta.mjs';
+import { modelPagePath, questionPagePath } from '../lib/url-state';
 
 export interface CrossTableState {
   grade: GradeResult | null;
@@ -47,14 +54,14 @@ export function rowAnchorId(entitySlug: string): string {
   return `model-row-${encodeURIComponent(entitySlug)}`;
 }
 
-/** 모델 한 개 전용 주소 (같은 사이트 안 상대 주소). */
+/** 모델 한 개 전용 정적 페이지 주소. */
 export function modelPageHref(entitySlug: string): string {
-  return `?model=${encodeURIComponent(entitySlug)}`;
+  return modelPagePath(entitySlug);
 }
 
-/** 질문 한 개 전용 주소 (같은 사이트 안 상대 주소). */
+/** 질문 한 개 전용 정적 페이지 주소. */
 export function questionPageHref(slug: string): string {
-  return `?question=${encodeURIComponent(slug)}`;
+  return questionPagePath(slug);
 }
 
 export interface CrossTableView {
@@ -98,6 +105,24 @@ export function crossSourceNote(snapshot: Snapshot): string {
   return `러닝화 질문 ${shoeQuestions.length}개·답변 ${shoeAnswers}편에서 AI ${panelCount}곳 중 ${minAi}곳 이상이 언급한 모델 ${snapshot.models.length}개를 골랐어요(${entityClause}). ${checkedText}`;
 }
 
+/** 출처 등급별 모델 수 — 제조사 공식 / 판매처·리뷰 참고 / 미확인. */
+export function crossEvidenceCounts(snapshot: Snapshot): { manufacturer: number; thirdParty: number; none: number } {
+  const counts = { manufacturer: 0, thirdParty: 0, none: 0 };
+  for (const m of snapshot.models) {
+    const tier = wideSourceTier(m.wide);
+    if (tier === 'manufacturer') counts.manufacturer += 1;
+    else if (tier === 'third_party') counts.thirdParty += 1;
+    else counts.none += 1;
+  }
+  return counts;
+}
+
+/** 근거 링크 분리 안내 — 미확인(none)은 검증 근거가 아니라 참고 링크라고 밝힌다. */
+export function crossEvidenceNote(snapshot: Snapshot): string {
+  const c = crossEvidenceCounts(snapshot);
+  return `발볼 넓은 사이즈 근거: 제조사 공식 ${c.manufacturer}개 · 판매처·리뷰 참고 ${c.thirdParty}개 · 미확인 ${c.none}개. 미확인 ${c.none}개는 검증 근거가 아니라 참고 링크예요.`;
+}
+
 /** 모델 행 오른쪽 배지의 말 — 분모(6곳) 없이 몇 번 추천됐는지만 짧게 보여 준다. */
 export function modelAiBadgeText(aiCount: number): string {
   return `추천 ${aiCount}회`;
@@ -131,6 +156,7 @@ export function mountCrossTable(
   // 출처·조사 기준 설명 — 측정 주와 AI 이름, 어떤 답변을 셌는지·발볼 넓은 사이즈 여부를 언제 확인했는지.
   const sourceNote = crossSourceNote(snapshot);
   const mentionNote = crossMentionNote(snapshot);
+  const evidenceNote = crossEvidenceNote(snapshot);
 
   root.innerHTML = `
     <div class="cross-controls">
@@ -140,6 +166,8 @@ export function mountCrossTable(
           <p class="panel-line" data-out="panel"></p>
           <p class="source-meta" data-out="sourceMeta"></p>
           <p class="source-note" data-out="sourceNote"></p>
+          <p class="source-evidence" data-out="evidenceNote"></p>
+          <p class="source-canon" data-out="genrankNote"></p>
           <p class="source-mentions" data-out="mentionNote"></p>
           <div class="width-key" role="note" aria-label="신발 발볼 표기 안내 (남성 기준)">
             <p class="width-key-label">신발 발볼 표기 (남성 기준)</p>
@@ -176,6 +204,8 @@ export function mountCrossTable(
   const panelEl = qs(root, '[data-out="panel"]');
   const sourceMetaEl = qs(root, '[data-out="sourceMeta"]');
   const sourceNoteEl = qs(root, '[data-out="sourceNote"]');
+  const evidenceNoteEl = qs(root, '[data-out="evidenceNote"]');
+  const genrankNoteEl = qs(root, '[data-out="genrankNote"]');
   const mentionNoteEl = qs(root, '[data-out="mentionNote"]');
   const btnMine = qs<HTMLButtonElement>(root, '[data-filter="mine"]');
   const btnAll = qs<HTMLButtonElement>(root, '[data-filter="all"]');
@@ -194,6 +224,8 @@ export function mountCrossTable(
   panelEl.textContent = panelLine;
   sourceMetaEl.textContent = `측정 주: ${snapshot.meta.weekStart}부터 한 주 · 출처: ${snapshot.meta.source}`;
   sourceNoteEl.textContent = sourceNote;
+  evidenceNoteEl.textContent = evidenceNote;
+  genrankNoteEl.textContent = GENRANK_FIXED_SOURCE_NOTE;
   mentionNoteEl.textContent = mentionNote;
   qCountEl.textContent = `(${snapshot.questions.length}개)`;
 
@@ -378,14 +410,39 @@ export function mountCrossTable(
       title: '이 모델만 따로 여는 주소',
     }, ['모델 전용 주소']);
 
+    // 근거 링크 — 등급(제조사 공식 / 판매처·리뷰 참고 / 미확인)과 확인일을 함께 보여 준다.
+    // 미확인(none)은 검증 근거가 아니라 참고 링크다.
+    const evidenceTier = mock ? 'mock' : wideTierOf(model.wide);
+    const evidenceParts: Node[] = [];
+    if (model.wide.sourceUrl) {
+      evidenceParts.push(
+        el(
+          'a',
+          {
+            class: 'model-evidence',
+            href: model.wide.sourceUrl,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+            'data-evidence-tier': evidenceTier,
+          },
+          [evidenceLinkText(model.wide), el('span', { 'aria-hidden': 'true' }, [' ↗'])],
+        ),
+      );
+    } else {
+      evidenceParts.push(el('span', { class: 'model-evidence', 'data-evidence-tier': evidenceTier }, ['근거 링크 없음']));
+    }
+    evidenceParts.push(el('span', { class: 'evidence-meta' }, [`${evidenceTierLabel(model.wide)}${model.wide.checkedAt ? ` · 확인일 ${model.wide.checkedAt}` : ''}`]));
+    const evidence = el('span', { class: 'model-evidence-wrap', 'data-evidence-tier': evidenceTier }, evidenceParts);
+
     const link = el('a', {
       class: 'model-link',
       href: model.url,
       target: '_blank',
       rel: 'noopener noreferrer',
+      title: GENRANK_FIXED_SOURCE_NOTE,
     }, ['GenRank.com 모델 페이지 ', el('span', { 'aria-hidden': 'true' }, ['↗'])]);
 
-    li.append(el('div', { class: 'model-row-actions' }, [favBtn, share, link]));
+    li.append(el('div', { class: 'model-row-actions' }, [favBtn, share, evidence, link]));
     return li;
   }
 

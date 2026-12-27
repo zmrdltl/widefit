@@ -12,6 +12,7 @@ import {
   emptyStore,
   readStore,
   removeCard,
+  shouldReplaceSeen,
   toggleFavorite,
   writeStore,
   type MeasurementSource,
@@ -21,7 +22,7 @@ import {
   type StoredMeasurement,
   type StorageLike,
 } from './lib/storage';
-import { parseRoute, replaceRoute, routeTitle, type RouteState } from './lib/url-state';
+import { homePath, parseRoute, replaceRoute, routeTitle, type RouteState } from './lib/url-state';
 import { qs, qsa } from './ui/dom';
 import { mountCrossTable, rowAnchorId } from './ui/cross-table';
 import { mountInsight } from './ui/insight';
@@ -30,6 +31,17 @@ import { mountRevisit } from './ui/revisit';
 import { mountStatus } from './ui/status';
 import { copyToClipboard, mountStoreCard } from './ui/store-card-view';
 import { mountUnspoken } from './ui/unspoken';
+import {
+  buildModelDescription,
+  buildQuestionDescription,
+  buildSiteDescription,
+  evidenceLinkText,
+  evidenceTierLabel,
+  GENRANK_FIXED_SOURCE_NOTE,
+  ROOT_TITLE,
+  SITE_URL,
+  wideTierOf,
+} from '../scripts/lib/page-meta.mjs';
 
 interface AppState {
   measurement: MeasurementResult | null;
@@ -46,8 +58,8 @@ interface AppState {
   store: StoreData;
 }
 
-const BASE_TITLE = document.title;
-const BASE_DESCRIPTION = document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '';
+const BASE_TITLE = ROOT_TITLE;
+const BASE_DESCRIPTION = buildSiteDescription(snapshot);
 
 function safeLocalStorage(): StorageLike | null {
   try {
@@ -84,13 +96,14 @@ const state: AppState = {
   filterMine: false,
   selectedId: null,
   selectedByUser: false,
-  route: parseRoute(window.location.search),
+  route: parseRoute(window.location.search, window.location.pathname),
   seenDiff: initialSeenDiff,
   store: initialStore,
 };
 
 // 지난 방문 기록을 이번 스냅샷으로 갱신해 둔다(다음 방문에서 새 주 변화를 비교할 수 있게).
-if (!initialStore.seen || initialStore.seen.edition !== currentSeen.edition) {
+// 지금 스냅샷이 저장된 기록보다 분명히 새 주일 때만 덮어쓴다 — 오래된 캐시·충돌·weekStart 누락이면 기존 기록을 보존한다.
+if (shouldReplaceSeen(initialStore.seen, currentSeen)) {
   state.store = { ...state.store, seen: currentSeen };
   writeStore(state.store, storage);
 }
@@ -231,25 +244,29 @@ function updateDocMeta(): void {
   const question = activeQuestion();
   const title = routeTitle(state.route, model?.name ?? null, question?.text ?? null);
   document.title = title ?? BASE_TITLE;
+  const descText = model
+    ? buildModelDescription(model, snapshot)
+    : question
+      ? buildQuestionDescription(question)
+      : BASE_DESCRIPTION;
   const desc = document.querySelector('meta[name="description"]');
-  if (desc) {
-    if (model) {
-      const wideText = model.wide.options.length > 0
-        ? `발볼 넓은 사이즈 ${model.wide.options.join('·')}${sizeRangeLabel(model.wide) ? ` (${sizeRangeLabel(model.wide)})` : ''}`
-        : wideSummary(model.wide, mock);
-      desc.setAttribute(
-        'content',
-        `${model.name}(${model.brand}) — GenRank.com AI 6곳 중 ${model.aiCount}곳이 언급한 러닝화. ${wideText}. 출처: GenRank.com 2026-12-20 주 측정.`,
-      );
-    } else if (question) {
-      desc.setAttribute(
-        'content',
-        `${question.text} — GenRank.com 질문 답변 ${question.responsesTotal}편 중 발볼 관련 언급 ${question.wideMentionResponses}편. 이 질문에 나온 러닝화 모델과 발볼 넓은 사이즈를 한치수에서 봐요.`,
-      );
-    } else {
-      desc.setAttribute('content', BASE_DESCRIPTION);
-    }
-  }
+  if (desc) desc.setAttribute('content', descText);
+  // 화면 안에서 모델·질문·홈으로 옮길 때 공유·검색 메타도 함께 맞춘다.
+  const canonical = model
+    ? new URL(`model/${encodeURIComponent(model.entitySlug ?? model.id)}/`, SITE_URL).toString()
+    : question
+      ? new URL(`question/${encodeURIComponent(question.slug ?? question.id)}/`, SITE_URL).toString()
+      : SITE_URL;
+  document.querySelector('link[rel="canonical"]')?.setAttribute('href', canonical);
+  setMeta('property', 'og:url', canonical);
+  setMeta('property', 'og:title', document.title);
+  setMeta('property', 'og:description', descText);
+  setMeta('name', 'twitter:title', document.title);
+  setMeta('name', 'twitter:description', descText);
+}
+
+function setMeta(attr: 'name' | 'property', key: string, content: string): void {
+  document.querySelector(`meta[${attr}="${key}"]`)?.setAttribute('content', content);
 }
 
 // ── 모델·질문 전용 페이지 패널 ───────────────────────────────
@@ -263,7 +280,6 @@ function renderRoutePanel(): void {
     const wideText = m.wide.options.length > 0
       ? `발볼 넓은 사이즈: ${m.wide.options.join(' · ')}${sizeRangeLabel(m.wide) ? ` · ${sizeRangeLabel(m.wide)}` : ''} (${wideTierLabel(m.wide, mock)})`
       : `발볼 넓은 사이즈: ${wideSummary(m.wide, mock)} (${wideTierLabel(m.wide, mock)})`;
-    const checked = m.wide.checkedAt ? ` · 확인일 ${m.wide.checkedAt}` : '';
     const tier = wideSourceTier(m.wide);
     const panel = document.createElement('section');
     panel.className = 'route-panel';
@@ -283,7 +299,7 @@ function renderRoutePanel(): void {
     const wide = document.createElement('p');
     wide.className = 'route-wide';
     wide.dataset.tier = mock ? 'mock' : tier;
-    wide.textContent = `${wideText}${checked}`;
+    wide.textContent = wideText;
     panel.append(micro, h3, meta, wide);
 
     if (m.wide.note) {
@@ -292,6 +308,29 @@ function renderRoutePanel(): void {
       note.textContent = m.wide.note;
       panel.append(note);
     }
+
+    // 근거 링크 — 등급·확인일과 함께 직접 클릭할 수 있게 보여 준다. 미확인(none)은 참고 링크다.
+    const evidence = document.createElement('p');
+    evidence.className = 'route-evidence';
+    evidence.dataset.tier = mock ? 'mock' : wideTierOf(m.wide);
+    evidence.append(document.createTextNode(`근거: ${evidenceTierLabel(m.wide)}`));
+    if (m.wide.checkedAt) evidence.append(document.createTextNode(` · 확인일 ${m.wide.checkedAt}`));
+    if (m.wide.sourceUrl) {
+      evidence.append(document.createTextNode(' · '));
+      const evLink = document.createElement('a');
+      evLink.className = 'inline-link';
+      evLink.href = m.wide.sourceUrl;
+      evLink.target = '_blank';
+      evLink.rel = 'noopener noreferrer';
+      evLink.textContent = `${evidenceLinkText(m.wide)} ↗`;
+      evidence.append(evLink);
+    } else {
+      evidence.append(document.createTextNode(' · 근거 링크 없음'));
+    }
+    if (wideTierOf(m.wide) === 'none') {
+      evidence.append(document.createTextNode(' — 검증 근거가 아니라 참고 링크예요.'));
+    }
+    panel.append(evidence);
 
     const actions = document.createElement('div');
     actions.className = 'route-actions';
@@ -324,7 +363,7 @@ function renderRoutePanel(): void {
 
     const allLink = document.createElement('a');
     allLink.className = 'inline-link';
-    allLink.href = './';
+    allLink.href = homePath();
     allLink.textContent = '전체 목록으로';
     allLink.addEventListener('click', (ev) => {
       ev.preventDefault();
@@ -341,9 +380,14 @@ function renderRoutePanel(): void {
     genrank.target = '_blank';
     genrank.rel = 'noopener noreferrer';
     genrank.textContent = 'GenRank.com 모델 페이지 ↗';
+    genrank.title = GENRANK_FIXED_SOURCE_NOTE;
+
+    const genrankNote = document.createElement('p');
+    genrankNote.className = 'route-note route-source-note';
+    genrankNote.textContent = GENRANK_FIXED_SOURCE_NOTE;
 
     actions.append(selectBtn, shareBtn, allLink, genrank);
-    panel.append(actions);
+    panel.append(actions, genrankNote);
 
     const st = document.createElement('p');
     st.className = 'route-status';
@@ -386,6 +430,11 @@ function renderRoutePanel(): void {
     genrank.rel = 'noopener noreferrer';
     genrank.textContent = 'GenRank.com 질문 페이지 ↗';
     genrank.dataset.act = 'route-genrank';
+    genrank.title = GENRANK_FIXED_SOURCE_NOTE;
+
+    const genrankNote = document.createElement('p');
+    genrankNote.className = 'route-note route-source-note';
+    genrankNote.textContent = GENRANK_FIXED_SOURCE_NOTE;
 
     const shareBtn = document.createElement('button');
     shareBtn.type = 'button';
@@ -400,7 +449,7 @@ function renderRoutePanel(): void {
 
     const allLink = document.createElement('a');
     allLink.className = 'inline-link';
-    allLink.href = './';
+    allLink.href = homePath();
     allLink.textContent = '전체 목록으로';
     allLink.addEventListener('click', (ev) => {
       ev.preventDefault();
@@ -410,7 +459,7 @@ function renderRoutePanel(): void {
     });
 
     actions.append(genrank, shareBtn, allLink);
-    panel.append(actions);
+    panel.append(actions, genrankNote);
 
     const st = document.createElement('p');
     st.className = 'route-status';
@@ -436,7 +485,7 @@ function renderRoutePanel(): void {
     p.textContent = '주소에 적힌 모델을 찾지 못했어요. 측정 주가 바뀌면서 목록이 달라졌을 수 있어요.';
     const a = document.createElement('a');
     a.className = 'inline-link';
-    a.href = './';
+    a.href = homePath();
     a.textContent = '전체 목록으로';
     missing.append(p, a);
     root.replaceChildren(missing);
@@ -453,7 +502,7 @@ function renderRoutePanel(): void {
     p.textContent = '주소에 적힌 질문을 찾지 못했어요. 질문 목록은 아래 "이번 주 측정 질문"에서 볼 수 있어요.';
     const a = document.createElement('a');
     a.className = 'inline-link';
-    a.href = './';
+    a.href = homePath();
     a.textContent = '전체 목록으로';
     missing.append(p, a);
     root.replaceChildren(missing);

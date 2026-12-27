@@ -72,6 +72,14 @@ export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): Re
       ];
       if (seenDiff.added.length > 0) weekLines.push(`새로 들어온 모델: ${namesLine(seenDiff.added, models)}`);
       if (seenDiff.removed.length > 0) weekLines.push(`빠진 모델: ${namesLine(seenDiff.removed, models)}`);
+    } else if (seenDiff.hasPrevious && seenDiff.relation === 'older') {
+      weekLines = [
+        '지금 보고 있는 자료가 지난 방문보다 오래된 자료예요. 기존에 본 기록과 추천 목록은 그대로 두었어요.',
+      ];
+    } else if (seenDiff.hasPrevious && (seenDiff.relation === 'conflict' || seenDiff.relation === 'invalid')) {
+      weekLines = [
+        '지난 방문 기록과 지금 자료의 측정 주를 맞춰 확인할 수 없어요. 기존에 본 기록은 그대로 두었어요.',
+      ];
     } else if (seenDiff.hasPrevious) {
       weekLines = [
         '지난 방문과 같은 주 데이터예요. 다음 주 일요일 측정이 나오면 바뀐 모델을 여기서 알려 드려요.',

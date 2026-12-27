@@ -3,7 +3,7 @@ import html from '../../index.html?raw';
 import liveJson from '../data/snapshot.json';
 import type { Snapshot } from '../data/types';
 import { classifyWidth } from '../lib/grade';
-import { crossMentionNote, crossSourceNote, filterButtonLabel, modelAiBadgeText } from './cross-table';
+import { crossEvidenceCounts, crossEvidenceNote, crossMentionNote, crossSourceNote, filterButtonLabel, modelAiBadgeText } from './cross-table';
 
 const live = liveJson as unknown as Snapshot;
 
@@ -96,5 +96,34 @@ describe('섹션 제목 3곳 — 일상어 라벨', () => {
     expect(html).not.toContain('AI 추천 × 발볼 교차표');
     expect(html).not.toContain('AI가 말하지 않은 것');
     expect(html).not.toContain('AI 언급');
+  });
+});
+
+describe('근거 링크 — 제조사 공식 16 / 판매처·리뷰 참고 4 / 미확인 8 분리', () => {
+  it('출처 등급별 모델 수가 16 · 4 · 8 이다', () => {
+    expect(crossEvidenceCounts(live)).toEqual({ manufacturer: 16, thirdParty: 4, none: 8 });
+    expect(live.models.length).toBe(28);
+  });
+
+  it('출처 접힘 문구가 세 등급을 나눠 세고 미확인은 참고 링크라고 밝힌다', () => {
+    const note = crossEvidenceNote(live);
+    expect(note).toContain('제조사 공식 16개');
+    expect(note).toContain('판매처·리뷰 참고 4개');
+    expect(note).toContain('미확인 8개');
+    expect(note).toContain('검증 근거가 아니라 참고 링크');
+  });
+
+  it('모든 모델에 sourceUrl·checkedAt(2026-12-26)이 있고 미확인 모델은 verified=false다', () => {
+    for (const m of live.models) {
+      expect(typeof m.wide.sourceUrl).toBe('string');
+      expect(m.wide.sourceUrl!.length).toBeGreaterThan(10);
+      expect(m.wide.checkedAt).toBe('2026-12-26');
+      if (m.wide.sourceKind === 'none') {
+        expect(m.wide.verified).toBe(false);
+        expect(m.wide.options.filter((o) => o.trim().length > 0)).toEqual([]);
+      } else {
+        expect(m.wide.verified).toBe(true);
+      }
+    }
   });
 });

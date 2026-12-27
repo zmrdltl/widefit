@@ -6,11 +6,22 @@ import html from '../../index.html?raw';
 import liveJson from './snapshot.json';
 import type { Snapshot } from './types';
 import { buildRobots, buildSitemap, buildSnapshotMeta, SITE_URL } from '../../scripts/write-seo-files.mjs';
+import {
+  buildModelDescription,
+  buildModelTitle,
+  buildQuestionDescription,
+  buildQuestionTitle,
+  buildSiteDescription,
+  wideOptionStats,
+} from '../../scripts/lib/page-meta.mjs';
+import { renderModelPage, renderNotFoundPage, renderQuestionPage } from '../../scripts/build-static-pages.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const live = liveJson as unknown as Snapshot;
 const pub = (name: string) => readFileSync(path.join(ROOT, 'public', name), 'utf8');
 const pubBytes = (name: string) => readFileSync(path.join(ROOT, 'public', name));
+const modelUrlOf = (slug: string) => `${SITE_URL}model/${encodeURIComponent(slug)}/`;
+const questionUrlOf = (slug: string) => `${SITE_URL}question/${encodeURIComponent(slug)}/`;
 
 describe('검색·공유 파일 (public/)', () => {
   it('robots.txt — 전체 허용, noindex/차단 없음, 사이트맵 주소 포함', () => {
@@ -23,19 +34,23 @@ describe('검색·공유 파일 (public/)', () => {
     expect(robots.toLowerCase()).not.toContain('noindex');
   });
 
-  it('sitemap.xml — 첫 화면 + 모델 28개(?model=) + 질문 8개(?question=) = 37개 주소', () => {
+  it('sitemap.xml — 첫 화면 + 모델 28개(/model/<slug>/) + 질문 8개(/question/<slug>/) = 37개 정적 주소', () => {
     const sitemap = pub('sitemap.xml');
     expect(sitemap).toBe(buildSitemap(live));
     expect(sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     expect(locs.length).toBe(1 + live.models.length + live.questions.length);
+    expect(locs.length).toBe(37);
     expect(locs[0]).toBe(SITE_URL);
     for (const m of live.models) {
-      expect(locs).toContain(`${SITE_URL}?model=${encodeURIComponent(m.entitySlug ?? m.id)}`);
+      expect(locs).toContain(modelUrlOf(m.entitySlug ?? m.id));
     }
     for (const q of live.questions) {
-      expect(locs).toContain(`${SITE_URL}?question=${encodeURIComponent(q.slug ?? q.id)}`);
+      expect(locs).toContain(questionUrlOf(q.slug ?? q.id));
     }
+    // 예전 query 주소(?model=·?question=)는 sitemap에 남기지 않는다
+    expect(sitemap).not.toContain('?model=');
+    expect(sitemap).not.toContain('?question=');
     expect(sitemap).toContain('<lastmod>2026-12-25</lastmod>');
   });
 
@@ -63,7 +78,55 @@ describe('검색·공유 파일 (public/)', () => {
   });
 });
 
+describe('스냅샷 와이드 옵션 수치 — 전체 13 · 2E 5 · 4E 2 · 합집합 5', () => {
+  it('snapshot.json에서 다시 세어도 28모델 / 전체 와이드 13 / 정확 2E 5 / 정확 4E 2 / 합집합 5다', () => {
+    const stats = wideOptionStats(live);
+    expect(stats.total).toBe(28);
+    expect(stats.wideYes).toBe(13);
+    expect(stats.exact2E).toBe(5);
+    expect(stats.exact4E).toBe(2);
+    expect(stats.union2E4E).toBe(5);
+    expect(stats.otherWide).toBe(8);
+    // 2E 5개와 4E 2개는 13개 전체가 아니라 그중 일부다 (7개로 세지 않는다)
+    expect(stats.exact2E + stats.exact4E).not.toBe(stats.union2E4E);
+    expect(stats.exact2E + stats.exact4E).toBe(7);
+    expect(stats.union2E4E).not.toBe(7);
+    // 직접 원본에서 센 값과 같다
+    const wideModels = live.models.filter((m) => m.wide.options.some((o) => o.trim().length > 0));
+    expect(wideModels.length).toBe(13);
+    const literal2E = wideModels.filter((m) => m.wide.options.some((o) => /(^|[^a-z0-9])2e([^a-z0-9]|$)/i.test(o.trim())));
+    const literal4E = wideModels.filter((m) => m.wide.options.some((o) => /(^|[^a-z0-9])4e([^a-z0-9]|$)/i.test(o.trim())));
+    expect(literal2E.length).toBe(5);
+    expect(literal4E.length).toBe(2);
+    expect(new Set([...literal2E, ...literal4E].map((m) => m.id)).size).toBe(5);
+  });
+
+  it('설명 문구는 스냅샷 수치로 만들고 13개=2E·4E라고 잘못 말하지 않는다', () => {
+    const desc = buildSiteDescription(live);
+    expect(desc).toContain('러닝화 28개 중');
+    expect(desc).toContain('발볼 넓은 사이즈 옵션이 있는 13개 모델(이 중 2E 5개·4E 2개, 중복 포함)');
+    expect(desc).not.toContain('2E·4E)가 확인된 13개');
+    expect(desc).not.toContain('2E 7개');
+    expect(desc).not.toContain('와이드 옵션');
+  });
+});
+
 describe('index.html — 검색·공유 메타', () => {
+  it('description · og:description · twitter:description · JSON-LD 4곳이 스냅샷 기반 같은 문구다', () => {
+    const desc = buildSiteDescription(live);
+    const metaDesc = html.match(/<meta\s+name="description"\s+content="([^"]*)"\s*\/>/)?.[1];
+    const ogDesc = html.match(/<meta\s+property="og:description"\s+content="([^"]*)"\s*\/>/)?.[1];
+    const twDesc = html.match(/<meta\s+name="twitter:description"\s+content="([^"]*)"\s*\/>/)?.[1];
+    expect(metaDesc).toBe(desc);
+    expect(ogDesc).toBe(desc);
+    expect(twDesc).toBe(desc);
+    const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    expect(ld).not.toBeNull();
+    const data = JSON.parse(ld![1]!) as { '@graph': Array<Record<string, unknown>> };
+    const app = data['@graph'].find((g) => g['@type'] === 'WebApplication')!;
+    expect(app.description).toBe(desc);
+  });
+
   it('canonical · og:image(절대 주소, 1200×630) · twitter:card · og:url', () => {
     expect(html).toContain(`<link rel="canonical" href="${SITE_URL}"`);
     expect(html).toContain(`<meta property="og:url" content="${SITE_URL}"`);
@@ -73,6 +136,7 @@ describe('index.html — 검색·공유 메타', () => {
     expect(html).toContain('<meta name="twitter:card" content="summary_large_image"');
     expect(html).toContain(`<meta name="twitter:image" content="${SITE_URL}og-image.png"`);
     expect(html).toContain('<meta name="robots" content="index,follow"');
+    expect(html).toContain('<link rel="icon" href="/favicon.svg"');
   });
 
   it('JSON-LD WebApplication 이 유효한 JSON이고 이름·무료·URL·GenRank 데이터 출처를 담는다', () => {
@@ -109,3 +173,88 @@ describe('index.html — 검색·공유 메타', () => {
     expect(hero).toContain('href="#revisit"');
   });
 });
+
+describe('정적 모델·질문 HTML — 고유 제목·canonical·OG·JSON-LD·첫 HTML 요약', () => {
+  const model = live.models.find((m) => m.entitySlug === '아식스-노바블라스트5')!;
+  const noneModel = live.models.find((m) => m.entitySlug === 'nike-alphafly-3-2')!;
+  const question = live.questions.find((q) => q.slug === 'sports-running-best-general')!;
+
+  it('모델 페이지 — 한글 slug canonical·고유 제목·설명·OG·JSON-LD·첫 HTML 요약', () => {
+    const page = renderModelPage(html, model, live);
+    const title = buildModelTitle(model);
+    const desc = buildModelDescription(model, live);
+    const canonical = modelUrlOf(model.entitySlug!);
+    expect(page).toContain(`<title>${title}</title>`);
+    expect(page).toContain(`<meta name="description" content="${desc}" />`);
+    expect(page).toContain(`<link rel="canonical" href="${canonical}" />`);
+    expect(page).toContain(`<meta property="og:url" content="${canonical}" />`);
+    expect(page).toContain(`<meta property="og:title" content="${title}" />`);
+    expect(page).toContain(`<meta name="twitter:title" content="${title}" />`);
+    expect(page).toContain(`<meta property="og:description" content="${desc}" />`);
+    expect(page).toContain(canonical);
+    // JSON-LD가 페이지 고유 WebPage + BreadcrumbList로 바뀐다
+    const ld = page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    const data = JSON.parse(ld![1]!) as { '@graph': Array<Record<string, unknown>> };
+    const webPage = data['@graph'].find((g) => g['@type'] === 'WebPage')!;
+    expect(webPage.url).toBe(canonical);
+    expect(webPage.name).toBe(title);
+    expect(data['@graph'].some((g) => g['@type'] === 'BreadcrumbList')).toBe(true);
+    // 첫 HTML 요약 — 스크립트 없이도 모델 이름·근거 링크·안내가 보인다
+    const summary = page.slice(page.indexOf('<div id="route-root">'), page.indexOf('<div id="cross-table-root">'));
+    expect(summary).toContain(model.name);
+    expect(summary).toContain('모델 전용 주소');
+    expect(summary).toContain(escapeAttr(model.wide.sourceUrl!));
+    expect(summary).toContain('제조사 공식 근거 보기');
+    expect(summary).toContain('확인일 2026-12-26');
+    expect(summary).toContain('당시 스냅샷 기준 · 고정 원문 링크 미확보');
+    expect(summary).toContain('href="/widefit/"');
+    expect(summary).toContain('전체 목록으로');
+  });
+
+  it('미확인(sourceKind=none) 모델은 참고 링크(검증 근거 아님)로 분리해 표시한다', () => {
+    const page = renderModelPage(html, noneModel, live);
+    const summary = page.slice(page.indexOf('<div id="route-root">'), page.indexOf('<div id="cross-table-root">'));
+    expect(summary).toContain('미확인');
+    expect(summary).toContain('참고 링크(검증 근거 아님)');
+    expect(summary).toContain('검증 근거가 아니라 참고 링크예요');
+  });
+
+  it('질문 페이지 — 고유 제목·canonical·OG·JSON-LD·첫 HTML 요약(모델 목록 포함)', () => {
+    const page = renderQuestionPage(html, question, live);
+    const title = buildQuestionTitle(question);
+    const desc = buildQuestionDescription(question);
+    const canonical = questionUrlOf(question.slug!);
+    expect(page).toContain(`<title>${title}</title>`);
+    expect(page).toContain(`<meta name="description" content="${desc}" />`);
+    expect(page).toContain(`<link rel="canonical" href="${canonical}" />`);
+    expect(page).toContain(`<meta property="og:url" content="${canonical}" />`);
+    expect(page).toContain(`<meta property="og:title" content="${title}" />`);
+    expect(page).toContain(`<meta name="twitter:description" content="${desc}" />`);
+    const ld = page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    const data = JSON.parse(ld![1]!) as { '@graph': Array<Record<string, unknown>> };
+    expect(data['@graph'].find((g) => g['@type'] === 'WebPage')!.url).toBe(canonical);
+    const summary = page.slice(page.indexOf('<div id="route-root">'), page.indexOf('<div id="cross-table-root">'));
+    expect(summary).toContain(question.text);
+    expect(summary).toContain('질문 전용 주소');
+    expect(summary).toContain(escapeAttr(question.url));
+    expect(summary).toContain('당시 스냅샷 기준 · 고정 원문 링크 미확보');
+    // 이 질문 답변에 나온 모델 이름과 각 모델 정적 주소가 첫 HTML에 있다
+    const related = live.models.filter((m) => m.appearances.some((a) => a.questionId === question.id));
+    expect(related.length).toBeGreaterThan(0);
+    for (const m of related) {
+      expect(summary).toContain(m.name);
+      expect(summary).toContain(`/widefit/model/${encodeURIComponent(m.entitySlug ?? m.id)}/`);
+    }
+  });
+
+  it('404.html — 루트 앱을 쓰되 noindex로 둔다', () => {
+    const page = renderNotFoundPage(html);
+    expect(page).toContain('<meta name="robots" content="noindex" />');
+    expect(page).toContain('<div id="route-root"></div>');
+    expect(page).toContain('id="measure"');
+  });
+});
+
+function escapeAttr(value: string): string {
+  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}

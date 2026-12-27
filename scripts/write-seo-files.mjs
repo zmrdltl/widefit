@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * 빌드 전에 공개 폴더(public/)의 검색·공유 파일을 스냅샷에서 만든다.
- *   - public/sitemap.xml        : 첫 화면 + 모델 28개(?model=) + 질문 8개(?question=) 주소
+ *   - public/sitemap.xml        : 첫 화면 + 모델 28개(/model/<slug>/) + 질문 8개(/question/<slug>/) 정적 주소
  *   - public/robots.txt         : 전체 허용 + 사이트맵 위치
  *   - public/snapshot-meta.json : 화면이 열릴 때 '더 새 측정 주가 있나' 비교하는 작은 파일
  *
@@ -10,11 +10,12 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SITE_URL } from './lib/page-meta.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SNAPSHOT = path.join(ROOT, 'src', 'data', 'snapshot.json');
 const PUBLIC = path.join(ROOT, 'public');
-export const SITE_URL = 'https://zmrdltl.github.io/widefit/';
+export { SITE_URL };
 
 const snapshot = JSON.parse(readFileSync(SNAPSHOT, 'utf8'));
 const meta = snapshot.meta ?? {};
@@ -32,11 +33,11 @@ export function xmlEscape(s) {
 }
 
 export function modelUrl(entitySlug) {
-  return `${SITE_URL}?model=${encodeURIComponent(entitySlug)}`;
+  return `${SITE_URL}model/${encodeURIComponent(entitySlug)}/`;
 }
 
 export function questionUrl(slug) {
-  return `${SITE_URL}?question=${encodeURIComponent(slug)}`;
+  return `${SITE_URL}question/${encodeURIComponent(slug)}/`;
 }
 
 export function buildSitemap(snap) {

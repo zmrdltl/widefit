@@ -8,6 +8,7 @@
     "dev": "vite --host 127.0.0.1",
     "prebuild": "node scripts/write-seo-files.mjs",
     "build": "tsc --noEmit && vite build",
+    "postbuild": "node scripts/build-static-pages.mjs",
     "seo": "node scripts/write-seo-files.mjs",
     "og": "python3 scripts/make-og-image.py",
     "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",

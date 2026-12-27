@@ -10,6 +10,7 @@ import {
   formatSavedAt,
   readStore,
   removeCard,
+  shouldReplaceSeen,
   toggleFavorite,
   writeStore,
   type SeenSnapshot,
@@ -156,11 +157,76 @@ describe('storage — 새 주 측정 비교 (diffSeen)', () => {
   it('새 주에는 새로 들어온·빠진 모델과 넓은 사이즈 변화를 센다', () => {
     const d = diffSeen(mk('2026-52주', ['a', 'b', 'c'], ['a']), mk('2026-53주', ['a', 'c', 'd'], ['a', 'd']));
     expect(d.newWeek).toBe(true);
+    expect(d.relation).toBe('newer');
     expect(d.previousWeekLabel).toBe('2026년 12월 20일 주');
     expect(d.added).toEqual(['d']);
     expect(d.removed).toEqual(['b']);
     expect(d.wideAdded).toEqual(['d']);
     expect(d.wideRemoved).toEqual([]);
+  });
+
+  it('지금 스냅샷이 지난 기록보다 오래된 주(older)면 새 주 알림과 추가·삭제 목록을 만들지 않는다', () => {
+    const d = diffSeen(mk('2026-53주', ['a', 'b'], ['a']), mk('2026-52주', ['a', 'c'], ['c']));
+    expect(d.hasPrevious).toBe(true);
+    expect(d.relation).toBe('older');
+    expect(d.newWeek).toBe(false);
+    expect(d.added).toEqual([]);
+    expect(d.removed).toEqual([]);
+    expect(d.wideAdded).toEqual([]);
+    expect(d.wideRemoved).toEqual([]);
+  });
+
+  it('같은 edition에 다른 날짜·잘못된 날짜면 conflict/invalid로 신규 주를 표시하지 않는다', () => {
+    const conflictCur: SeenSnapshot = { ...mk('2026-52주', ['a', 'c'], ['a']), weekStart: '2026-12-27' };
+    const c = diffSeen(mk('2026-52주', ['a', 'b'], ['a']), conflictCur);
+    expect(c.relation).toBe('conflict');
+    expect(c.newWeek).toBe(false);
+    expect(c.added).toEqual([]);
+    expect(c.removed).toEqual([]);
+
+    const badCur: SeenSnapshot = { ...mk('2026-53주', ['a', 'c'], ['a']), weekStart: '2026-02-30' };
+    const i = diffSeen(mk('2026-52주', ['a', 'b'], ['a']), badCur);
+    expect(i.relation).toBe('invalid');
+    expect(i.newWeek).toBe(false);
+    expect(i.added).toEqual([]);
+    expect(i.removed).toEqual([]);
+  });
+
+  it('구버전 저장값(weekStart 누락)은 invalid로 읽고 신규 주로 추정하거나 덮어쓰지 않는다', () => {
+    const mem = new MemoryStorage();
+    // weekStart가 없던 구버전 seen 기록
+    mem.setItem(
+      STORE_KEY,
+      JSON.stringify({
+        version: 1,
+        measurements: [],
+        favorites: [],
+        cards: [],
+        seen: { edition: '2026-52주', weekLabel: '2026년 12월 20일 주', modelIds: ['a'], wideYesIds: ['a'], at: '2026-12-21T00:00:00Z' },
+      }),
+    );
+    const store = readStore(mem);
+    expect(store.seen).not.toBeNull();
+    expect(store.seen?.weekStart).toBe('');
+    const current = mk('2026-53주', ['a', 'b'], ['a', 'b']);
+    const d = diffSeen(store.seen, current);
+    expect(d.hasPrevious).toBe(true);
+    expect(d.relation).toBe('invalid');
+    expect(d.newWeek).toBe(false);
+    expect(d.added).toEqual([]);
+    expect(d.removed).toEqual([]);
+    // 기존 seen 보존 — 덮어쓰지 않는다
+    expect(shouldReplaceSeen(store.seen, current)).toBe(false);
+  });
+
+  it('shouldReplaceSeen은 처음 방문과 분명히 새 주일 때만 true', () => {
+    const prev = mk('2026-52주', ['a'], ['a']);
+    expect(shouldReplaceSeen(null, mk('2026-52주', ['a'], ['a']))).toBe(true);
+    expect(shouldReplaceSeen(prev, mk('2026-52주', ['a'], ['a']))).toBe(false);
+    expect(shouldReplaceSeen(prev, mk('2026-53주', ['a', 'b'], ['a']))).toBe(true);
+    expect(shouldReplaceSeen(mk('2026-53주', ['a'], ['a']), prev)).toBe(false);
+    expect(shouldReplaceSeen(prev, { ...mk('2026-52주', ['a'], ['a']), weekStart: '2026-12-27' })).toBe(false);
+    expect(shouldReplaceSeen(prev, { ...mk('2026-53주', ['a'], ['a']), weekStart: '2026-02-30' })).toBe(false);
   });
 
   it('날짜 표기 — KST 12월 27일 18:42', () => {

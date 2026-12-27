@@ -886,6 +886,8 @@ a {
 
 .source-meta,
 .source-note,
+.source-evidence,
+.source-canon,
 .source-mentions {
   margin: 0;
   font-size: 12px;
@@ -2093,6 +2095,23 @@ a {
   color: var(--ink-soft);
 }
 
+.route-evidence {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.question-models {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
 .route-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2145,6 +2164,35 @@ a {
   color: var(--accent-strong);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.model-evidence-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  max-width: 100%;
+}
+
+.model-evidence {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 12.5px;
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.model-evidence[data-evidence-tier="none"] {
+  color: var(--ink-soft);
+}
+
+.evidence-meta {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
 }
 
 .fav-btn {

@@ -7,6 +7,7 @@
  * - JSON 하나(`hanchisu.v1`)로 두고, 형식이 깨졌으면 빈 기록으로 시작한다.
  */
 
+import { classifyEdition, type EditionRelation } from './edition';
 import type { Sex } from './grade';
 
 export const STORE_KEY = 'hanchisu.v1';
@@ -287,7 +288,9 @@ export function removeCard(data: StoreData, id: string): StoreData {
 
 export interface SeenDiff {
   hasPrevious: boolean;
-  /** 지난 방문과 측정 주가 달라졌는지 */
+  /** 지난 방문 기록과 지금 스냅샷의 측정 주 관계. 비교할 기록이 없으면 null */
+  relation: EditionRelation | null;
+  /** 지금 스냅샷이 지난 방문보다 정말 새 주일 때만 true */
   newWeek: boolean;
   previousWeekLabel: string;
   added: string[];
@@ -296,13 +299,32 @@ export interface SeenDiff {
   wideRemoved: string[];
 }
 
-/** 지난 방문 때 본 추천 목록과 지금 목록을 비교한다. */
+/**
+ * 지난 방문 때 본 추천 목록과 지금 목록을 비교한다.
+ * edition이 다르다는 이유만으로 새 주라고 하지 않고 edition과 weekStart를 함께 본다.
+ * older·conflict·invalid(예: weekStart가 빠진 구버전 저장값)이면 신규 주 알림도,
+ * 추가·삭제 목록도 만들지 않고 기존 최신 기록을 그대로 둔다.
+ */
 export function diffSeen(prev: SeenSnapshot | null, current: SeenSnapshot): SeenDiff {
   if (!prev) {
     return {
       hasPrevious: false,
+      relation: null,
       newWeek: false,
       previousWeekLabel: '',
+      added: [],
+      removed: [],
+      wideAdded: [],
+      wideRemoved: [],
+    };
+  }
+  const relation = classifyEdition(prev, current);
+  if (relation !== 'newer') {
+    return {
+      hasPrevious: true,
+      relation,
+      newWeek: false,
+      previousWeekLabel: prev.weekLabel,
       added: [],
       removed: [],
       wideAdded: [],
@@ -315,13 +337,24 @@ export function diffSeen(prev: SeenSnapshot | null, current: SeenSnapshot): Seen
   const curWide = new Set(current.wideYesIds);
   return {
     hasPrevious: true,
-    newWeek: prev.edition !== current.edition,
+    relation,
+    newWeek: true,
     previousWeekLabel: prev.weekLabel,
     added: current.modelIds.filter((id) => !prevIds.has(id)),
     removed: prev.modelIds.filter((id) => !curIds.has(id)),
     wideAdded: current.wideYesIds.filter((id) => !prevWide.has(id)),
     wideRemoved: prev.wideYesIds.filter((id) => !curWide.has(id)),
   };
+}
+
+/**
+ * 지금 스냅샷(current)으로 저장된 seen을 덮어써도 되는지.
+ * 처음 방문이거나 지금 스냅샷이 저장된 기록보다 분명히 새 주일 때만 true.
+ * older·conflict·invalid(weekStart 누락)이면 기존 seen을 보존한다.
+ */
+export function shouldReplaceSeen(prev: SeenSnapshot | null, current: SeenSnapshot): boolean {
+  if (!prev) return true;
+  return classifyEdition(prev, current) === 'newer';
 }
 
 /** '지난 측정 대비' 한 줄 — 숫자 변화와 등급 변화. 비교할 이전 기록이 없으면 null. */
