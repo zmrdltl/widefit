@@ -30,13 +30,19 @@ export interface MeasureChange {
   grade: GradeResult | null;
   /** 현재 선택한 성별 기준 */
   sex: Sex;
+  /** 측정을 시작한 방법 — 저장할 측정 기록의 출처로 쓴다 */
+  mode: Mode;
 }
 
 export interface MeasureViewHandle {
   reset: () => void;
+  /** 첫 화면의 '데모 사진으로 바로 해보기' 버튼에서 호출 */
+  startDemo: () => void;
+  /** 저장해 둔 측정 숫자로 다시 보기 */
+  applySaved: (input: { lengthMm: number; widthMm: number; sex: Sex }) => void;
 }
 
-type Mode = 'idle' | 'photo' | 'demo' | 'manual';
+export type Mode = 'idle' | 'photo' | 'demo' | 'manual';
 type HandleKey = 'card.tl' | 'card.tr' | 'card.br' | 'card.bl' | 'toe' | 'heel' | 'ballInner' | 'ballOuter';
 
 interface HandleMeta {
@@ -101,7 +107,7 @@ const TEMPLATE = `
   <input type="file" accept="image/*" capture="environment" data-input="camera" hidden>
   <input type="file" accept="image/*" data-input="library" hidden>
 </div>
-<p class="privacy-note"><span class="privacy-mark" aria-hidden="true">기기 안에서만</span> 사진은 이 브라우저 메모리 안에서만 처리하고, 서버로 보내거나 저장하지 않아요.</p>
+<p class="privacy-note"><span class="privacy-mark" aria-hidden="true">기기 안에서만</span> 사진은 서버로 보내거나 기기에 저장하지 않아요. 측정 숫자·찜한 모델만 이 기기 브라우저에 저장돼요.</p>
 
 <div class="readout" aria-live="polite">
   <div class="readout-head">
@@ -439,7 +445,7 @@ export function mountMeasureView(
 
     updateReadout();
     scheduleDraw();
-    options.onChange({ measurement: usable, grade, sex: state.sex });
+    options.onChange({ measurement: usable, grade, sex: state.sex, mode: state.mode });
   }
 
   /** 직전 결과·추천·매장 카드를 지우고 처음 상태로 돌린다. message가 있으면 안내로 보여 준다. */
@@ -745,5 +751,20 @@ export function mountMeasureView(
   // 첫 렌더
   updateReadout();
 
-  return { reset: resetAll };
+  function applySaved(input: { lengthMm: number; widthMm: number; sex: Sex }): void {
+    state.sex = input.sex;
+    for (const radio of qsa<HTMLInputElement>(root, 'input[name="sex"]')) {
+      radio.checked = radio.value === input.sex;
+    }
+    state.mode = 'manual';
+    state.manual = { lengthMm: input.lengthMm, widthMm: input.widthMm };
+    state.adjust = { lengthDeltaMm: 0, widthDeltaMm: 0 };
+    sliderLength.value = '0';
+    sliderWidth.value = '0';
+    showEmpty();
+    caption.hidden = true;
+    recompute();
+  }
+
+  return { reset: resetAll, startDemo, applySaved };
 }

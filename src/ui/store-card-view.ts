@@ -5,7 +5,7 @@
 import type { RecommendationModel, Snapshot } from '../data/types';
 import type { GradeResult, Sex } from '../lib/grade';
 import type { MeasurementResult } from '../lib/measure';
-import { buildStoreCard, footWidthLegend, type StoreCardContent } from '../lib/store-card';
+import { buildStoreCard, footWidthLegend, type StoreCardContent, type StoreCardInput } from '../lib/store-card';
 import { el, qs } from './dom';
 
 export interface StoreCardViewState {
@@ -21,8 +21,27 @@ export interface StoreCardView {
   update: (state: StoreCardViewState) => void;
 }
 
+export interface StoreCardSaved {
+  modelId: string | null;
+  modelName: string | null;
+  modelSlug: string | null;
+  say: string;
+  text: string;
+}
+
+export interface StoreCardCallbacks {
+  /** '이 카드 저장하기' — 이 기기(localStorage)에 카드 문구를 남긴다 */
+  onSave?: (card: StoreCardSaved) => void;
+}
+
 const COPY_LABEL = '카드 문구 복사';
 const COPIED_LABEL = '복사됨';
+const SAVE_LABEL = '이 카드 저장하기';
+const SAVED_LABEL = '저장됨';
+
+export async function copyToClipboard(text: string): Promise<boolean> {
+  return copyText(text);
+}
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -50,7 +69,7 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function mountStoreCard(root: HTMLElement, snapshot: Snapshot): StoreCardView {
+export function mountStoreCard(root: HTMLElement, snapshot: Snapshot, callbacks: StoreCardCallbacks = {}): StoreCardView {
   const mock = snapshot.meta.mode === 'MOCK';
 
   root.innerHTML = `
@@ -78,6 +97,7 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot): StoreCard
         </footer>
       </article>
       <button type="button" class="btn btn-primary btn-copy" data-act="copy">${COPY_LABEL}</button>
+      <button type="button" class="btn btn-save" data-act="save" disabled>${SAVE_LABEL}</button>
       <p class="copy-status" data-out="copyStatus" role="status" aria-live="polite"></p>
     </div>
   `;
@@ -95,6 +115,7 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot): StoreCard
     copyStatus: qs(root, '[data-out="copyStatus"]'),
   };
   const copyBtn = qs<HTMLButtonElement>(root, '[data-act="copy"]');
+  const saveBtn = qs<HTMLButtonElement>(root, '[data-act="save"]');
 
   let current: StoreCardContent = buildStoreCard({
     measurement: null,
@@ -105,17 +126,21 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot): StoreCard
     sex: 'men',
   });
   let revertTimer: number | null = null;
+  let saveRevertTimer: number | null = null;
+  let lastInput: StoreCardInput = { measurement: null, grade: null, model: null, alternate: null, mock, sex: 'men' };
 
   function update(state: StoreCardViewState): void {
     const sex = state.grade?.sex ?? state.sex ?? 'men';
-    current = buildStoreCard({
+    lastInput = {
       measurement: state.measurement,
       grade: state.grade,
       model: state.model,
       alternate: state.alternate,
       mock,
       sex,
-    });
+    };
+    current = buildStoreCard(lastInput);
+    saveBtn.disabled = !current.ready;
 
     // '발 268mm · 발볼 107mm · 2E · 넓음' 을 토큰별로 나눠 줄바꿈이 항목 경계에서만 일어나게 한다.
     const rawParts = current.measurementLine.split(' · ');
@@ -167,6 +192,27 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot): StoreCard
       copyBtn.textContent = COPY_LABEL;
       copyBtn.dataset.state = '';
       revertTimer = null;
+    }, 2600);
+  });
+
+  saveBtn.addEventListener('click', () => {
+    if (!current.ready) return;
+    const model = lastInput.model;
+    callbacks.onSave?.({
+      modelId: model?.id ?? null,
+      modelName: model?.name ?? null,
+      modelSlug: model?.entitySlug ?? null,
+      say: current.say,
+      text: current.plainText,
+    });
+    saveBtn.textContent = SAVED_LABEL;
+    saveBtn.dataset.state = 'saved';
+    out.copyStatus.textContent = '매장 카드를 이 기기에 저장했어요. 다시 오면 "다시 오면 이어서"에서 꺼내 쓸 수 있어요.';
+    if (saveRevertTimer !== null) window.clearTimeout(saveRevertTimer);
+    saveRevertTimer = window.setTimeout(() => {
+      saveBtn.textContent = SAVE_LABEL;
+      saveBtn.dataset.state = '';
+      saveRevertTimer = null;
     }, 2600);
   });
 

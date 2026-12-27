@@ -1,0 +1,234 @@
+/**
+ * 다시 오면 이어서 — 이 기기(localStorage)에 남는 기록 UI.
+ *  - 새 주 측정 비교(지난 방문에 본 추천 목록 vs 지금)
+ *  - 최근 측정 숫자(최대 5개) + '이 값 다시 보기' + 지난 측정 대비 변화
+ *  - 찜한 모델 / 저장한 매장 카드
+ */
+
+import type { RecommendationModel } from '../data/types';
+import {
+  compareMeasurements,
+  formatSavedAt,
+  type SeenDiff,
+  type StoreData,
+  type StoredCard,
+  type StoredMeasurement,
+} from '../lib/storage';
+import { el } from './dom';
+
+export interface RevisitState {
+  store: StoreData;
+  seenDiff: SeenDiff;
+  models: readonly RecommendationModel[];
+  currentEdition: string;
+  currentWeekLabel: string;
+  currentWeekStart: string;
+  currentModelCount: number;
+}
+
+export interface RevisitCallbacks {
+  onApplyMeasurement: (m: StoredMeasurement) => void;
+  onSelectModel: (modelId: string) => void;
+  onCopyCard: (text: string) => Promise<boolean>;
+  onRemoveCard: (id: string) => void;
+  onRemoveFavorite: (modelId: string) => void;
+  onClearAll: () => void;
+}
+
+export interface RevisitView {
+  update: (state: RevisitState) => void;
+}
+
+function modelNameOf(id: string, models: readonly RecommendationModel[]): string {
+  return models.find((m) => m.id === id)?.name ?? '알 수 없는 모델';
+}
+
+function namesLine(ids: string[], models: readonly RecommendationModel[]): string {
+  const names = ids.map((id) => modelNameOf(id, models));
+  if (names.length <= 3) return names.join(', ');
+  return `${names.slice(0, 3).join(', ')} 외 ${names.length - 3}개`;
+}
+
+function prettyMeasurement(m: StoredMeasurement): string {
+  return `${m.lengthMm}mm · ${m.widthMm}mm · ${m.gradeLabel}`;
+}
+
+export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): RevisitView {
+  let statusText = '';
+
+  function render(state: RevisitState): void {
+    const { store, seenDiff, models } = state;
+    const latest = store.measurements[0] ?? null;
+    const prev = store.measurements[1] ?? null;
+    const cmp = latest ? compareMeasurements(prev, latest) : null;
+
+    const weekTitle = seenDiff.newWeek ? '새 주 측정이 나왔어요' : `측정 주 ${state.currentWeekStart} (${state.currentEdition})`;
+    let weekLines: string[] = [];
+    if (seenDiff.newWeek) {
+      weekLines = [
+        `${seenDiff.previousWeekLabel} → ${state.currentWeekLabel}`,
+        `AI 추천 모델 ${state.currentModelCount}개 중 새로 들어온 모델 ${seenDiff.added.length}개, 빠진 모델 ${seenDiff.removed.length}개예요.`,
+        `발볼 넓은 사이즈가 새로 확인된 모델 ${seenDiff.wideAdded.length}개, 빠진 모델 ${seenDiff.wideRemoved.length}개예요.`,
+      ];
+      if (seenDiff.added.length > 0) weekLines.push(`새로 들어온 모델: ${namesLine(seenDiff.added, models)}`);
+      if (seenDiff.removed.length > 0) weekLines.push(`빠진 모델: ${namesLine(seenDiff.removed, models)}`);
+    } else if (seenDiff.hasPrevious) {
+      weekLines = [
+        '지난 방문과 같은 주 데이터예요. 다음 주 일요일 측정이 나오면 바뀐 모델을 여기서 알려 드려요.',
+      ];
+    } else {
+      weekLines = [
+        '매주 일요일 새 측정이 나와요. 이 기기에 지난 방문 기록이 남아서, 다음에 오면 바뀐 모델을 여기서 알려 드려요.',
+      ];
+    }
+
+    const weekCard = el('div', { class: 'revisit-card revisit-week', 'data-week-state': seenDiff.newWeek ? 'new' : seenDiff.hasPrevious ? 'same' : 'first' }, [
+      el('p', { class: 'revisit-card-title' }, [weekTitle]),
+      ...weekLines.map((line) => el('p', { class: 'revisit-line' }, [line])),
+      ...(seenDiff.newWeek
+        ? [
+            el('button', { type: 'button', class: 'btn btn-small btn-primary', 'data-act': 'reload' }, [
+              '새로고침해서 새 주 보기',
+            ]),
+          ]
+        : []),
+    ]);
+
+    // ── 최근 측정 ───────────────────────────────────────────
+    const measureItems = store.measurements.map((m, i) => {
+      const row = el('li', { class: 'revisit-row', 'data-latest': String(i === 0) }, [
+        el('div', { class: 'revisit-row-main' }, [
+          el('p', { class: 'revisit-row-value' }, [prettyMeasurement(m)]),
+          el('p', { class: 'revisit-row-sub' }, [
+            `${formatSavedAt(m.at)} · ${m.weekLabel}${i === 0 ? ' · 최근' : ''}`,
+          ]),
+        ]),
+        el('button', { type: 'button', class: 'btn btn-small', 'data-act': 'apply', 'data-index': String(i) }, [
+          '이 값 다시 보기',
+        ]),
+      ]);
+      return row;
+    });
+    const measureCard = el('div', { class: 'revisit-card' }, [
+      el('p', { class: 'revisit-card-title' }, [`최근 측정 ${store.measurements.length}개`]),
+      ...(store.measurements.length === 0
+        ? [
+            el('p', { class: 'revisit-line' }, [
+              '아직 측정 기록이 없어요. 발을 재면 숫자만 이 기기에 남아, 다음에 왔을 때 바로 이어 볼 수 있어요.',
+            ]),
+          ]
+        : []),
+      ...(cmp ? [el('p', { class: 'revisit-compare' }, [cmp])] : []),
+      ...(measureItems.length > 0 ? [el('ol', { class: 'revisit-list' }, measureItems)] : []),
+    ]);
+
+    // ── 찜한 모델 ───────────────────────────────────────────
+    const favRows = store.favorites.map((id) => {
+      const model = models.find((m) => m.id === id);
+      return el('li', { class: 'revisit-row' }, [
+        el('div', { class: 'revisit-row-main' }, [
+          el('p', { class: 'revisit-row-value' }, [model?.name ?? '알 수 없는 모델']),
+          el('p', { class: 'revisit-row-sub' }, [
+            model ? `${model.brand} · 발볼 넓은 사이즈 ${model.wide.options.length > 0 ? model.wide.options.join(' · ') : '확인 못 함'}` : '지금 목록에 없는 모델이에요',
+          ]),
+        ]),
+        el('div', { class: 'revisit-row-actions' }, [
+          el('button', { type: 'button', class: 'btn btn-small', 'data-act': 'fav-view', 'data-model-id': id }, ['보기']),
+          el('button', { type: 'button', class: 'btn btn-small btn-ghost', 'data-act': 'fav-remove', 'data-model-id': id }, ['빼기']),
+        ]),
+      ]);
+    });
+    const favCard = el('div', { class: 'revisit-card' }, [
+      el('p', { class: 'revisit-card-title' }, [`찜한 모델 ${store.favorites.length}개`]),
+      ...(store.favorites.length === 0
+        ? [el('p', { class: 'revisit-line' }, ['교차표에서 "찜"을 누르면 여기에 모아 둬요.'])]
+        : [el('ul', { class: 'revisit-list' }, favRows)]),
+    ]);
+
+    // ── 저장한 매장 카드 ─────────────────────────────────────
+    const cardRows = store.cards.map((c: StoredCard) =>
+      el('li', { class: 'revisit-row', 'data-card-id': c.id }, [
+        el('div', { class: 'revisit-row-main' }, [
+          el('p', { class: 'revisit-row-value' }, [c.say || c.modelName || '매장 말하기 카드']),
+          el('p', { class: 'revisit-row-sub' }, [`${formatSavedAt(c.at)} · ${c.weekLabel}`]),
+        ]),
+        el('div', { class: 'revisit-row-actions' }, [
+          el('button', { type: 'button', class: 'btn btn-small', 'data-act': 'card-copy', 'data-card-id': c.id }, ['복사']),
+          el('button', { type: 'button', class: 'btn btn-small btn-ghost', 'data-act': 'card-remove', 'data-card-id': c.id }, ['지우기']),
+        ]),
+      ]),
+    );
+    const cardsCard = el('div', { class: 'revisit-card' }, [
+      el('p', { class: 'revisit-card-title' }, [`저장한 매장 카드 ${store.cards.length}장`]),
+      ...(store.cards.length === 0
+        ? [el('p', { class: 'revisit-line' }, ['매장 말하기 카드에서 "이 카드 저장하기"를 누르면 여기에 남아요.'])]
+        : [el('ul', { class: 'revisit-list' }, cardRows)]),
+    ]);
+
+    const hasAny = store.measurements.length > 0 || store.favorites.length > 0 || store.cards.length > 0;
+    const foot = el('div', { class: 'revisit-foot' }, [
+      el('p', { class: 'revisit-status', role: 'status', 'aria-live': 'polite' }, [statusText]),
+      ...(hasAny
+        ? [el('button', { type: 'button', class: 'btn btn-small btn-ghost', 'data-act': 'clear-all' }, ['이 기기의 저장 기록 지우기'])]
+        : []),
+    ]);
+
+    root.replaceChildren(
+      el('section', { class: 'revisit', id: 'revisit', 'aria-labelledby': 'revisit-title' }, [
+        el('header', { class: 'revisit-head' }, [
+          el('p', { class: 'overline' }, ['다시 오면 이어서']),
+          el('h2', { id: 'revisit-title', class: 'revisit-title' }, ['지난 측정 · 찜한 모델 · 저장한 카드']),
+          el('p', { class: 'revisit-sub' }, [
+            '사진은 서버로 보내거나 기기에 저장하지 않아요. 측정 숫자·찜한 모델만 이 기기 브라우저에 저장돼요.',
+          ]),
+        ]),
+        el('div', { class: 'revisit-grid' }, [weekCard, measureCard, favCard, cardsCard]),
+        foot,
+      ]),
+    );
+
+    // 이벤트 (다시 그릴 때마다 새 노드에 붙인다)
+    root.querySelector<HTMLButtonElement>('[data-act="reload"]')?.addEventListener('click', () => window.location.reload());
+    root.querySelector('[data-act="clear-all"]')?.addEventListener('click', () => {
+      statusText = '이 기기에 저장한 기록을 모두 지웠어요.';
+      callbacks.onClearAll();
+    });
+    for (const btn of Array.from(root.querySelectorAll<HTMLButtonElement>('[data-act="apply"]'))) {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.index);
+        const record = store.measurements[idx];
+        if (record) callbacks.onApplyMeasurement(record);
+      });
+    }
+    for (const btn of Array.from(root.querySelectorAll<HTMLButtonElement>('[data-act="fav-view"]'))) {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.modelId;
+        if (id) callbacks.onSelectModel(id);
+      });
+    }
+    for (const btn of Array.from(root.querySelectorAll<HTMLButtonElement>('[data-act="fav-remove"]'))) {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.modelId;
+        if (id) callbacks.onRemoveFavorite(id);
+      });
+    }
+    for (const btn of Array.from(root.querySelectorAll<HTMLButtonElement>('[data-act="card-remove"]'))) {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.cardId;
+        if (id) callbacks.onRemoveCard(id);
+      });
+    }
+    for (const btn of Array.from(root.querySelectorAll<HTMLButtonElement>('[data-act="card-copy"]'))) {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.cardId;
+        const card = store.cards.find((c) => c.id === id);
+        if (!card) return;
+        const ok = await callbacks.onCopyCard(card.text);
+        statusText = ok ? '저장한 카드 문구를 클립보드에 복사했어요.' : '복사가 막혔어요. 카드 문구를 길게 눌러 직접 복사해 주세요.';
+        render(state);
+      });
+    }
+  }
+
+  return { update: render };
+}

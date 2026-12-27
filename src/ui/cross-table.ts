@@ -28,11 +28,33 @@ export interface CrossTableState {
   selectedId: string | null;
   /** 추천 발 사이즈 첫 값(mm) — 확인 범위(최소/최대 mm) 비교용 */
   requestedSizeMm?: number | null;
+  /** 이 기기에 찜해 둔 모델 id 목록 */
+  favorites?: readonly string[];
+  /** `?question=<slug>` 페이지일 때 그 질문 id — 그 질문 답변에 나온 모델만 보여 준다 */
+  questionId?: string | null;
+  /** `?model=<slug>` 페이지일 때 그 모델 entitySlug — 행을 강조한다 */
+  modelSlug?: string | null;
 }
 
 export interface CrossTableCallbacks {
   onToggleFilter: (mine: boolean) => void;
   onSelect: (modelId: string) => void;
+  onToggleFavorite?: (modelId: string) => void;
+}
+
+/** 모델 행에 붙는 HTML id — `?model=` 페이지에서 이 행으로 스크롤할 때 찾는다. */
+export function rowAnchorId(entitySlug: string): string {
+  return `model-row-${encodeURIComponent(entitySlug)}`;
+}
+
+/** 모델 한 개 전용 주소 (같은 사이트 안 상대 주소). */
+export function modelPageHref(entitySlug: string): string {
+  return `?model=${encodeURIComponent(entitySlug)}`;
+}
+
+/** 질문 한 개 전용 주소 (같은 사이트 안 상대 주소). */
+export function questionPageHref(slug: string): string {
+  return `?question=${encodeURIComponent(slug)}`;
 }
 
 export interface CrossTableView {
@@ -97,7 +119,6 @@ export function mountCrossTable(
   callbacks: CrossTableCallbacks,
 ): CrossTableView {
   const mock = snapshot.meta.mode === 'MOCK';
-  const total = snapshot.models.length;
   let showAll = false;
 
   const panelCount = snapshot.panel && snapshot.panel.length
@@ -176,10 +197,10 @@ export function mountCrossTable(
   mentionNoteEl.textContent = mentionNote;
   qCountEl.textContent = `(${snapshot.questions.length}개)`;
 
-  // 측정 질문 목록 — 질문마다 GenRank 공개 페이지 링크
+  // 측정 질문 목록 — 질문마다 GenRank 공개 페이지 링크 + 이 앱 안의 질문 전용 주소
   qListEl.replaceChildren(
     ...snapshot.questions.map((q) => {
-      const li = el('li', { class: 'question-row' });
+      const li = el('li', { class: 'question-row', 'data-question-id': q.id });
       const role = q.role ?? 'shoe';
       const link = el('a', {
         class: 'question-link',
@@ -187,11 +208,18 @@ export function mountCrossTable(
         target: '_blank',
         rel: 'noopener noreferrer',
       }, [q.text]);
+      const share = q.slug
+        ? el('a', { class: 'question-share', href: questionPageHref(q.slug) }, ['이 질문 전용 주소'])
+        : null;
       const meta = el('p', { class: 'question-meta' }, [
         `${ROLE_LABEL[role] ?? '질문'} · 답변 ${q.responsesTotal}편` +
           (role === 'gear' ? ' · 신발 통계에서 제외' : ` · 발볼 관련 언급 ${q.wideMentionResponses}편`),
       ]);
-      li.append(link, meta);
+      const top = el('div', { class: 'question-top' }, [
+        el('a', { class: 'question-genrank', href: q.url, target: '_blank', rel: 'noopener noreferrer' }, ['GenRank.com 질문 페이지 ↗']),
+        ...(share ? [el('span', { class: 'question-sep' }, [' · ']), share] : []),
+      ]);
+      li.append(link, meta, top);
       return li;
     }),
   );
@@ -207,6 +235,12 @@ export function mountCrossTable(
   });
 
   listEl.addEventListener('click', (ev) => {
+    const fav = (ev.target as HTMLElement).closest<HTMLButtonElement>('.fav-btn');
+    if (fav) {
+      const favId = fav.dataset.modelId;
+      if (favId) callbacks.onToggleFavorite?.(favId);
+      return;
+    }
     const target = (ev.target as HTMLElement).closest<HTMLButtonElement>('.model-select');
     if (!target) return;
     const id = target.dataset.modelId;
@@ -260,7 +294,16 @@ export function mountCrossTable(
 
   function renderRow(model: RecommendationModel, index: number, state: CrossTableState): HTMLLIElement {
     const selected = state.selectedId === model.id;
-    const li = el('li', { class: 'model-row', 'data-selected': String(selected) });
+    const slug = model.entitySlug ?? model.id;
+    const isRouteModel = Boolean(state.modelSlug && state.modelSlug === slug);
+    const isFav = (state.favorites ?? []).includes(model.id);
+    const li = el('li', {
+      class: `model-row${isRouteModel ? ' is-route-model' : ''}`,
+      id: rowAnchorId(slug),
+      'data-selected': String(selected),
+      'data-model-slug': slug,
+      'data-model-id': model.id,
+    });
 
     const questionCount = model.appearances.length;
     const firstAppearance = model.appearances[0] ?? null;
@@ -321,13 +364,28 @@ export function mountCrossTable(
     select.append(top, meta, why, wide);
     li.append(select);
 
+    const favBtn = el('button', {
+      type: 'button',
+      class: 'fav-btn',
+      'data-model-id': model.id,
+      'aria-pressed': String(isFav),
+      'aria-label': `${model.name} 찜하기`,
+    }, [isFav ? '찜됨' : '찜']);
+
+    const share = el('a', {
+      class: 'model-share',
+      href: modelPageHref(slug),
+      title: '이 모델만 따로 여는 주소',
+    }, ['모델 전용 주소']);
+
     const link = el('a', {
       class: 'model-link',
       href: model.url,
       target: '_blank',
       rel: 'noopener noreferrer',
-    }, ['GenRank에서 보기 ', el('span', { 'aria-hidden': 'true' }, ['↗'])]);
-    li.append(link);
+    }, ['GenRank.com 모델 페이지 ', el('span', { 'aria-hidden': 'true' }, ['↗'])]);
+
+    li.append(el('div', { class: 'model-row-actions' }, [favBtn, share, link]));
     return li;
   }
 
@@ -343,15 +401,21 @@ export function mountCrossTable(
     btnAll.setAttribute('aria-pressed', String(!state.filterMine || !canFilter));
 
     const requestedSizeMm = state.requestedSizeMm ?? null;
+    // `?question=` 페이지면 그 질문 답변에 나온 모델만 먼저 고른다.
+    const questionId = state.questionId ?? null;
+    const base = questionId
+      ? snapshot.models.filter((m) => m.appearances.some((a) => a.questionId === questionId))
+      : snapshot.models;
+    const total = base.length;
     const result = gradeInfo
-      ? partitionModelsForFoot(snapshot.models, {
+      ? partitionModelsForFoot(base, {
           sex: gradeInfo.sex,
           grade: gradeInfo.grade,
           requestedSizeMm,
         })
       : null;
     const useFilter = state.filterMine && gradeInfo !== null && result !== null;
-    const allShown = useFilter && result ? result.recommended : sortModels(snapshot.models);
+    const allShown = useFilter && result ? result.recommended : sortModels(base);
     const excluded = useFilter && result ? result.outOfRange : [];
     const hasMore = allShown.length > COLLAPSED_LIMIT;
     const shown = hasMore && !showAll ? allShown.slice(0, COLLAPSED_LIMIT) : allShown;

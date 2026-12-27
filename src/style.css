@@ -1685,3 +1685,581 @@ a {
     scroll-behavior: auto;
   }
 }
+
+/* ── 히어로 추가 버튼 ───────────────────────────────────── */
+
+.hero-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.hero-cta .btn {
+  text-decoration: none;
+  flex: 1 1 auto;
+}
+
+.hero-extra {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+.inline-link {
+  color: var(--accent-strong);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+/* ── 상태 배너 (느린 응답·오프라인·최신 주 확인) ───────────── */
+
+.status-root {
+  margin: 0 0 10px;
+}
+
+.status-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent-line);
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.status-banner[data-tone='warn'] {
+  border-color: #e7b65b;
+  background: #fff8e6;
+}
+
+.status-banner[data-tone='error'] {
+  border-color: #e9a49e;
+  background: var(--alert-soft);
+}
+
+.status-text {
+  margin: 0;
+  flex: 1 1 220px;
+  color: var(--ink);
+}
+
+/* ── 공통 밴드 (첫 흐름의 인사이트·다시 오기) ─────────────── */
+
+.band {
+  border-top: 1px solid var(--line);
+  padding: 24px 0 28px;
+}
+
+/* ── AI 추천에 빠진 것 (인사이트 카드) ───────────────────── */
+
+.insight-card {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 18px 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.insight-title {
+  margin: 0;
+  font-size: clamp(20px, 5.4vw, 27px);
+  font-weight: 820;
+  line-height: 1.34;
+  letter-spacing: -0.03em;
+}
+
+.insight-pair {
+  display: grid;
+  gap: 10px;
+}
+
+.gap-card,
+.stack-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.gap-head {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--ink);
+}
+
+.gap-row {
+  display: grid;
+  gap: 6px;
+}
+
+.gap-row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.gap-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.gap-value {
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gap-track {
+  height: 14px;
+  border-radius: 7px;
+  background: #e6eaf1;
+  overflow: hidden;
+}
+
+.gap-fill {
+  display: block;
+  height: 100%;
+  border-radius: 7px;
+}
+
+.gap-fill-ink {
+  background: #475569;
+}
+
+.gap-fill-cobalt {
+  background: var(--accent);
+}
+
+.gap-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.stack-bar {
+  display: flex;
+  gap: 2px;
+  height: 18px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.stack-seg {
+  display: block;
+  height: 100%;
+}
+
+.stack-yes {
+  background: var(--accent);
+}
+
+.stack-no {
+  background: #7a8496;
+}
+
+.stack-unknown {
+  background: #cdd4de;
+}
+
+.stack-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.stack-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.stack-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.legend-yes .stack-dot {
+  background: var(--accent);
+}
+
+.legend-no .stack-dot {
+  background: #7a8496;
+}
+
+.legend-unknown .stack-dot {
+  background: #cdd4de;
+}
+
+.stack-legend-label {
+  flex: 1;
+}
+
+.insight-take {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.55;
+}
+
+.insight-source {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+/* ── 다시 오면 이어서 (이 기기 저장 기록) ─────────────────── */
+
+.revisit {
+  display: grid;
+  gap: 12px;
+}
+
+.revisit-head {
+  display: grid;
+  gap: 4px;
+}
+
+.revisit-title {
+  margin: 0;
+  font-size: clamp(20px, 5.4vw, 27px);
+  font-weight: 820;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+}
+
+.revisit-sub {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.revisit-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.revisit-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 14px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.revisit-card[data-week-state='new'] {
+  border-color: var(--accent);
+  background: #f5f8ff;
+}
+
+.revisit-card-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 780;
+}
+
+.revisit-line {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.revisit-compare {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-tint);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.revisit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.revisit-row {
+  display: grid;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+.revisit-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.revisit-row-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.revisit-row-value {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.revisit-row-sub {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.revisit-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.revisit-foot {
+  display: grid;
+  gap: 6px;
+}
+
+.revisit-status {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+/* ── 모델·질문 전용 페이지 패널 ─────────────────────────── */
+
+.route-panel {
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  padding: 14px;
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+
+.route-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 820;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+
+.route-meta {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.route-wide {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.route-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.route-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.route-actions .model-link {
+  padding: 0 4px;
+}
+
+.route-status {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.route-missing {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+/* ── 모델 행 아래 동작 줄 (찜·전용 주소·GenRank) ───────────── */
+
+.model-row.is-route-model {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-line);
+}
+
+.model-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 0 10px 8px;
+}
+
+.model-row-actions .model-link {
+  padding: 0 4px;
+  font-size: 12.5px;
+}
+
+.model-share {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 12.5px;
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fav-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fav-btn[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.question-top {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 2px;
+  font-size: 12px;
+}
+
+.question-genrank,
+.question-share {
+  color: var(--accent-strong);
+  text-underline-offset: 3px;
+}
+
+.question-sep {
+  color: var(--ink-soft);
+}
+
+/* ── 꼬리말 GenRank.com 원문 페이지 ─────────────────────── */
+
+.genrank-links {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 14px;
+}
+
+.foot-heading {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--ink);
+}
+
+.foot-sub {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.genrank-link-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+}
+
+.genrank-link-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  text-underline-offset: 3px;
+}
+
+/* ── 04 매장 말하기 카드: 저장 버튼 ─────────────────────── */
+
+.btn-save {
+  width: 100%;
+}
+
+.btn-save[data-state='saved'] {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+/* ── 04 매장 말하기 카드 큰 문구의 A–S 자간 벌어짐 수정 ────
+   Pretendard 가변 글꼴(굵기 780 이상)에서 앞에 따옴표가 오면
+   글꼴의 kern 기능이 'A'와 'S' 사이를 벌려 ‘A SICS’처럼 보인다
+   (Chromium 161 실측: font-feature-settings:'kern' 0 에서 바로 붙는다).
+   이 문구에서만 kern을 꺼서 다른 글자 위치는 그대로 두고 벌어짐만 없앤다. */
+.talk-say {
+  font-feature-settings: 'kern' 0;
+}
+
+/* ── 넓은 화면 배치 (인사이트·다시 오기 2단) ───────────────── */
+
+@media (min-width: 900px) {
+  .insight-pair,
+  .revisit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .revisit-grid > .revisit-week {
+    grid-column: 1 / -1;
+  }
+
+  .hero-cta .btn {
+    flex: 0 0 auto;
+  }
+}

@@ -1,14 +1,34 @@
 import './style.css';
 import { snapshot, mockLabelOf } from './data/snapshot';
-import type { RecommendationModel } from './data/types';
+import type { RecommendationModel, Snapshot } from './data/types';
 import type { GradeResult, Sex } from './lib/grade';
 import { needsWideOption, suggestShoeSizes } from './lib/grade';
 import type { MeasurementResult } from './lib/measure';
-import { partitionModelsForFoot, pickDefaultStoreCardModel, sortModels, type FootFitSpec } from './lib/recommend';
+import { partitionModelsForFoot, pickDefaultStoreCardModel, sortModels, wideSourceTier, wideTierLabel, wideSummary, sizeRangeLabel, type FootFitSpec } from './lib/recommend';
+import {
+  addCard,
+  addMeasurement,
+  diffSeen,
+  emptyStore,
+  readStore,
+  removeCard,
+  toggleFavorite,
+  writeStore,
+  type MeasurementSource,
+  type SeenDiff,
+  type SeenSnapshot,
+  type StoreData,
+  type StoredMeasurement,
+  type StorageLike,
+} from './lib/storage';
+import { parseRoute, replaceRoute, routeTitle, type RouteState } from './lib/url-state';
 import { qs, qsa } from './ui/dom';
-import { mountCrossTable } from './ui/cross-table';
+import { mountCrossTable, rowAnchorId } from './ui/cross-table';
+import { mountInsight } from './ui/insight';
 import { mountMeasureView } from './ui/measure-view';
-import { mountStoreCard } from './ui/store-card-view';
+import { mountRevisit } from './ui/revisit';
+import { mountStatus } from './ui/status';
+import { copyToClipboard, mountStoreCard } from './ui/store-card-view';
 import { mountUnspoken } from './ui/unspoken';
 
 interface AppState {
@@ -20,7 +40,42 @@ interface AppState {
   selectedId: string | null;
   /** 사용자가 교차표에서 직접 고른 모델인지. 자동으로 고른 기본 모델은 측정값·필터가 바뀌면 다시 고른다. */
   selectedByUser: boolean;
+  route: RouteState;
+  /** 첫 방문과 비교용 — 이번에 본 스냅샷과 지난 방문의 차이 */
+  seenDiff: SeenDiff;
+  store: StoreData;
 }
+
+const BASE_TITLE = document.title;
+const BASE_DESCRIPTION = document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '';
+
+function safeLocalStorage(): StorageLike | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    localStorage.getItem('__hanchisu_probe__');
+    localStorage.removeItem('__hanchisu_probe__');
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
+const storage = safeLocalStorage();
+const initialStore = readStore(storage);
+
+function seenOf(s: Snapshot): SeenSnapshot {
+  return {
+    edition: s.meta.edition,
+    weekLabel: s.meta.weekLabel,
+    weekStart: s.meta.weekStart,
+    modelIds: s.models.map((m) => m.id),
+    wideYesIds: s.models.filter((m) => m.wide.options.some((o) => o.trim().length > 0)).map((m) => m.id),
+    at: new Date().toISOString(),
+  };
+}
+
+const currentSeen = seenOf(snapshot);
+const initialSeenDiff = diffSeen(initialStore.seen, currentSeen);
 
 const state: AppState = {
   measurement: null,
@@ -29,7 +84,16 @@ const state: AppState = {
   filterMine: false,
   selectedId: null,
   selectedByUser: false,
+  route: parseRoute(window.location.search),
+  seenDiff: initialSeenDiff,
+  store: initialStore,
 };
+
+// 지난 방문 기록을 이번 스냅샷으로 갱신해 둔다(다음 방문에서 새 주 변화를 비교할 수 있게).
+if (!initialStore.seen || initialStore.seen.edition !== currentSeen.edition) {
+  state.store = { ...state.store, seen: currentSeen };
+  writeStore(state.store, storage);
+}
 
 const MOCK_LABEL = mockLabelOf(snapshot);
 const mock = snapshot.meta.mode === 'MOCK';
@@ -72,6 +136,32 @@ for (const s of snapshot.sources) {
   sourceList.append(li);
 }
 
+// ── 처음 주소(?model= / ?question=)를 화면 상태에 반영 ──────────────
+function activeModel(): RecommendationModel | null {
+  if (!state.route.modelSlug) return null;
+  return snapshot.models.find((m) => m.entitySlug === state.route.modelSlug) ?? null;
+}
+
+function activeQuestion() {
+  if (!state.route.questionSlug) return null;
+  return snapshot.questions.find((q) => q.slug === state.route.questionSlug || q.id === state.route.questionSlug) ?? null;
+}
+
+if (state.route.modelSlug && activeModel()) {
+  state.selectedId = activeModel()!.id;
+  state.selectedByUser = true;
+}
+
+// ── 상태 저장 ──────────────────────────────────────────
+function persist(): void {
+  writeStore(state.store, storage);
+}
+
+function applyStore(next: StoreData): void {
+  state.store = next;
+  persist();
+}
+
 // ── 뷰 ────────────────────────────────────────────────
 const crossView = mountCrossTable(qs(document, '#cross-table-root'), snapshot, {
   onToggleFilter: (mine) => {
@@ -82,6 +172,15 @@ const crossView = mountCrossTable(qs(document, '#cross-table-root'), snapshot, {
   onSelect: (modelId) => {
     state.selectedId = modelId;
     state.selectedByUser = true;
+    const model = snapshot.models.find((m) => m.id === modelId);
+    if (model) {
+      state.route = { ...state.route, modelSlug: model.entitySlug };
+      replaceRouteIntoHistory({ modelSlug: model.entitySlug });
+    }
+    render();
+  },
+  onToggleFavorite: (modelId) => {
+    applyStore(toggleFavorite(state.store, modelId));
     render();
   },
 });
@@ -104,8 +203,10 @@ function reconcileSelection(): void {
     ? visibleModels(state.grade, state.measurement)
     : sortModels(snapshot.models);
   if (!state.measurement) {
-    state.selectedId = null;
-    state.selectedByUser = false;
+    // 측정 전에는 주소로 지정된 모델만 선택 상태로 둔다.
+    const routed = activeModel();
+    state.selectedId = routed?.id ?? null;
+    state.selectedByUser = Boolean(routed);
     return;
   }
   if (state.selectedId && !visible.some((m) => m.id === state.selectedId)) {
@@ -120,35 +221,344 @@ function reconcileSelection(): void {
   }
 }
 
+function replaceRouteIntoHistory(next: Partial<RouteState>, hash: string | null = null): void {
+  const href = replaceRoute(window.location.href, next, { hash });
+  window.history.replaceState(null, '', href);
+}
+
+function updateDocMeta(): void {
+  const model = activeModel();
+  const question = activeQuestion();
+  const title = routeTitle(state.route, model?.name ?? null, question?.text ?? null);
+  document.title = title ?? BASE_TITLE;
+  const desc = document.querySelector('meta[name="description"]');
+  if (desc) {
+    if (model) {
+      const wideText = model.wide.options.length > 0
+        ? `발볼 넓은 사이즈 ${model.wide.options.join('·')}${sizeRangeLabel(model.wide) ? ` (${sizeRangeLabel(model.wide)})` : ''}`
+        : wideSummary(model.wide, mock);
+      desc.setAttribute(
+        'content',
+        `${model.name}(${model.brand}) — GenRank.com AI 6곳 중 ${model.aiCount}곳이 언급한 러닝화. ${wideText}. 출처: GenRank.com 2026-12-20 주 측정.`,
+      );
+    } else if (question) {
+      desc.setAttribute(
+        'content',
+        `${question.text} — GenRank.com 질문 답변 ${question.responsesTotal}편 중 발볼 관련 언급 ${question.wideMentionResponses}편. 이 질문에 나온 러닝화 모델과 발볼 넓은 사이즈를 한치수에서 봐요.`,
+      );
+    } else {
+      desc.setAttribute('content', BASE_DESCRIPTION);
+    }
+  }
+}
+
+// ── 모델·질문 전용 페이지 패널 ───────────────────────────────
+function renderRoutePanel(): void {
+  const root = qs(document, '#route-root');
+  const model = activeModel();
+  const question = activeQuestion();
+  let statusMsg = '';
+
+  function buildModelPanel(m: RecommendationModel): HTMLElement {
+    const wideText = m.wide.options.length > 0
+      ? `발볼 넓은 사이즈: ${m.wide.options.join(' · ')}${sizeRangeLabel(m.wide) ? ` · ${sizeRangeLabel(m.wide)}` : ''} (${wideTierLabel(m.wide, mock)})`
+      : `발볼 넓은 사이즈: ${wideSummary(m.wide, mock)} (${wideTierLabel(m.wide, mock)})`;
+    const checked = m.wide.checkedAt ? ` · 확인일 ${m.wide.checkedAt}` : '';
+    const tier = wideSourceTier(m.wide);
+    const panel = document.createElement('section');
+    panel.className = 'route-panel';
+    panel.setAttribute('aria-labelledby', 'route-title');
+    panel.dataset.routeKind = 'model';
+
+    const micro = document.createElement('p');
+    micro.className = 'micro';
+    micro.textContent = '모델 전용 주소';
+    const h3 = document.createElement('h3');
+    h3.id = 'route-title';
+    h3.className = 'route-title';
+    h3.textContent = m.name;
+    const meta = document.createElement('p');
+    meta.className = 'route-meta';
+    meta.textContent = `${m.brand} · AI ${m.aiTotal}곳 중 ${m.aiCount}곳 언급${m.bestRank != null ? ` · 최고 ${m.bestRank}위` : ''} · 질문 ${m.appearances.length}개 답변에서 언급`;
+    const wide = document.createElement('p');
+    wide.className = 'route-wide';
+    wide.dataset.tier = mock ? 'mock' : tier;
+    wide.textContent = `${wideText}${checked}`;
+    panel.append(micro, h3, meta, wide);
+
+    if (m.wide.note) {
+      const note = document.createElement('p');
+      note.className = 'route-note';
+      note.textContent = m.wide.note;
+      panel.append(note);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'route-actions';
+
+    const selectBtn = document.createElement('button');
+    selectBtn.type = 'button';
+    selectBtn.className = 'btn btn-small btn-primary';
+    selectBtn.dataset.act = 'route-select';
+    selectBtn.textContent = state.measurement ? '매장 말하기 카드에 담기' : '발을 재고 이 모델로 카드 만들기';
+    selectBtn.addEventListener('click', () => {
+      if (!state.measurement) {
+        document.getElementById('measure')?.scrollIntoView({ block: 'start' });
+        return;
+      }
+      state.selectedId = m.id;
+      state.selectedByUser = true;
+      render();
+    });
+
+    const shareBtn = document.createElement('button');
+    shareBtn.type = 'button';
+    shareBtn.className = 'btn btn-small';
+    shareBtn.dataset.act = 'route-share';
+    shareBtn.textContent = '이 모델 주소 복사';
+    shareBtn.addEventListener('click', async () => {
+      const ok = await copyToClipboard(window.location.href);
+      statusMsg = ok ? '이 모델 주소를 클립보드에 복사했어요.' : '복사가 막혔어요. 주소창의 주소를 복사해 주세요.';
+      updateRouteStatus();
+    });
+
+    const allLink = document.createElement('a');
+    allLink.className = 'inline-link';
+    allLink.href = './';
+    allLink.textContent = '전체 목록으로';
+    allLink.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      state.route = { modelSlug: null, questionSlug: null };
+      replaceRouteIntoHistory({ modelSlug: null, questionSlug: null }, 'cross');
+      state.selectedByUser = false;
+      reconcileSelection();
+      render();
+    });
+
+    const genrank = document.createElement('a');
+    genrank.className = 'model-link';
+    genrank.href = m.url;
+    genrank.target = '_blank';
+    genrank.rel = 'noopener noreferrer';
+    genrank.textContent = 'GenRank.com 모델 페이지 ↗';
+
+    actions.append(selectBtn, shareBtn, allLink, genrank);
+    panel.append(actions);
+
+    const st = document.createElement('p');
+    st.className = 'route-status';
+    st.dataset.out = 'routeStatus';
+    st.setAttribute('role', 'status');
+    panel.append(st);
+    return panel;
+  }
+
+  function buildQuestionPanel(q: (typeof snapshot.questions)[number]): HTMLElement {
+    const panel = document.createElement('section');
+    panel.className = 'route-panel';
+    panel.setAttribute('aria-labelledby', 'route-title');
+    panel.dataset.routeKind = 'question';
+
+    const micro = document.createElement('p');
+    micro.className = 'micro';
+    micro.textContent = '질문 전용 주소';
+    const h3 = document.createElement('h3');
+    h3.id = 'route-title';
+    h3.className = 'route-title';
+    h3.textContent = q.text;
+    const meta = document.createElement('p');
+    meta.className = 'route-meta';
+    const roleLabel = q.role === 'wide' ? '발볼 질문' : q.role === 'gear' ? '장비 질문' : '러닝화 질문';
+    meta.textContent = `${roleLabel} · 답변 ${q.responsesTotal}편 · 발볼 관련 언급 ${q.wideMentionResponses}편 · 측정 주 ${snapshot.meta.weekStart}`;
+    const count = snapshot.models.filter((m) => m.appearances.some((a) => a.questionId === q.id)).length;
+    const note = document.createElement('p');
+    note.className = 'route-note';
+    note.textContent = `아래 목록은 이 질문 답변에서 언급된 모델 ${count}개만 보여 줘요.`;
+    panel.append(micro, h3, meta, note);
+
+    const actions = document.createElement('div');
+    actions.className = 'route-actions';
+
+    const genrank = document.createElement('a');
+    genrank.className = 'model-link';
+    genrank.href = q.url;
+    genrank.target = '_blank';
+    genrank.rel = 'noopener noreferrer';
+    genrank.textContent = 'GenRank.com 질문 페이지 ↗';
+    genrank.dataset.act = 'route-genrank';
+
+    const shareBtn = document.createElement('button');
+    shareBtn.type = 'button';
+    shareBtn.className = 'btn btn-small';
+    shareBtn.dataset.act = 'route-share';
+    shareBtn.textContent = '이 질문 주소 복사';
+    shareBtn.addEventListener('click', async () => {
+      const ok = await copyToClipboard(window.location.href);
+      statusMsg = ok ? '이 질문 주소를 클립보드에 복사했어요.' : '복사가 막혔어요. 주소창의 주소를 복사해 주세요.';
+      updateRouteStatus();
+    });
+
+    const allLink = document.createElement('a');
+    allLink.className = 'inline-link';
+    allLink.href = './';
+    allLink.textContent = '전체 목록으로';
+    allLink.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      state.route = { modelSlug: null, questionSlug: null };
+      replaceRouteIntoHistory({ modelSlug: null, questionSlug: null }, 'cross');
+      render();
+    });
+
+    actions.append(genrank, shareBtn, allLink);
+    panel.append(actions);
+
+    const st = document.createElement('p');
+    st.className = 'route-status';
+    st.dataset.out = 'routeStatus';
+    st.setAttribute('role', 'status');
+    panel.append(st);
+    return panel;
+  }
+
+  function updateRouteStatus(): void {
+    const st = root.querySelector<HTMLElement>('[data-out="routeStatus"]');
+    if (st) st.textContent = statusMsg;
+  }
+
+  if (model) {
+    root.replaceChildren(buildModelPanel(model));
+    return;
+  }
+  if (state.route.modelSlug && !model) {
+    const missing = document.createElement('section');
+    missing.className = 'route-panel route-missing';
+    const p = document.createElement('p');
+    p.textContent = '주소에 적힌 모델을 찾지 못했어요. 측정 주가 바뀌면서 목록이 달라졌을 수 있어요.';
+    const a = document.createElement('a');
+    a.className = 'inline-link';
+    a.href = './';
+    a.textContent = '전체 목록으로';
+    missing.append(p, a);
+    root.replaceChildren(missing);
+    return;
+  }
+  if (question) {
+    root.replaceChildren(buildQuestionPanel(question));
+    return;
+  }
+  if (state.route.questionSlug && !question) {
+    const missing = document.createElement('section');
+    missing.className = 'route-panel route-missing';
+    const p = document.createElement('p');
+    p.textContent = '주소에 적힌 질문을 찾지 못했어요. 질문 목록은 아래 "이번 주 측정 질문"에서 볼 수 있어요.';
+    const a = document.createElement('a');
+    a.className = 'inline-link';
+    a.href = './';
+    a.textContent = '전체 목록으로';
+    missing.append(p, a);
+    root.replaceChildren(missing);
+    return;
+  }
+  root.replaceChildren();
+}
+
+// ── 렌더 ───────────────────────────────────────────────
+const revisitView = mountRevisit(qs(document, '#revisit-root'), {
+  onApplyMeasurement: (m: StoredMeasurement) => {
+    measureView.applySaved({ lengthMm: m.lengthMm, widthMm: m.widthMm, sex: m.sex });
+    document.getElementById('measure')?.scrollIntoView({ block: 'start' });
+  },
+  onSelectModel: (modelId) => {
+    state.selectedId = modelId;
+    state.selectedByUser = true;
+    const model = snapshot.models.find((m) => m.id === modelId);
+    if (model) {
+      state.route = { ...state.route, modelSlug: model.entitySlug };
+      replaceRouteIntoHistory({ modelSlug: model.entitySlug }, 'cross');
+    }
+    render();
+    document.getElementById('cross')?.scrollIntoView({ block: 'start' });
+  },
+  onCopyCard: (text) => copyToClipboard(text),
+  onRemoveCard: (id) => {
+    applyStore(removeCard(state.store, id));
+    render();
+  },
+  onRemoveFavorite: (modelId) => {
+    applyStore(toggleFavorite(state.store, modelId));
+    render();
+  },
+  onClearAll: () => {
+    state.store = { ...emptyStore(), seen: currentSeen };
+    persist();
+    render();
+  },
+});
+
+const storeView = mountStoreCard(qs(document, '#store-card-root'), snapshot, {
+  onSave: (card) => {
+    const res = addCard(state.store, {
+      ...card,
+      weekLabel: snapshot.meta.weekLabel,
+      edition: snapshot.meta.edition,
+    });
+    applyStore(res.data);
+    render();
+  },
+});
+
 function render(): void {
   const requestedSizeMm = state.measurement ? suggestShoeSizes(state.measurement.lengthMm)[0] : null;
+  const model = activeModel();
+  const question = activeQuestion();
+  const questionFilterId = !model && question ? question.id : null;
   crossView.update({
     grade: state.grade,
     filterMine: state.filterMine,
     selectedId: state.selectedId,
     requestedSizeMm,
+    favorites: state.store.favorites,
+    questionId: questionFilterId,
+    modelSlug: model?.entitySlug ?? null,
   });
 
-  const model = snapshot.models.find((m) => m.id === state.selectedId) ?? null;
+  const selectedModel = snapshot.models.find((m) => m.id === state.selectedId) ?? null;
   let alternate: RecommendationModel | null = null;
-  if (model) {
+  if (selectedModel) {
     const fitting = visibleModels(state.grade, state.measurement);
-    alternate = fitting.find((m) => m.id !== model.id) ?? null;
+    alternate = fitting.find((m) => m.id !== selectedModel.id) ?? null;
   }
 
   storeView.update({
     measurement: state.measurement,
     grade: state.grade,
-    model,
+    model: selectedModel,
     alternate,
     sex: state.sex,
   });
+
+  revisitView.update({
+    store: state.store,
+    seenDiff: state.seenDiff,
+    models: snapshot.models,
+    currentEdition: snapshot.meta.edition,
+    currentWeekLabel: snapshot.meta.weekLabel,
+    currentWeekStart: snapshot.meta.weekStart,
+    currentModelCount: snapshot.models.length,
+  });
+
+  renderRoutePanel();
+  updateDocMeta();
 }
 
-const storeView = mountStoreCard(qs(document, '#store-card-root'), snapshot);
+function modeToSource(mode: string, m: MeasurementResult): MeasurementSource {
+  if (mode === 'demo') return 'demo';
+  if (mode === 'manual' || m.source === 'manual') return 'manual';
+  return 'photo';
+}
 
-mountMeasureView(qs(document, '#measure-root'), {
-  onChange: ({ measurement, grade, sex }) => {
+const measureView = mountMeasureView(qs(document, '#measure-root'), {
+  onChange: ({ measurement, grade, sex, mode }) => {
     const prevGrade = state.grade ? state.grade.grade : null;
     const nextGrade = grade ? grade.grade : null;
     state.measurement = measurement;
@@ -157,26 +567,71 @@ mountMeasureView(qs(document, '#measure-root'), {
 
     // 입력이 실패하거나 검증에서 보류되면 직전 선택·추천·매장 카드 선택을 지운다.
     if (!measurement || !grade) {
-      state.selectedId = null;
-      state.selectedByUser = false;
+      state.selectedId = activeModel()?.id ?? null;
+      state.selectedByUser = Boolean(activeModel());
       state.filterMine = false;
       render();
       return;
     }
 
-    // 등급이 새로 정해지거나 바꿔질 때만 필터를 자동으로 맞춘다(드래그 중 임의 전환 방지).
+    // 등급이 새로 정해지거나 바뀌질 때만 필터를 자동으로 맞춘다(드래그 중 임의 전환 방지).
     if (prevGrade !== nextGrade) {
       state.filterMine = nextGrade !== null && needsWideOption(nextGrade);
     }
     reconcileSelection();
     render();
+
+    // 측정 숫자만 이 기기에 저장하고, 지난 측정과 비교한다.
+    if (mode !== 'idle') {
+      const res = addMeasurement(state.store, {
+        lengthMm: measurement.lengthMm,
+        widthMm: measurement.widthMm,
+        sex,
+        gradeLabel: grade.label,
+        gradeCode: grade.gradeCode,
+        source: modeToSource(mode, measurement),
+        weekLabel: snapshot.meta.weekLabel,
+        edition: snapshot.meta.edition,
+      });
+      if (res.data !== state.store) {
+        applyStore(res.data);
+        render();
+      }
+    }
   },
 });
 
+// 첫 화면의 '데모 사진으로 바로 해보기' 버튼
+qs(document, '[data-act="hero-demo"]').addEventListener('click', () => {
+  measureView.startDemo();
+  document.getElementById('measure')?.scrollIntoView({ block: 'start' });
+});
+
+mountInsight(qs(document, '#insight-root'), snapshot);
 mountUnspoken(qs(document, '#unspoken-root'), snapshot);
+mountStatus(qs(document, '#status-root'), {
+  edition: snapshot.meta.edition,
+  weekLabel: snapshot.meta.weekLabel,
+  weekStart: snapshot.meta.weekStart,
+});
 
 // 첫 렌더 (측정 전: 전체 모델 목록 + 빈 매장 카드)
-crossView.update({ grade: null, filterMine: false, selectedId: null });
+crossView.update({
+  grade: null,
+  filterMine: false,
+  selectedId: state.selectedId,
+  favorites: state.store.favorites,
+  questionId: !activeModel() && activeQuestion() ? activeQuestion()!.id : null,
+  modelSlug: activeModel()?.entitySlug ?? null,
+});
 storeView.update({ measurement: null, grade: null, model: null, alternate: null, sex: 'men' });
+render();
+
+// 주소로 열린 모델 행으로 스크롤
+const routedModel = activeModel();
+if (routedModel) {
+  const row = document.getElementById(rowAnchorId(routedModel.entitySlug ?? routedModel.id));
+  if (row) row.scrollIntoView({ block: 'center' });
+}
 
 export { mock, MOCK_LABEL };

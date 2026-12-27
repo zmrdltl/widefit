@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""한치수 로컬 빌드(dist/) 헤드리스 검증 + 모바일 스크린샷.
+"""한치수 로컬 빌드(dist/) 헤드리스 검증 + 모바일·데스크톱 스크린샷.
 
 하는 일
   1) dist/ 를 임시 로컬 HTTP 서버(127.0.0.1, 자동 포트)로 띄운다.
-  2) Playwright Chromium(헤드리스)으로 390×844 뷰포트에서 페이지를 열고
-     - 첫 화면 → 데모 사진으로 발 재기 → 교차표 → AI가 말하지 않은 것 → 매장 말하기 카드(복사)
-     순서로 화면을 캡처한다 (screenshots/mobile-390x844-*.png).
-  3) 콘솔 오류·페이지 오류·실패 요청을 모아 0건인지 확인한다.
-  4) 320/360/390/430px 폭에서 가로 넘침(scrollWidth > innerWidth) 0건을 확인한다.
-  5) 결과를 screenshots/report.json 으로 저장한다.
+  2) Playwright Chromium(헤드리스)으로 390×844(모바일)에서 페이지를 열고
+     첫 화면 → 인사이트 → 데모 사진으로 발 재기 → 교차표 → 구매 전 꼭 확인할 것
+     → 매장 말하기 카드(저장·복사) → 찜 → 다시 오면 이어서 → 새로고침 유지
+     → 모델 전용 주소(?model=) → 질문 전용 주소(?question=) → 오프라인 안내
+     순서로 확인·캡처한다 (screenshots/mobile-390x844-*.png).
+  3) 1440×900(데스크톱)에서 첫 화면·인사이트·교차표·카드·다시 오기 화면을 캡처한다
+     (screenshots/desktop-1440x900-*.png).
+  4) 콘솔 오류·페이지 오류·실패 요청 0건, 320/360/390/430px 가로 넘침 0건을 확인한다.
+  5) 결과를 screenshots/report.json 으로 저장하고, 대표 컷을 docs/screenshots/ 에 복사한다.
 
 실행
   pip install playwright && python -m playwright install chromium
@@ -22,14 +25,37 @@ import functools
 import http.server
 import json
 import os
+import shutil
 import socketserver
 import sys
 import threading
+import urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 OUT = ROOT / "screenshots"
+DOCS = ROOT / "docs" / "screenshots"
+
+# screenshots/ 파일 → docs/screenshots/ 대표 파일
+DOCS_COPY = {
+    "mobile-390x844-01-first-screen.png": "01-first-screen.png",
+    "mobile-390x844-02-measure-demo.png": "02-measure-demo.png",
+    "mobile-390x844-03-cross-table.png": "03-cross-table.png",
+    "mobile-390x844-04-unspoken.png": "04-unspoken.png",
+    "mobile-390x844-04b-citations.png": "04b-citations.png",
+    "mobile-390x844-05-store-card.png": "05-store-card.png",
+    "mobile-390x844-06-insight.png": "06-insight.png",
+    "mobile-390x844-07-revisit.png": "07-revisit.png",
+    "mobile-390x844-08-model-page.png": "08-model-page.png",
+    "mobile-390x844-09-question-page.png": "09-question-page.png",
+    "mobile-390x844-10-offline-notice.png": "10-offline-notice.png",
+    "desktop-1440x900-01-first.png": "desktop-01-first.png",
+    "desktop-1440x900-02-insight.png": "desktop-02-insight.png",
+    "desktop-1440x900-03-cross.png": "desktop-03-cross-table.png",
+    "desktop-1440x900-04-store-card.png": "desktop-04-store-card.png",
+    "desktop-1440x900-05-revisit.png": "desktop-05-revisit.png",
+}
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -99,9 +125,8 @@ def main() -> int:
 
         page.goto(base, wait_until="networkidle")
         page.evaluate("() => document.fonts.ready.then(() => true)")
-        # 캡처 중에는 부드러운 스크롤을 끈다(스크롤 완료 전 캡처 방지)
+        page.wait_for_timeout(400)
         page.evaluate("() => { document.documentElement.style.scrollBehavior = 'auto'; }")
-        page.wait_for_timeout(300)
 
         report["title"] = page.title()
         report["fontLoaded"] = page.evaluate("() => document.fonts.check('16px Pretendard')")
@@ -110,19 +135,36 @@ def main() -> int:
               sourceLine: document.querySelector('.source-line')?.textContent.replace(/\\s+/g, ' ').trim(),
               mockBadgeHidden: document.querySelector('[data-meta="mockBadge"]')?.hidden,
               bodyHasSample: /샘플 데이터/.test(document.body.innerText),
-              edition: document.querySelector('.masthead-meta')?.textContent.trim(),
+              statusHidden: document.querySelector('#status-root')?.hidden,
+              ogImage: document.querySelector('meta[property="og:image"]')?.content,
+              canonical: document.querySelector('link[rel="canonical"]')?.href,
+              genrankLinks: document.querySelectorAll('.genrank-link-list a').length,
             })"""
         )
 
-        # 01 첫 화면
+        # 01 첫 화면 (히어로 + 인사이트 시작)
         page.screenshot(path=str(OUT / "mobile-390x844-01-first-screen.png"))
-        # 헤더+히어로+01 발재기 시작까지 한 장 더 (스크롤 0, 844px 전체는 위와 같음)
+
+        # 06 인사이트 카드 (첫 흐름)
+        page.evaluate("() => document.getElementById('insight-root').scrollIntoView({block: 'start'})")
+        page.wait_for_timeout(200)
+        report["insight"] = page.evaluate(
+            """() => ({
+              title: document.querySelector('.insight-title')?.textContent,
+              gaps: [...document.querySelectorAll('.gap-row')].map((r) => r.textContent.replace(/\\s+/g, ' ').trim()),
+              legend: [...document.querySelectorAll('.stack-legend-item')].map((li) => li.textContent.replace(/\\s+/g, ' ').trim()),
+              hasBar: document.querySelectorAll('.stack-seg').length,
+              source: document.querySelector('.insight-source')?.textContent.replace(/\\s+/g, ' ').trim(),
+            })"""
+        )
+        page.screenshot(path=str(OUT / "mobile-390x844-06-insight.png"))
 
         # 02 데모 사진으로 발 재기 (필터·후보 자동 선택)
-        page.get_by_role("button", name="데모 사진으로 해보기").click()
-        page.wait_for_function("() => document.querySelector('[data-out=\"length\"]')?.textContent === '268'", timeout=5000)
+        page.evaluate("() => window.scrollTo(0, 0)")
+        page.wait_for_timeout(100)
+        page.locator('[data-act="hero-demo"]').click()
+        page.wait_for_function("() => document.querySelector('[data-out=\\\"length\\\"]')?.textContent === '268'", timeout=5000)
         page.wait_for_timeout(300)
-        page.locator("#measure").scroll_into_view_if_needed()
         page.evaluate("() => document.getElementById('measure').scrollIntoView({block: 'start'})")
         page.wait_for_timeout(200)
         report["measure"] = page.evaluate(
@@ -134,6 +176,7 @@ def main() -> int:
               uncertainty: document.querySelector('[data-out="uncertainty"]')?.textContent.trim(),
               caption: document.querySelector('[data-out="caption"]')?.textContent.trim(),
               warningsHidden: document.querySelector('[data-out="warnings"]')?.hidden,
+              privacy: document.querySelector('.privacy-note')?.textContent.replace(/\\s+/g, ' ').trim(),
             })"""
         )
         page.screenshot(path=str(OUT / "mobile-390x844-02-measure-demo.png"))
@@ -147,6 +190,8 @@ def main() -> int:
               rows: document.querySelectorAll('.model-row').length,
               firstRow: document.querySelector('.model-row .model-name')?.textContent,
               firstWide: document.querySelector('.model-row .model-wide')?.textContent.replace(/\\s+/g, ' ').trim(),
+              firstShareHref: document.querySelector('.model-row .model-share')?.getAttribute('href'),
+              firstGenrankHref: document.querySelector('.model-row .model-link')?.getAttribute('href'),
               filterPressed: document.querySelector('[data-filter="mine"]')?.getAttribute('aria-pressed'),
               moreHidden: document.querySelector('[data-act="more"]')?.hidden,
             })"""
@@ -168,11 +213,20 @@ def main() -> int:
         page.wait_for_timeout(150)
         page.screenshot(path=str(OUT / "mobile-390x844-03b-cross-table-all.png"))
 
-        # 다시 필터로
+        # 다시 필터로 + 찜 한 개
         page.locator('[data-filter="mine"]').click()
         page.wait_for_timeout(150)
+        page.locator(".model-row .fav-btn").first.click()
+        page.wait_for_timeout(150)
+        report["favorite"] = page.evaluate(
+            """() => ({
+              pressed: document.querySelector('.model-row .fav-btn')?.getAttribute('aria-pressed'),
+              label: document.querySelector('.model-row .fav-btn')?.textContent,
+              stored: JSON.parse(localStorage.getItem('hanchisu.v1') || '{}').favorites?.length,
+            })"""
+        )
 
-        # 04 AI가 말하지 않은 것 (+ 인용 출처 펼침)
+        # 04 구매 전 꼭 확인할 것 (+ 인용 출처 펼침)
         page.evaluate("() => document.getElementById('unspoken').scrollIntoView({block: 'start'})")
         page.wait_for_timeout(200)
         report["unspoken"] = page.evaluate(
@@ -191,7 +245,7 @@ def main() -> int:
         page.wait_for_timeout(150)
         page.screenshot(path=str(OUT / "mobile-390x844-04b-citations.png"))
 
-        # 05 매장 말하기 카드 + 복사
+        # 05 매장 말하기 카드 + 저장 + 복사
         page.evaluate("() => document.getElementById('card').scrollIntoView({block: 'start'})")
         page.wait_for_timeout(200)
         report["card"] = page.evaluate(
@@ -199,16 +253,20 @@ def main() -> int:
               measure: document.querySelector('[data-out="measure"]')?.textContent,
               size: document.querySelector('[data-out="size"]')?.textContent,
               say: document.querySelector('[data-out="say"]')?.textContent,
+              sayFontFeature: getComputedStyle(document.querySelector('[data-out="say"]')).fontFeatureSettings,
               fallback: document.querySelector('[data-out="fallback"]')?.textContent,
               checks: [...document.querySelectorAll('.talk-check')].map((li) => li.textContent.trim()),
             })"""
         )
+        page.locator('[data-act="save"]').click()
+        page.wait_for_timeout(150)
         page.locator('[data-act="copy"]').click()
         page.wait_for_timeout(300)
         report["copy"] = page.evaluate(
             """() => ({
               buttonLabel: document.querySelector('[data-act="copy"]')?.textContent.trim(),
               state: document.querySelector('[data-act="copy"]')?.dataset.state,
+              saveState: document.querySelector('[data-act="save"]')?.dataset.state,
               status: document.querySelector('[data-out="copyStatus"]')?.textContent.trim(),
               plainText: null,
             })"""
@@ -219,10 +277,82 @@ def main() -> int:
             report["copy"]["plainTextError"] = str(exc)
         page.screenshot(path=str(OUT / "mobile-390x844-05-store-card.png"))
 
-        # 전체 페이지(390px 폭, 스크롤 전 길이)
-        page.evaluate("() => window.scrollTo(0, 0)")
+        # 07 다시 오면 이어서 (측정 1 · 찜 1 · 저장 카드 1)
+        page.evaluate("() => document.getElementById('revisit').scrollIntoView({block: 'start'})")
+        page.wait_for_timeout(200)
+        report["revisit"] = page.evaluate(
+            """() => ({
+              text: document.querySelector('#revisit-root')?.innerText.replace(/\\s+/g, ' ').trim().slice(0, 700),
+              store: (() => { const d = JSON.parse(localStorage.getItem('hanchisu.v1') || '{}'); return { measurements: d.measurements?.length, favorites: d.favorites?.length, cards: d.cards?.length }; })(),
+              privacy: document.querySelector('.revisit-sub')?.textContent.trim(),
+            })"""
+        )
+        page.screenshot(path=str(OUT / "mobile-390x844-07-revisit.png"))
+
+        # 새로고침 후 유지 확인
+        page.reload(wait_until="networkidle")
+        page.wait_for_timeout(500)
+        page.evaluate("() => { document.documentElement.style.scrollBehavior = 'auto'; }")
+        report["persist"] = page.evaluate(
+            """() => {
+              const d = JSON.parse(localStorage.getItem('hanchisu.v1') || '{}');
+              return { measurements: d.measurements?.length, favorites: d.favorites?.length, cards: d.cards?.length,
+                weekLine: document.querySelector('.revisit-week')?.innerText.replace(/\\s+/g, ' ').trim().slice(0, 160) };
+            }"""
+        )
+
+        # 08 모델 전용 주소 (?model=)
+        model_slug = "아식스-노바블라스트5"
+        page.goto(base + "?model=" + urllib.parse.quote(model_slug), wait_until="networkidle")
+        page.wait_for_timeout(400)
+        page.evaluate("() => { document.documentElement.style.scrollBehavior = 'auto'; }")
+        report["modelRoute"] = page.evaluate(
+            """() => ({
+              title: document.title,
+              panel: document.querySelector('.route-panel')?.innerText.replace(/\\s+/g, ' ').trim().slice(0, 260),
+              kind: document.querySelector('.route-panel')?.dataset.routeKind,
+              selected: document.querySelector('.model-row[data-selected="true"] .model-name')?.textContent,
+              genrankHref: document.querySelector('.route-panel .model-link')?.getAttribute('href'),
+              canonicalPath: location.pathname + location.search,
+            })"""
+        )
+        page.evaluate("() => document.getElementById('cross').scrollIntoView({block: 'start'})")
         page.wait_for_timeout(150)
-        page.screenshot(path=str(OUT / "mobile-390x844-06-full-page.png"), full_page=True)
+        page.screenshot(path=str(OUT / "mobile-390x844-08-model-page.png"))
+
+        # 09 질문 전용 주소 (?question=)
+        page.goto(base + "?question=sports-running-best-general", wait_until="networkidle")
+        page.wait_for_timeout(400)
+        page.evaluate("() => { document.documentElement.style.scrollBehavior = 'auto'; }")
+        report["questionRoute"] = page.evaluate(
+            """() => ({
+              title: document.title,
+              kind: document.querySelector('.route-panel')?.dataset.routeKind,
+              panel: document.querySelector('.route-panel')?.innerText.replace(/\\s+/g, ' ').trim().slice(0, 220),
+              genrankHref: document.querySelector('.route-panel .model-link')?.getAttribute('href'),
+              rows: document.querySelectorAll('.model-row').length,
+              totalHidden: document.querySelector('[data-act="more"]')?.textContent.trim(),
+            })"""
+        )
+        page.evaluate("() => document.getElementById('cross').scrollIntoView({block: 'start'})")
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(OUT / "mobile-390x844-09-question-page.png"))
+
+        # 10 오프라인 안내 배너
+        page.goto(base, wait_until="networkidle")
+        page.wait_for_timeout(400)
+        context.set_offline(True)
+        page.evaluate("() => window.dispatchEvent(new Event('offline'))")
+        page.wait_for_timeout(200)
+        report["offline"] = page.evaluate(
+            """() => ({ hidden: document.querySelector('#status-root')?.hidden, text: document.querySelector('#status-root')?.innerText.replace(/\\s+/g, ' ').trim() })"""
+        )
+        page.evaluate("() => window.scrollTo(0, 0)")
+        page.wait_for_timeout(100)
+        page.screenshot(path=str(OUT / "mobile-390x844-10-offline-notice.png"))
+        context.set_offline(False)
+        page.evaluate("() => window.dispatchEvent(new Event('online'))")
+        page.wait_for_timeout(300)
 
         # 폭별 넘침 검사 (측정 후 상태: 교차표 필터 행이 있는 화면)
         overflows = {}
@@ -239,6 +369,50 @@ def main() -> int:
         page.wait_for_timeout(250)
         page.screenshot(path=str(OUT / "mobile-320x844-07-narrow.png"))
 
+        # 전체 페이지(390px 폭, 스크롤 전 길이) — 새 측정이 저장된 상태에서 한 장 더
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.wait_for_timeout(200)
+        page.evaluate("() => window.scrollTo(0, 0)")
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(OUT / "mobile-390x844-00-full-page.png"), full_page=True)
+
+        # ── 데스크톱 1440×900 ────────────────────────────────
+        dctx = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1, locale="ko-KR", timezone_id="Asia/Seoul")
+        dpage = dctx.new_page()
+        dpage.on("console", lambda m: report["console"].append({"type": m.type, "text": m.text}) if m.type in ("error", "warning") else None)
+        dpage.on("pageerror", lambda e: report["pageErrors"].append(str(e)))
+        dpage.goto(base, wait_until="networkidle")
+        dpage.evaluate("() => document.fonts.ready.then(() => true)")
+        dpage.wait_for_timeout(400)
+        dpage.evaluate("() => { document.documentElement.style.scrollBehavior = 'auto'; }")
+        dpage.screenshot(path=str(OUT / "desktop-1440x900-01-first.png"))
+
+        dpage.evaluate("() => document.getElementById('insight-root').scrollIntoView({block: 'start'})")
+        dpage.wait_for_timeout(200)
+        dpage.screenshot(path=str(OUT / "desktop-1440x900-02-insight.png"))
+
+        dpage.locator('[data-act="hero-demo"]').click()
+        dpage.wait_for_function("() => document.querySelector('[data-out=\\\"length\\\"]')?.textContent === '268'", timeout=5000)
+        dpage.wait_for_timeout(300)
+        dpage.evaluate("() => document.getElementById('cross').scrollIntoView({block: 'start'})")
+        dpage.wait_for_timeout(200)
+        dpage.screenshot(path=str(OUT / "desktop-1440x900-03-cross.png"))
+
+        dpage.locator('[data-act="save"]').scroll_into_view_if_needed()
+        dpage.wait_for_timeout(200)
+        dpage.evaluate("() => document.getElementById('card').scrollIntoView({block: 'start'})")
+        dpage.wait_for_timeout(200)
+        dpage.screenshot(path=str(OUT / "desktop-1440x900-04-store-card.png"))
+
+        dpage.evaluate("() => document.getElementById('revisit').scrollIntoView({block: 'start'})")
+        dpage.wait_for_timeout(200)
+        dpage.screenshot(path=str(OUT / "desktop-1440x900-05-revisit.png"))
+
+        dpage.evaluate("() => window.scrollTo(0, 0)")
+        dpage.wait_for_timeout(150)
+        dpage.screenshot(path=str(OUT / "desktop-1440x900-00-full.png"), full_page=True)
+
+        dctx.close()
         browser.close()
 
     server.shutdown()
@@ -254,16 +428,30 @@ def main() -> int:
 
     (OUT / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    # 대표 컷을 docs/screenshots/ 로 복사
+    DOCS.mkdir(parents=True, exist_ok=True)
+    for src_name, dst_name in DOCS_COPY.items():
+        src = OUT / src_name
+        if src.exists():
+            shutil.copyfile(src, DOCS / dst_name)
+
     print("— 헤드리스 검증 요약 —")
     print("title:", report["title"])
     print("fontLoaded:", report["fontLoaded"], "| meta:", report["meta"])
+    print("insight:", report["insight"])
     print("measure:", report["measure"])
     print("cross:", report["cross"])
     print("crossAll:", report["crossAll"])
+    print("favorite:", report["favorite"])
     print("unspoken facts:", len(report["unspoken"]["facts"]))
-    print("card:", report["card"])
+    print("card:", {k: v for k, v in report["card"].items() if k != "checks"})
     print("copy:", {k: v for k, v in report["copy"].items() if k != "plainText"})
-    print("plainText:", (report["copy"].get("plainText") or "")[:200].replace("\n", " | "))
+    print("plainText:", (report["copy"].get("plainText") or "")[:160].replace("\n", " | "))
+    print("revisit:", report["revisit"])
+    print("persist:", report["persist"])
+    print("modelRoute:", report["modelRoute"])
+    print("questionRoute:", report["questionRoute"])
+    print("offline:", report["offline"])
     print("summary:", report["summary"])
     for w, v in report["overflows"].items():
         print(f"  width {w}: scrollWidth={v['scrollWidth']} innerWidth={v['innerWidth']} bad={v['bad'][:3]}")
@@ -277,8 +465,16 @@ def main() -> int:
         and report["measure"]["width"] == "107"
         and report["measure"]["gradeChip"] == "2E · 넓음"
         and report["copy"]["buttonLabel"] == "복사됨"
+        and report["copy"]["saveState"] == "saved"
         and report["meta"]["mockBadgeHidden"] is True
         and report["meta"]["bodyHasSample"] is False
+        and report["meta"]["statusHidden"] is True
+        and report["favorite"]["pressed"] == "true"
+        and report["revisit"]["store"] == {"measurements": 1, "favorites": 1, "cards": 1}
+        and report["persist"]["measurements"] == 1
+        and report["modelRoute"]["kind"] == "model"
+        and report["questionRoute"]["kind"] == "question"
+        and report["offline"]["hidden"] is False
     )
     print("RESULT:", "PASS" if ok else "CHECK")
     return 0 if ok else 2

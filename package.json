@@ -6,7 +6,10 @@
   "description": "한치수 — 신용카드로 발 길이·발볼을 재서 AI 6곳 추천 러닝화의 와이드(2E/4E) 옵션과 맞춰 보는 모바일 웹",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "prebuild": "node scripts/write-seo-files.mjs",
     "build": "tsc --noEmit && vite build",
+    "seo": "node scripts/write-seo-files.mjs",
+    "og": "python3 scripts/make-og-image.py",
     "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

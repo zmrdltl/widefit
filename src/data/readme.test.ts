@@ -1,0 +1,74 @@
+import { readFileSync, existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const readme = readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+const indexHtml = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const intro = readme.slice(0, readme.indexOf('\n---'));
+
+describe('README — 첫 화면(도입부)에 바로 보여야 할 것', () => {
+  it('라이브 주소 · 시연 영상 · 저장소 · 데이터 출처가 맨 위에 있다', () => {
+    expect(intro).toContain('https://zmrdltl.github.io/widefit/');
+    expect(intro).toContain('https://youtu.be/wCvm2zuojsA');
+    expect(intro).toContain('https://github.com/zmrdltl/widefit');
+    expect(intro).toContain('GenRank.com API v2');
+    expect(intro).toContain('2026-12-20');
+    expect(intro).toContain('7.2');
+  });
+
+  it('GenRank.com API v2 경로 4종과 주간 /runs 갱신 구조를 적는다', () => {
+    expect(readme).toContain('GET /runs?language=ko&weeks=4');
+    expect(readme).toContain('GET /categories/products-sports-running/questions?limit=200');
+    expect(readme).toContain('GET /categories?q=신발');
+    expect(readme).toContain('GET /questions/{slug}/results?week=2026-12-20');
+    expect(readme).toContain('주간 `/runs` 갱신 구조');
+    expect(readme).toContain('snapshot-meta.json');
+  });
+
+  it('모바일·데스크톱 스크린샷과 테스트 결과를 첫 부분에 보여 준다', () => {
+    expect(readme).toContain('docs/screenshots/01-first-screen.png');
+    expect(readme).toContain('docs/screenshots/desktop-01-first.png');
+    expect(readme).toContain('docs/screenshots/06-insight.png');
+    expect(readme).toContain('docs/screenshots/07-revisit.png');
+    expect(readme).toMatch(/Test Files\s+\d+ passed/);
+    expect(readme).toMatch(/Tests\s+\d+ passed/);
+    for (const f of [
+      '01-first-screen.png',
+      '02-measure-demo.png',
+      '03-cross-table.png',
+      '04-unspoken.png',
+      '04b-citations.png',
+      '05-store-card.png',
+      '06-insight.png',
+      '07-revisit.png',
+      '08-model-page.png',
+      '09-question-page.png',
+      '10-offline-notice.png',
+      'desktop-01-first.png',
+      'desktop-02-insight.png',
+      'desktop-03-cross-table.png',
+      'desktop-04-store-card.png',
+      'desktop-05-revisit.png',
+    ]) {
+      expect(existsSync(path.join(ROOT, 'docs', 'screenshots', f))).toBe(true);
+    }
+  });
+
+  it('사진·저장 범위 안내가 정확하다', () => {
+    expect(readme).toContain(
+      '사진은 서버로 보내거나 기기에 저장하지 않아요. 측정 숫자·찜한 모델만 이 기기 브라우저에 저장돼요.',
+    );
+    expect(readme).toContain('localStorage');
+  });
+
+  it('meenseek 0건 · API 키 0건 · 딱딱한 ~습니다 말투 0건', () => {
+    expect(readme.toLowerCase()).not.toContain('meenseek');
+    expect(indexHtml.toLowerCase()).not.toContain('meenseek');
+    expect(readme).not.toContain('grk_');
+    expect(indexHtml).not.toContain('grk_');
+    expect(readme).not.toContain('습니다');
+    expect(readme).not.toContain('입니다');
+  });
+});
