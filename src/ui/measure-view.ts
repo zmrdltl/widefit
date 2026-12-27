@@ -515,7 +515,7 @@ export function mountMeasureView(
 
     if (measurement && (mode === 'photo' || mode === 'demo')) {
       out.uncertainty.hidden = false;
-      out.uncertainty.textContent = `발 길이 ±${roundUpMm(measurement.uncertaintyLengthMm)}mm · 발볼 ±${roundUpMm(measurement.uncertaintyWidthMm)}mm 참고값이에요. 손가락으로 찍은 점 위치를 기준으로 계산했으니 매장 실측이 우선이에요.`;
+      out.uncertainty.textContent = `발 길이 오차 ±${roundUpMm(measurement.uncertaintyLengthMm)}mm · 발볼 오차 ±${roundUpMm(measurement.uncertaintyWidthMm)}mm 참고값이에요. 손가락으로 찍은 점 위치를 기준으로 계산했으니 매장 실측이 우선이에요.`;
     } else if (measurement && mode === 'manual') {
       out.uncertainty.hidden = false;
       out.uncertainty.textContent = '줄자로 직접 잰 값을 그대로 계산했어요.';
