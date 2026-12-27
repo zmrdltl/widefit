@@ -5,10 +5,11 @@
 
 import { createDemoScene } from '../lib/demo-scene';
 import {
+  chartLookupLengthMm,
   classifyWidth,
-  DEFAULT_WIDTH_TOLERANCE_MM,
   GRADE_BOUNDARY_HINT,
   gradeBoundary,
+  resolveBoundaryTolerances,
   type GradeResult,
   type Sex,
 } from '../lib/grade';
@@ -473,6 +474,8 @@ export function mountMeasureView(
   function gradeDetailText(measurement: MeasurementResult, grade: GradeResult, codes: string[]): string {
     const t = grade.thresholds;
     const len = Math.round(measurement.lengthMm);
+    // 차트 범위 밖이면 실제 조회에 쓴 clamped 길이(예: 320mm → 300mm)를 기준 발볼 값에 표기한다.
+    const refLenText = grade.chartClamped ? basisMmText(chartLookupLengthMm(measurement.lengthMm, grade.sex)) : String(len);
     const prefix =
       grade.chartClamped === 'over'
         ? `${len}mm는 차트 상한 ${grade.chartMaxLengthMm}mm를 넘어 ${grade.chartMaxLengthMm}mm 기준값으로 계산했어요. `
@@ -480,7 +483,7 @@ export function mountMeasureView(
           ? `${len}mm는 차트 하한 ${grade.chartMinLengthMm}mm보다 짧아 ${grade.chartMinLengthMm}mm 기준값으로 계산했어요. `
           : '';
     const ref =
-      `${prefix}${len}mm 기준 발볼 값은 ` +
+      `${prefix}${refLenText}mm 기준 발볼 값은 ` +
       `보통(${codes[1]}) ${basisMmText(t.standard)}mm, 넓음(${codes[2]}) ${basisMmText(t.wide)}mm, 아주 넓음(${codes[3]}) ${basisMmText(t.extraWide)}mm이고, `;
     const delta = Math.round(grade.deltaFromStandardMm * 10) / 10;
     const compare =
@@ -521,10 +524,10 @@ export function mountMeasureView(
       out.uncertainty.textContent = '';
     }
 
-    // 발볼 등급이 경계와 가까워 오차(±) 안에서 등급이 뒤집힐 수 있으면 한 줄로 알려 준다.
+    // 발볼 등급이 경계와 가까워 길이·발볼 오차(±) 안에서 등급이 뒤집힐 수 있으면 한 줄로 알려 준다.
     if (measurement && grade) {
-      const tol = measurement.uncertaintyWidthMm > 0 ? measurement.uncertaintyWidthMm : DEFAULT_WIDTH_TOLERANCE_MM;
-      const boundary = gradeBoundary(measurement.lengthMm, measurement.widthMm, grade.sex, tol);
+      const tol = resolveBoundaryTolerances(measurement.uncertaintyLengthMm, measurement.uncertaintyWidthMm);
+      const boundary = gradeBoundary(measurement.lengthMm, measurement.widthMm, grade.sex, tol.widthMm, tol.lengthMm);
       out.boundary.hidden = !boundary.near;
       out.boundary.textContent = boundary.near ? GRADE_BOUNDARY_HINT : '';
     } else {

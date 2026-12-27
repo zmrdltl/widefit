@@ -6,10 +6,10 @@
 import type { RecommendationModel } from '../data/types';
 import type { GradeResult, Sex } from './grade';
 import {
-  DEFAULT_WIDTH_TOLERANCE_MM,
   GRADE_BOUNDARY_HINT,
   gradeBoundary,
   needsWideOption,
+  resolveBoundaryTolerances,
   suggestShoeSizes,
 } from './grade';
 import type { MeasurementResult } from './measure';
@@ -37,12 +37,6 @@ export interface StoreCardContent {
   mockNote: string | null;
   /** 등급 경계가 측정 오차(±) 안에 걸칠 때 한 줄 — 아니면 null */
   boundaryNote: string | null;
-}
-
-/** 측정값의 발볼 오차(±) — 사진 측정은 계산한 불확실성, 줄자 입력은 참고 오차 5mm를 쓴다. */
-export function widthToleranceMm(measurement: Pick<MeasurementResult, 'uncertaintyWidthMm'>): number {
-  const u = measurement.uncertaintyWidthMm;
-  return Number.isFinite(u) && u > 0 ? u : DEFAULT_WIDTH_TOLERANCE_MM;
 }
 
 /**
@@ -107,7 +101,8 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
   const measurementLine = `발 ${Math.round(measurement.lengthMm)}mm · 발볼 ${Math.round(measurement.widthMm)}mm · ${grade.label}`;
   const [sizeA, sizeB] = suggestShoeSizes(measurement.lengthMm);
   const sizeLine = `신발 사이즈 후보 ${sizeA} / ${sizeB}mm`;
-  const boundary = gradeBoundary(measurement.lengthMm, measurement.widthMm, grade.sex, widthToleranceMm(measurement));
+  const tol = resolveBoundaryTolerances(measurement.uncertaintyLengthMm, measurement.uncertaintyWidthMm);
+  const boundary = gradeBoundary(measurement.lengthMm, measurement.widthMm, grade.sex, tol.widthMm, tol.lengthMm);
   const boundaryNote = boundary.near ? GRADE_BOUNDARY_HINT : null;
 
   let say = '';

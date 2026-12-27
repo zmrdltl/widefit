@@ -181,9 +181,44 @@ export function needsWideOption(grade: WidthGrade): boolean {
 
 /** 줄자 직접 입력처럼 오차 추정값이 없을 때 등급 경계를 살필 때 쓰는 참고 발볼 오차(mm). */
 export const DEFAULT_WIDTH_TOLERANCE_MM = 5;
+/** 같은 참고 정책의 발 길이 오차(mm) — 사진 측정은 실제 계산 오차(uncertaintyLengthMm)를 쓴다. */
+export const DEFAULT_LENGTH_TOLERANCE_MM = 5;
 
 /** 등급 경계가 측정 오차 안에 걸칠 때 화면·카드에 보여 주는 한 줄. */
 export const GRADE_BOUNDARY_HINT = '측정값과 등급 경계가 가까워 매장 실측을 먼저 확인해 주세요.';
+
+export interface GradeBoundaryTolerances {
+  lengthMm: number;
+  widthMm: number;
+}
+
+/**
+ * 측정 오차(±) 해석 — 사진·데모 측정은 계산된 불확실성(양축)을 그대로 쓰고,
+ * 줄자 직접 입력처럼 오차가 0이거나 없는 값은 길이·발볼 모두 참고 오차 ±5mm를 쓴다.
+ */
+export function resolveBoundaryTolerances(
+  lengthUncertaintyMm: number | undefined,
+  widthUncertaintyMm: number | undefined,
+): GradeBoundaryTolerances {
+  const pick = (v: number | undefined, fallback: number) =>
+    typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : fallback;
+  return {
+    lengthMm: pick(lengthUncertaintyMm, DEFAULT_LENGTH_TOLERANCE_MM),
+    widthMm: pick(widthUncertaintyMm, DEFAULT_WIDTH_TOLERANCE_MM),
+  };
+}
+
+/**
+ * 실제 차트 조회에 쓰는 기준 발 길이(mm) — interpolateThresholds처럼 차트 범위 밖이면
+ * 상한/하한 끝값으로 고정한다. 화면의 '○○mm 기준 발볼 값' 표기를 측정 길이와 구분할 때 쓴다.
+ */
+export function chartLookupLengthMm(lengthMm: number, sex: Sex): number {
+  const { rows } = WIDTH_CHARTS[sex];
+  const min = rows[0]!.lengthMm;
+  const max = rows[rows.length - 1]!.lengthMm;
+  if (!Number.isFinite(lengthMm)) return min;
+  return Math.min(max, Math.max(min, lengthMm));
+}
 
 export interface GradeBoundaryResult {
   /** 등급이 바뀌는 경계(인접 두 등급 기준값의 중간값)까지 가장 가까운 거리(mm) */
@@ -192,22 +227,26 @@ export interface GradeBoundaryResult {
   neighborLabel: string;
   /** 경계 반대편 인접 등급 코드 (예: 'D', '4E') */
   neighborCode: string;
-  /** 측정 오차(± toleranceMm) 안에서 등급이 뒤집힐 수 있는지 */
+  /** 길이 오차(±)와 발볼 오차(±) 범위 안에서 등급이 뒤집힐 수 있는지 */
   near: boolean;
 }
 
 /**
- * 지금 등급과 인접 등급의 경계까지 거리를 잰다.
+ * 지금 등급과 인접 등급의 경계까지 거리를 재고, 양축(길이 ±·발볼 ±) 측정 오차 안에서
+ * 등급이 뒤집힐 수 있는지 판정한다.
  * classifyWidth는 '가장 가까운 기준값'을 고르므로, 등급이 바뀌는 경계는 인접 두 기준값의 중간값이다.
- * 예) 남성 268mm 기준 보통(D) 103.2mm · 넓음(2E) 106.6mm · 아주 넓음(4E) 109.6mm →
- *     107mm는 넓음(2E)이지만 아주 넓음(4E) 경계 108.1mm까지 1.1mm, 보통(D) 경계 104.9mm까지 2.1mm라서
- *     발볼 오차 ±5mm 안에서 등급이 바뀔 수 있다.
+ * 길이에 따라 기준값이 선형 보간되고 차트 밖은 끝값으로 고정되므로, 오차 범위 안의
+ * 길이 끝점·현재 길이·차트 행 경계와 발볼 끝점만 확인하면 범위 전체에서 등급이 바뀔 수 있는지 빠짐없이 판정된다.
+ * 예) 남성 270/114(4E)는 발볼 오차만 ±5mm면 경계 108.5mm까지 5.5mm라 안내가 없지만,
+ *     길이 오차까지 ±6mm를 넣은 276/109(2E)가 범위 안이라 등급이 뒤집힐 수 있다.
+ * lengthToleranceMm를 생략하면 widthToleranceMm와 같은 참고 오차를 길이에도 적용한다(0을 주면 길이 축은 보지 않는다).
  */
 export function gradeBoundary(
   lengthMm: number,
   widthMm: number,
   sex: Sex,
-  toleranceMm: number,
+  widthToleranceMm: number,
+  lengthToleranceMm: number = widthToleranceMm,
 ): GradeBoundaryResult {
   const chart = WIDTH_CHARTS[sex];
   const thresholds = interpolateThresholds(lengthMm, sex);
@@ -217,8 +256,8 @@ export function gradeBoundary(
     ['wide', thresholds.wide],
     ['extraWide', thresholds.extraWide],
   ];
-  const grade = classifyWidth(lengthMm, widthMm, sex).grade;
-  const idx = order.findIndex(([g]) => g === grade);
+  const nominal = classifyWidth(lengthMm, widthMm, sex).grade;
+  const idx = order.findIndex(([g]) => g === nominal);
   const boundaries: Array<{ at: number; neighborIdx: number }> = [];
   if (idx > 0) boundaries.push({ at: (order[idx - 1]![1] + order[idx]![1]) / 2, neighborIdx: idx - 1 });
   if (idx < order.length - 1) boundaries.push({ at: (order[idx]![1] + order[idx + 1]![1]) / 2, neighborIdx: idx + 1 });
@@ -226,13 +265,40 @@ export function gradeBoundary(
   for (const c of boundaries.slice(1)) {
     if (Math.abs(widthMm - c.at) < Math.abs(widthMm - best.at)) best = c;
   }
-  const gapMm = Math.round(Math.abs(widthMm - best.at) * 10) / 10;
-  const tol = Number.isFinite(toleranceMm) && toleranceMm > 0 ? toleranceMm : 0;
+  const rawGapMm = Math.abs(widthMm - best.at);
+  const gapMm = Math.round(rawGapMm * 10) / 10;
+  const dW = Number.isFinite(widthToleranceMm) && widthToleranceMm > 0 ? widthToleranceMm : 0;
+  const dL = Number.isFinite(lengthToleranceMm) && lengthToleranceMm > 0 ? lengthToleranceMm : 0;
+
+  // 길이 축: 차트 범위로 clamp한 끝점 + 현재 길이 + 범위 안의 차트 행 경계.
+  const minChartL = chart.rows[0]!.lengthMm;
+  const maxChartL = chart.rows[chart.rows.length - 1]!.lengthMm;
+  const baseL = Number.isFinite(lengthMm) ? lengthMm : minChartL;
+  const clampL = (v: number) => Math.min(maxChartL, Math.max(minChartL, v));
+  const lLo = clampL(baseL - dL);
+  const lHi = clampL(baseL + dL);
+  const sampleLengths = new Set<number>([clampL(baseL), lLo, lHi]);
+  for (const row of chart.rows) {
+    if (row.lengthMm > lLo && row.lengthMm < lHi) sampleLengths.add(row.lengthMm);
+  }
+  const sampleWidths = dW > 0 ? [widthMm - dW, widthMm + dW] : [widthMm];
+  let flips = false;
+  for (const L of sampleLengths) {
+    for (const W of sampleWidths) {
+      if (classifyWidth(L, W, sex).grade !== nominal) {
+        flips = true;
+        break;
+      }
+    }
+    if (flips) break;
+  }
+  const near = flips || rawGapMm <= dW + 1e-9;
+
   return {
     gapMm,
     neighborCode: chart.codes[best.neighborIdx]!,
     neighborLabel: GRADE_KO[order[best.neighborIdx]![0]],
-    near: gapMm <= tol + 1e-9,
+    near,
   };
 }
 

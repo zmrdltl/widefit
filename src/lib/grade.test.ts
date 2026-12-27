@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  chartLookupLengthMm,
   classifyWidth,
+  DEFAULT_LENGTH_TOLERANCE_MM,
   DEFAULT_WIDTH_TOLERANCE_MM,
   GRADE_BOUNDARY_HINT,
   gradeBoundary,
   interpolateThresholds,
   needsWideOption,
+  resolveBoundaryTolerances,
   suggestShoeSizes,
   WIDTH_CHARTS,
 } from './grade';
@@ -105,6 +108,58 @@ describe('gradeBoundary — 등급 경계와 측정 오차', () => {
     expect(b.gapMm).toBe(1.1);
     expect(b.near).toBe(false);
     expect(gradeBoundary(268, 107, 'men', 1.2).near).toBe(true);
+  });
+
+  it('양축 반례: 남성 270/114(4E)는 발볼 ±5mm만이면 near가 아니지만 길이 ±6mm를 넣으면 near다', () => {
+    // 경계 108.5mm까지 5.5mm → 발볼 ±5mm만으로는 도달하지 않는다.
+    const widthOnly = gradeBoundary(270, 114, 'men', 5, 0);
+    expect(widthOnly.gapMm).toBe(5.5);
+    expect(widthOnly.near).toBe(false);
+
+    // 길이 +6mm·발볼 -5mm인 276/109는 넓음(2E)으로 등급이 바뀐다.
+    expect(classifyWidth(270, 114, 'men').grade).toBe('extraWide');
+    expect(classifyWidth(276, 109, 'men').grade).toBe('wide');
+    const twoAxis = gradeBoundary(270, 114, 'men', 5, 6);
+    expect(twoAxis.near).toBe(true);
+    expect(twoAxis.gapMm).toBe(5.5);
+    expect(twoAxis.neighborCode).toBe('2E');
+    expect(twoAxis.neighborLabel).toBe('넓음');
+  });
+
+  it('양축 반례: 남성 270/122는 길이 ±6mm·발볼 ±5mm 모서리 전부가 4E라 near가 아니다', () => {
+    for (const L of [264, 270, 276]) {
+      for (const W of [117, 122, 127]) {
+        expect(classifyWidth(L, W, 'men').grade).toBe('extraWide');
+      }
+    }
+    const b = gradeBoundary(270, 122, 'men', 5, 6);
+    expect(b.near).toBe(false);
+    expect(b.gapMm).toBe(13.5);
+  });
+
+  it('차트 범위 밖 길이는 상한으로 clamp한 기준으로 양축을 본다 (320/118은 near, 320/122는 아니다)', () => {
+    // 320mm는 300mm 기준(2E/4E 경계 115.5mm)으로 계산되고, 발볼 -5mm인 113mm는 2E다.
+    expect(classifyWidth(300, 113, 'men').grade).toBe('wide');
+    expect(gradeBoundary(320, 118, 'men', 5, 6).near).toBe(true);
+    expect(gradeBoundary(320, 122, 'men', 5, 6).near).toBe(false);
+  });
+
+  it('resolveBoundaryTolerances: 사진 오차는 그대로, 줄자 입력 0은 참고 오차 ±5mm로 채운다', () => {
+    expect(resolveBoundaryTolerances(0, 0)).toEqual({
+      lengthMm: DEFAULT_LENGTH_TOLERANCE_MM,
+      widthMm: DEFAULT_WIDTH_TOLERANCE_MM,
+    });
+    expect(resolveBoundaryTolerances(6.2, 4.8)).toEqual({ lengthMm: 6.2, widthMm: 4.8 });
+    expect(resolveBoundaryTolerances(undefined, Number.NaN)).toEqual({ lengthMm: 5, widthMm: 5 });
+    expect(resolveBoundaryTolerances(-1, -2)).toEqual({ lengthMm: 5, widthMm: 5 });
+  });
+
+  it('chartLookupLengthMm: 차트 범위 밖은 interpolateThresholds와 같은 끝값으로 고정된다', () => {
+    expect(chartLookupLengthMm(320, 'men')).toBe(300);
+    expect(chartLookupLengthMm(240, 'men')).toBe(250);
+    expect(chartLookupLengthMm(268, 'men')).toBe(268);
+    expect(chartLookupLengthMm(280, 'women')).toBe(270);
+    expect(chartLookupLengthMm(200, 'women')).toBe(220);
   });
 
   it('경계 힌트 문구는 한 줄로 고정돼 있다', () => {
