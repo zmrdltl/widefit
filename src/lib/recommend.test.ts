@@ -8,11 +8,14 @@ import {
   parseWideOptions,
   partitionModelsForFoot,
   pickDefaultStoreCardModel,
+  plainGradeName,
   sizeRangeBadge,
   sizeRangeLabel,
   sizeRangeStatus,
   sortModels,
   WIDE_TIER_LABEL,
+  wideOptionCounts,
+  wideOptionSummary,
   wideSourceTier,
   wideSummary,
   wideTierLabel,
@@ -239,7 +242,7 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     ];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 320 });
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '전체 28개 중 4E · 아주 넓음 기준에 해당하는 후보는 3개예요. 요청 320mm가 확인 범위 안에 있는 모델은 없고, 3개 모두 매장 확인이 필요해요. 확인 범위를 넘는 2개는 아래에 따로 모았어요.',
+      'AI가 추천한 28개 중 아주 넓음(4E) 후보는 3개예요. 320mm 사이즈까지 확인된 모델은 없고, 3개 모두 매장에서 사이즈를 물어봐야 해요. 확인 범위를 넘는 2개는 아래에 따로 모았어요.',
     );
   });
 
@@ -253,7 +256,7 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     ];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 270 });
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '전체 28개 중 4E · 아주 넓음 기준 후보는 5개예요. 요청 270mm가 확인 범위 안에 있는 모델은 2개이고, 3개는 매장 확인이 필요해요.',
+      'AI가 추천한 28개 중 아주 넓음(4E) 후보는 5개예요. 270mm 사이즈까지 확인된 건 2개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요.',
     );
   });
 
@@ -267,7 +270,7 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     ];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 250 });
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '전체 28개 중 4E · 아주 넓음 기준 후보는 4개예요. 요청 250mm가 확인 범위 안에 있는 모델은 1개이고, 3개는 매장 확인이 필요해요. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
+      'AI가 추천한 28개 중 아주 넓음(4E) 후보는 4개예요. 250mm 사이즈까지 확인된 건 1개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
     );
   });
 
@@ -275,7 +278,7 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     const list = [range4E('r1', '범위1', 250, 300), range4E('r2', '범위2', 250, 295)];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 270 });
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '전체 28개 중 4E · 아주 넓음 기준과 요청 270mm에 맞는 모델은 2개예요.',
+      'AI가 추천한 28개 중 아주 넓음(4E) 후보 2개는 모두 270mm 사이즈까지 확인됐어요.',
     );
   });
 
@@ -284,7 +287,7 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 320 });
     expect(result.recommended).toEqual([]);
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '전체 28개 중 4E · 아주 넓음 기준과 요청 320mm에 맞는 모델은 없어요. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
+      'AI가 추천한 28개 중 아주 넓음(4E) 후보에서 320mm 사이즈까지 확인된 모델은 없어요. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
     );
   });
 
@@ -292,8 +295,14 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     const list = [unknown4E('u1', '미확인1'), range4E('r1', '범위1', 250, 300)];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: null });
     expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '전체 28개 중 4E · 아주 넓음 기준 후보는 2개예요.',
+      'AI가 추천한 28개 중 아주 넓음(4E) 후보는 2개예요.',
     );
+  });
+
+  it('등급 이름은 처음 보는 사람이 읽기 쉽게 "넓음(2E)"·"아주 넓음(4E)"로 풀어 쓴다', () => {
+    expect(plainGradeName('2E · 넓음')).toBe('넓음(2E)');
+    expect(plainGradeName('4E · 아주 넓음')).toBe('아주 넓음(4E)');
+    expect(plainGradeName('보통')).toBe('보통');
   });
 });
 
@@ -378,5 +387,21 @@ describe('wideSourceTier / wideTierLabel — 출처 3단계', () => {
     ).toBe('2E · 250–300mm (제3자 참고)');
     expect(wideSummary({ ...base, options: [], verified: true, sourceKind: 'third_party' }, false)).toBe('확인 못 함');
     expect(wideSummary({ ...base, options: [], verified: true, sourceKind: 'manufacturer' }, false)).toBe('와이드 옵션 없음');
+  });
+});
+
+describe('wideOptionCounts / wideOptionSummary — 전체 탭 한 줄 요약', () => {
+  const base = { sizesMinMm: null, sizesMaxMm: null, sourceUrl: null, checkedAt: null };
+  const yesMaker = makeModel({ id: 'y', name: '있음', wide: { ...base, options: ['2E'], verified: true, sourceKind: 'manufacturer' } });
+  const yesThird = makeModel({ id: 'y3', name: '있음3', wide: { ...base, options: ['와이드'], verified: true, sourceKind: 'third_party' } });
+  const noMaker = makeModel({ id: 'n', name: '없음', wide: { ...base, options: [], verified: true, sourceKind: 'manufacturer' } });
+  const unknownNone = makeModel({ id: 'u', name: '미확인', wide: { ...base, options: [], verified: false, sourceKind: 'none' } });
+  const unknownThird = makeModel({ id: 'u3', name: '미확인3', wide: { ...base, options: [], verified: true, sourceKind: 'third_party' } });
+
+  it('옵션 있음 · 제조사 공식 없음 · 확인 못 함으로 센다(wideSummary와 같은 기준)', () => {
+    expect(wideOptionCounts([yesMaker, yesThird, noMaker, unknownNone, unknownThird])).toEqual({ yes: 2, no: 1, unknown: 2 });
+    expect(wideOptionSummary([yesMaker, yesThird, noMaker, unknownNone, unknownThird])).toBe(
+      '와이드 옵션 확인: 있음 2개 · 없음 1개 · 아직 확인 못 함 2개',
+    );
   });
 });

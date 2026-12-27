@@ -8,6 +8,8 @@ import {
   footFilterSummary,
   partitionModelsForFoot,
   pickDefaultStoreCardModel,
+  wideOptionCounts,
+  wideOptionSummary,
 } from '../lib/recommend';
 
 const live = liveJson as unknown as Snapshot;
@@ -234,20 +236,39 @@ describe('실측 스냅샷 (snapshot.json, LIVE)', () => {
     const at320 = classifyWidth(320, 118, 'men');
     const part320 = partitionModelsForFoot(live.models, { sex: at320.sex, grade: at320.grade, requestedSizeMm: 320 });
     expect(footFilterSummary({ total: live.models.length, label: at320.label, grade: at320.grade, result: part320 })).toBe(
-      '전체 28개 중 4E · 아주 넓음 기준에 해당하는 후보는 3개예요. 요청 320mm가 확인 범위 안에 있는 모델은 없고, 3개 모두 매장 확인이 필요해요. 확인 범위를 넘는 2개는 아래에 따로 모았어요.',
+      'AI가 추천한 28개 중 아주 넓음(4E) 후보는 3개예요. 320mm 사이즈까지 확인된 모델은 없고, 3개 모두 매장에서 사이즈를 물어봐야 해요. 확인 범위를 넘는 2개는 아래에 따로 모았어요.',
     );
 
     const at250 = classifyWidth(250, 118, 'men');
     const part250 = partitionModelsForFoot(live.models, { sex: at250.sex, grade: at250.grade, requestedSizeMm: 250 });
     expect(footFilterSummary({ total: live.models.length, label: at250.label, grade: at250.grade, result: part250 })).toBe(
-      '전체 28개 중 4E · 아주 넓음 기준 후보는 4개예요. 요청 250mm가 확인 범위 안에 있는 모델은 1개이고, 3개는 매장 확인이 필요해요. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
+      'AI가 추천한 28개 중 아주 넓음(4E) 후보는 4개예요. 250mm 사이즈까지 확인된 건 1개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
     );
 
     const at270 = classifyWidth(270, 118, 'men');
     const part270 = partitionModelsForFoot(live.models, { sex: at270.sex, grade: at270.grade, requestedSizeMm: 270 });
     expect(footFilterSummary({ total: live.models.length, label: at270.label, grade: at270.grade, result: part270 })).toBe(
-      '전체 28개 중 4E · 아주 넓음 기준 후보는 5개예요. 요청 270mm가 확인 범위 안에 있는 모델은 2개이고, 3개는 매장 확인이 필요해요.',
+      'AI가 추천한 28개 중 아주 넓음(4E) 후보는 5개예요. 270mm 사이즈까지 확인된 건 2개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요.',
     );
+  });
+
+  it('요약 문구 회귀: 데모 268/107(남성 2E·넓음) → 270mm는 13개 중 5개 확인 · 8개 매장 확인', () => {
+    const at268 = classifyWidth(268, 107, 'men');
+    expect(at268.grade).toBe('wide');
+    expect(at268.label).toBe('2E · 넓음');
+    const part = partitionModelsForFoot(live.models, { sex: at268.sex, grade: at268.grade, requestedSizeMm: 270 });
+    expect(part.recommended.length).toBe(13);
+    expect(part.outOfRange).toEqual([]);
+    expect(footFilterSummary({ total: live.models.length, label: at268.label, grade: at268.grade, result: part })).toBe(
+      'AI가 추천한 28개 중 넓음(2E) 후보는 13개예요. 270mm 사이즈까지 확인된 건 5개, 나머지 8개는 매장에서 사이즈를 물어봐야 해요.',
+    );
+  });
+
+  it('전체 탭 와이드 옵션 요약: 있음 13 · 없음 7 · 확인 못 함 8 (28 = 13 + 7 + 8)', () => {
+    expect(wideOptionCounts(live.models)).toEqual({ yes: 13, no: 7, unknown: 8 });
+    const c = wideOptionCounts(live.models);
+    expect(c.yes + c.no + c.unknown).toBe(live.models.length);
+    expect(wideOptionSummary(live.models)).toBe('와이드 옵션 확인: 있음 13개 · 없음 7개 · 아직 확인 못 함 8개');
   });
 
   it('발견 문장 통계가 답 원문 집계와 맞는다', () => {

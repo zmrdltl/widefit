@@ -16,6 +16,7 @@ import {
   WIDE_TIER_LABEL,
   wideSourceTier,
   wideTierLabel,
+  wideOptionSummary,
   wideSummary,
   type SizeRangeStatus,
 } from '../lib/recommend';
@@ -55,18 +56,41 @@ export function mountCrossTable(
   const total = snapshot.models.length;
   let showAll = false;
 
+  const panelCount = snapshot.panel && snapshot.panel.length
+    ? snapshot.panel.length
+    : (snapshot.models[0]?.aiTotal ?? 6);
   const panelLine = snapshot.panel && snapshot.panel.length
     ? `GenRank 답변 AI ${snapshot.panel.length}곳: ${snapshot.panel.map((p) => p.name).join(' · ')}`
-    : `GenRank 답변 AI ${snapshot.models[0]?.aiTotal ?? 6}곳`;
+    : `GenRank 답변 AI ${panelCount}곳`;
+
+  // 출처·조사 기준 설명 — 측정 주와 AI 이름, 어떤 답변을 셌는지·와이드 옵션을 언제 확인했는지.
+  const shoeQuestions = snapshot.questions.filter((q) => (q.role ?? 'shoe') === 'shoe');
+  const shoeAnswers = shoeQuestions.reduce((sum, q) => sum + q.responsesTotal, 0);
+  const checkedDates = [...new Set(
+    snapshot.models.map((m) => m.wide.checkedAt).filter((d): d is string => Boolean(d)),
+  )].sort();
+  const checkedText = checkedDates.length > 0
+    ? `모델별 와이드 옵션은 ${checkedDates[checkedDates.length - 1]}에 제조사 공식몰·공식 폭표·판매처에서 확인했어요.`
+    : '모델별 와이드 옵션은 제조사 공식몰·공식 폭표·판매처에서 확인했어요.';
+  const sourceNote =
+    `러닝화 질문 ${shoeQuestions.length}개·답변 ${shoeAnswers}편에서 AI ${panelCount}곳 중 몇 곳이 그 모델을 불렀는지 세었어요. ${checkedText}`;
 
   root.innerHTML = `
     <div class="cross-controls">
-      <p class="panel-line" data-out="panel"></p>
+      <details class="source-details" data-out="sourceDetails">
+        <summary>출처·조사 기준 보기</summary>
+        <div class="source-details-body">
+          <p class="panel-line" data-out="panel"></p>
+          <p class="source-meta" data-out="sourceMeta"></p>
+          <p class="source-note" data-out="sourceNote"></p>
+        </div>
+      </details>
       <div class="seg" role="group" aria-label="모델 필터">
         <button type="button" class="seg-btn" data-filter="mine" aria-pressed="false">발볼 기준 후보</button>
         <button type="button" class="seg-btn" data-filter="all" aria-pressed="true">전체</button>
       </div>
       <p class="cross-count" data-out="count"></p>
+      <p class="cross-wide-summary" data-out="wideSummaryLine" hidden></p>
       <p class="cross-notice" data-out="notice" hidden></p>
     </div>
     <ol class="model-list" data-out="list"></ol>
@@ -83,9 +107,12 @@ export function mountCrossTable(
   `;
 
   const panelEl = qs(root, '[data-out="panel"]');
+  const sourceMetaEl = qs(root, '[data-out="sourceMeta"]');
+  const sourceNoteEl = qs(root, '[data-out="sourceNote"]');
   const btnMine = qs<HTMLButtonElement>(root, '[data-filter="mine"]');
   const btnAll = qs<HTMLButtonElement>(root, '[data-filter="all"]');
   const countEl = qs(root, '[data-out="count"]');
+  const wideSummaryEl = qs(root, '[data-out="wideSummaryLine"]');
   const noticeEl = qs(root, '[data-out="notice"]');
   const listEl = qs<HTMLOListElement>(root, '[data-out="list"]');
   const btnMore = qs<HTMLButtonElement>(root, '[data-act="more"]');
@@ -97,6 +124,8 @@ export function mountCrossTable(
   const qCountEl = qs(root, '[data-out="qcount"]');
 
   panelEl.textContent = panelLine;
+  sourceMetaEl.textContent = `측정 주: ${snapshot.meta.weekStart} 주 · 출처: ${snapshot.meta.source}`;
+  sourceNoteEl.textContent = sourceNote;
   qCountEl.textContent = `(${snapshot.questions.length}개)`;
 
   // 측정 질문 목록 — 질문마다 GenRank 공개 페이지 링크
@@ -303,6 +332,12 @@ export function mountCrossTable(
         : '이에요.';
       countEl.textContent = `러닝화 질문에서 AI 2곳 이상이 부른 모델은 ${total}개예요. 내 발볼 등급은 ${gradeInfo.label}${req}`;
     }
+
+    // '전체' 탭에서는 와이드 옵션 확인 현황을 한 줄로 따로 보여 준다.
+    // '발볼 기준 후보' 탭에서는 사이즈 범위 미확인 수만 말해, 뜻이 다른 두 숫자가 한 화면에 섞이지 않게 한다.
+    const showWideSummary = !useFilter;
+    wideSummaryEl.hidden = !showWideSummary;
+    wideSummaryEl.textContent = showWideSummary ? wideOptionSummary(snapshot.models) : '';
 
     if (gradeInfo && result && result.womenWideUnverified) {
       noticeEl.hidden = false;

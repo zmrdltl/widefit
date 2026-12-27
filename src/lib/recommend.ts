@@ -274,19 +274,30 @@ export interface FootFilterSummaryInput {
   result: Pick<FootFilterResult, 'recommended' | 'outOfRange' | 'requestedSizeMm'>;
 }
 
+/** '2E · 넓음' → '넓음(2E)' — 화면 요약 문장에 쓰는 평이한 등급 이름. */
+export function plainGradeName(label: string): string {
+  const parts = label.split(' · ');
+  if (parts.length === 2) return `${parts[1]}(${parts[0]})`;
+  return label;
+}
+
 /**
  * '발볼 기준 후보' 필터의 요약 문구.
  * 추천 후보(recommended) 안에서 요청 사이즈가 확인 범위 안인 모델(ok)과
  * 범위를 확인하지 못한 모델(unknown)을 나눠 쓴다. 확인 범위를 넘은 모델(outOfRange)은 따로 안내한다.
+ * 처음 보는 사람도 읽을 수 있게 '2E · 넓음'은 '넓음(2E)'으로 풀어 쓰고,
+ * 사이즈 범위를 확인하지 못한 수는 '매장에서 사이즈를 물어봐야 해요'로 말한다.
  */
 export function footFilterSummary({ total, label, grade, result }: FootFilterSummaryInput): string {
   const count = result.recommended.length;
   const outCount = result.outOfRange.length;
   const req = result.requestedSizeMm;
+  const gradeName = plainGradeName(label);
   const outSentence = outCount > 0 ? ` 확인 범위를 넘는 ${outCount}개는 아래에 따로 모았어요.` : '';
+  const head = `AI가 추천한 ${total}개 중 ${gradeName} 후보`;
 
   if (req == null) {
-    return `전체 ${total}개 중 ${label} 기준 후보는 ${count}개예요.${outSentence}`;
+    return `${head}는 ${count}개예요.${outSentence}`;
   }
 
   let inRange = 0;
@@ -299,14 +310,14 @@ export function footFilterSummary({ total, label, grade, result }: FootFilterSum
 
   if (unknown === 0) {
     if (count === 0) {
-      return `전체 ${total}개 중 ${label} 기준과 요청 ${req}mm에 맞는 모델은 없어요.${outSentence}`;
+      return `${head}에서 ${req}mm 사이즈까지 확인된 모델은 없어요.${outSentence}`;
     }
-    return `전체 ${total}개 중 ${label} 기준과 요청 ${req}mm에 맞는 모델은 ${count}개예요.${outSentence}`;
+    return `${head} ${count}개는 모두 ${req}mm 사이즈까지 확인됐어요.${outSentence}`;
   }
   if (inRange === 0) {
-    return `전체 ${total}개 중 ${label} 기준에 해당하는 후보는 ${count}개예요. 요청 ${req}mm가 확인 범위 안에 있는 모델은 없고, ${unknown}개 모두 매장 확인이 필요해요.${outSentence}`;
+    return `${head}는 ${count}개예요. ${req}mm 사이즈까지 확인된 모델은 없고, ${unknown}개 모두 매장에서 사이즈를 물어봐야 해요.${outSentence}`;
   }
-  return `전체 ${total}개 중 ${label} 기준 후보는 ${count}개예요. 요청 ${req}mm가 확인 범위 안에 있는 모델은 ${inRange}개이고, ${unknown}개는 매장 확인이 필요해요.${outSentence}`;
+  return `${head}는 ${count}개예요. ${req}mm 사이즈까지 확인된 건 ${inRange}개, 나머지 ${unknown}개는 매장에서 사이즈를 물어봐야 해요.${outSentence}`;
 }
 
 /** 근거 출처 3단계: 제조사 공식 / 제3자 참고 / 확인 못 함 */
@@ -347,4 +358,34 @@ export function wideSummary(wide: WideOptionInfo, mock: boolean): string {
   }
   if (mock) return '확인 못 함 (샘플)';
   return tier === 'manufacturer' ? '와이드 옵션 없음' : '확인 못 함';
+}
+
+export interface WideOptionCounts {
+  /** 와이드 옵션이 있다고 확인된 모델 수 */
+  yes: number;
+  /** 제조사 공식 근거로 와이드 옵션이 없다고 확인된 모델 수 */
+  no: number;
+  /** 아직 확인하지 못한 모델 수 */
+  unknown: number;
+}
+
+/**
+ * 전체 모델의 와이드 옵션 확인 결과를 있음·없음·확인 못 함으로 센다.
+ * wideSummary와 같은 기준(옵션이 있으면 있음, 없을 때 제조사 공식 부재 근거가 있으면 없음, 나머지는 확인 못 함).
+ */
+export function wideOptionCounts(models: readonly Pick<RecommendationModel, 'wide'>[]): WideOptionCounts {
+  const counts: WideOptionCounts = { yes: 0, no: 0, unknown: 0 };
+  for (const m of models) {
+    const hasOptions = m.wide.options.some((o) => o.trim().length > 0);
+    if (hasOptions) counts.yes += 1;
+    else if (wideSourceTier(m.wide) === 'manufacturer') counts.no += 1;
+    else counts.unknown += 1;
+  }
+  return counts;
+}
+
+/** '전체' 탭에서만 쓰는 한 줄 요약. 예) "와이드 옵션 확인: 있음 13개 · 없음 7개 · 아직 확인 못 함 8개" */
+export function wideOptionSummary(models: readonly Pick<RecommendationModel, 'wide'>[]): string {
+  const c = wideOptionCounts(models);
+  return `와이드 옵션 확인: 있음 ${c.yes}개 · 없음 ${c.no}개 · 아직 확인 못 함 ${c.unknown}개`;
 }
