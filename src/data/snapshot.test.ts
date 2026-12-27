@@ -16,6 +16,9 @@ import {
   sizeRangeStatus,
   wideOptionCounts,
   wideOptionSummary,
+  wideSourceTier,
+  wideSummary,
+  wideTierLabel,
 } from '../lib/recommend';
 import { buildStoreCard } from '../lib/store-card';
 
@@ -276,27 +279,27 @@ describe('실제 응답 스냅샷 (snapshot.json, LIVE)', () => {
     expect(pickDefaultStoreCardModel(part320.recommended, 320, at320.grade)?.name).toBe(part320.recommended[0]?.name);
   });
 
-  it('요약 문구 회귀: 320/118·250/118·270/118에서 확인 범위 안과 미확인을 나눠 쓴다', () => {
+  it('요약 문구 회귀: 320/118·250/118·270/118에서 확인 범위 안과 미확인을 나눠 쓰고 근거 등급을 합산한다', () => {
     const at320 = classifyWidth(320, 118, 'men');
     const part320 = partitionModelsForFoot(live.models, { sex: at320.sex, grade: at320.grade, requestedSizeMm: 320 });
     expect(footFilterSummary({ total: live.models.length, label: at320.label, grade: at320.grade, result: part320 })).toBe(
-      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 3개예요. 320mm 사이즈까지 확인된 모델은 없고, 3개 모두 매장에서 사이즈를 물어봐야 해요. 확인 범위를 넘는 2개는 아래에 따로 모았어요.',
+      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 3개예요. 320mm 사이즈까지 확인된 모델은 없고, 3개 모두 매장에서 사이즈를 물어봐야 해요. 전체 28개 근거 등급: 제조사 공식 3개 · 판매처 참고 1개 · 과거 확인 1개 · 확인 못 함 10개 · 없음 5개 · 4E 옵션 없음 8개. 확인 범위를 넘는 2개는 아래에 따로 모았어요.',
     );
 
     const at250 = classifyWidth(250, 118, 'men');
     const part250 = partitionModelsForFoot(live.models, { sex: at250.sex, grade: at250.grade, requestedSizeMm: 250 });
     expect(footFilterSummary({ total: live.models.length, label: at250.label, grade: at250.grade, result: part250 })).toBe(
-      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 4개예요. 250mm 사이즈까지 확인된 건 1개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
+      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 4개예요. 250mm 사이즈까지 확인된 건 1개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요. 전체 28개 근거 등급: 제조사 공식 3개 · 판매처 참고 1개 · 과거 확인 1개 · 확인 못 함 10개 · 없음 5개 · 4E 옵션 없음 8개. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
     );
 
     const at270 = classifyWidth(270, 118, 'men');
     const part270 = partitionModelsForFoot(live.models, { sex: at270.sex, grade: at270.grade, requestedSizeMm: 270 });
     expect(footFilterSummary({ total: live.models.length, label: at270.label, grade: at270.grade, result: part270 })).toBe(
-      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 5개예요. 270mm 사이즈까지 확인된 건 2개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요.',
+      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 5개예요. 270mm 사이즈까지 확인된 건 2개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요. 전체 28개 근거 등급: 제조사 공식 3개 · 판매처 참고 1개 · 과거 확인 1개 · 확인 못 함 10개 · 없음 5개 · 4E 옵션 없음 8개.',
     );
   });
 
-  it('요약 문구 회귀: 데모 268/107(남성 2E·넓음) → 270mm는 13개 중 5개 확인 · 8개 매장 확인', () => {
+  it('요약 문구 회귀: 데모 268/107(남성 2E·넓음) → 270mm는 13개 중 5개 확인 · 8개 매장 확인 + 5버킷 합 28', () => {
     const at268 = classifyWidth(268, 107, 'men');
     expect(at268.grade).toBe('wide');
     expect(at268.label).toBe('2E · 넓음');
@@ -304,15 +307,89 @@ describe('실제 응답 스냅샷 (snapshot.json, LIVE)', () => {
     expect(part.recommended.length).toBe(13);
     expect(part.outOfRange).toEqual([]);
     expect(footFilterSummary({ total: live.models.length, label: at268.label, grade: at268.grade, result: part })).toBe(
-      '러닝화 28개 중 발볼 넓은 버전(2E)이 나오는 신발은 13개예요. 270mm 사이즈까지 확인된 건 5개, 나머지 8개는 매장에서 사이즈를 물어봐야 해요.',
+      '러닝화 28개 중 발볼 넓은 버전(2E)이 나오는 신발은 13개예요. 270mm 사이즈까지 확인된 건 5개, 나머지 8개는 매장에서 사이즈를 물어봐야 해요. 전체 28개 근거 등급: 제조사 공식 5개 · 판매처 참고 7개 · 과거 확인 1개 · 확인 못 함 10개 · 없음 5개.',
+    );
+    // 남성 270mm/2E 기준 5버킷이 정확히 28로 합산된다.
+    const ev = part.evidence;
+    expect(ev).toEqual({ official: 5, retailer: 7, past_record: 1, unconfirmed: 10, none: 5, otherWide: 0 });
+    expect(ev.official + ev.retailer + ev.past_record + ev.unconfirmed + ev.none + ev.otherWide).toBe(live.models.length);
+  });
+
+  it('전체 탭 근거 등급 요약: 제조사 공식 5 · 판매처 참고 7 · 과거 확인 1 · 확인 못 함 10 · 없음 5 (합 28)', () => {
+    expect(wideOptionCounts(live.models)).toEqual({ official: 5, retailer: 7, past_record: 1, unconfirmed: 10, none: 5, otherWide: 0 });
+    const c = wideOptionCounts(live.models);
+    expect(c.official + c.retailer + c.past_record + c.unconfirmed + c.none + c.otherWide).toBe(live.models.length);
+    expect(wideOptionSummary(live.models)).toBe(
+      '발볼 넓은 사이즈 근거(남성 기준): 제조사 공식 5개 · 판매처 참고 7개 · 과거 확인 1개 · 확인 못 함 10개 · 없음 5개',
     );
   });
 
-  it('전체 탭 와이드 옵션 요약: 있음 13 · 없음 7 · 확인 못 함 8 (28 = 13 + 7 + 8)', () => {
-    expect(wideOptionCounts(live.models)).toEqual({ yes: 13, no: 7, unknown: 8 });
-    const c = wideOptionCounts(live.models);
-    expect(c.yes + c.no + c.unknown).toBe(live.models.length);
-    expect(wideOptionSummary(live.models)).toBe('발볼 넓은 사이즈 확인: 있음 13개 · 없음 7개 · 아직 확인 못 함 8개');
+  it('옵션·성별 입증 등급(optionTier) — 남성 270mm/2E 추천 13개에서 본디 9·레볼루션 8·님버스 28은 제조사 공식이 아니고, 아디다스 2개는 없음이 아니라 확인 못 함', () => {
+    const bySlug = (slug: string) => live.models.find((m) => m.entitySlug === slug)!;
+    // 본디 9: 링크 종료 → 과거 확인 · 링크 종료
+    expect(bySlug('호카-본디-9').wide.optionTier).toEqual({
+      '와이드': { men: 'past_record', women: 'past_record' },
+      '엑스트라 와이드': { men: 'past_record' },
+    });
+    // 레볼루션 8: 여성 와이드만 공식, 남성 와이드는 판매처 참고
+    expect(bySlug('나이키-레볼루션-시리즈-8').wide.optionTier).toEqual({
+      '와이드': { men: 'retailer', women: 'official' },
+    });
+    // 젤 님버스 28: 남성 4E만 공식, 2E는 판매처 참고
+    expect(bySlug('아식스-젤-님버스-28').wide.optionTier).toEqual({
+      '2E': { men: 'retailer' },
+      '4E': { men: 'official' },
+    });
+    // 1080 v15: 남성 2E·4E 공식
+    expect(bySlug('뉴발란스-1080-v15').wide.optionTier).toEqual({
+      '2E': { men: 'official' },
+      '4E': { men: 'official' },
+    });
+    // 페가수스 41: 와이드 옵션은 판매처 참고, 엑스트라 와이드는 공식 가이드 확인
+    expect(bySlug('나이키-페가수스-41').wide.optionTier).toEqual({
+      '와이드': { men: 'retailer', women: 'retailer' },
+      '엑스트라 와이드': { men: 'official' },
+    });
+    // 클리프턴: 남성 11 와이드만 판매처 참고 — 여성 등급은 입증 없음
+    expect(bySlug('호카-클리프턴').wide.optionTier).toEqual({ '와이드': { men: 'retailer' } });
+
+    // 아디다스 2개(링크 차단 403): 옵션이 없다고 확인한 게 아니라 확인 못 함(링크 차단 403)
+    for (const slug of ['아디다스-아디오스-프로-4', 'adidas-adizero-evo-sl-2']) {
+      const m = bySlug(slug);
+      expect(m.wide.linkStatus).toBe('blocked');
+      expect(wideSourceTier(m.wide)).toBe('unconfirmed');
+      expect(wideSummary(m.wide, false)).toBe('확인 못 함 (링크 차단 403)');
+      expect(m.wide.verified).toBe(true); // 데이터는 그대로 두고 등급으로 분리
+    }
+    // 원본 wide-options.json의 optionTier와 스냅샷의 optionTier가 같다
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const audit = JSON.parse(readFileSync(path.join(root, 'data', 'wide-options.json'), 'utf8')) as {
+      models: Record<string, { optionTier?: Record<string, unknown> | null }>;
+    };
+    for (const m of live.models) {
+      expect(audit.models[m.entitySlug as string]?.optionTier ?? null).toEqual(m.wide.optionTier ?? null);
+    }
+
+    // 남성 270mm/2E 추천 13개: 옵션·성별 등급별로 나눠지고 13 = 5 + 7 + 1
+    const style = classifyWidth(268, 107, 'men');
+    const part = partitionModelsForFoot(live.models, { sex: style.sex, grade: style.grade, requestedSizeMm: 270 });
+    const tierOf = (slug: string) => wideSourceTier(bySlug(slug).wide, 'men', 'wide');
+    expect(part.recommended.length).toBe(13);
+    expect(tierOf('호카-본디-9')).toBe('past_record');
+    expect(tierOf('나이키-레볼루션-시리즈-8')).toBe('retailer');
+    expect(tierOf('아식스-젤-님버스-28')).toBe('retailer');
+    expect(tierOf('나이키-페가수스-41')).toBe('retailer');
+    expect(tierOf('뉴발란스-1080-v15')).toBe('official');
+    expect(part.recommended.filter((m) => wideSourceTier(m.wide, 'men', 'wide') === 'official').length).toBe(5);
+    expect(part.recommended.filter((m) => wideSourceTier(m.wide, 'men', 'wide') === 'retailer').length).toBe(7);
+    expect(part.recommended.filter((m) => wideSourceTier(m.wide, 'men', 'wide') === 'past_record').length).toBe(1);
+    expect(part.recommended.every((m) => wideSourceTier(m.wide, 'men', 'wide') !== 'unconfirmed')).toBe(true);
+    // 본디 9·레볼루션 8·님버스 28은 더 이상 '제조사 공식'이 아니다
+    expect(wideTierLabel(bySlug('호카-본디-9').wide, false, 'men', 'wide')).toBe('과거 확인 · 링크 종료');
+    expect(wideTierLabel(bySlug('나이키-레볼루션-시리즈-8').wide, false, 'men', 'wide')).toBe('판매처 참고');
+    expect(wideTierLabel(bySlug('아식스-젤-님버스-28').wide, false, 'men', 'wide')).toBe('판매처 참고');
+    // 4E 요청에서는 님버스 28이 제조사 공식
+    expect(wideTierLabel(bySlug('아식스-젤-님버스-28').wide, false, 'men', 'extraWide')).toBe('제조사 공식');
   });
 
   it('발견 문장 통계가 답 원문 집계와 맞는다', () => {

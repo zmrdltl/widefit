@@ -1,7 +1,7 @@
 {
   "meta": {
     "checkedAt": "2026-12-26",
-    "note": "GenRank 엔티티 slug별 와이드 옵션 확인표. 2026-12-26 29개 모델 전수 재검증 + 출처 3단계 분리(제조사 공식 / 제3자 참고 / 확인 못 함). sourceKind=manufacturer는 제조사 공식몰·공식 폭표·공식 기술시트에서 직접 확인한 근거, third_party는 판매처·리셀·리뷰·기사(KREAM, 다나와, 렉스몬드, RunRepeat, Sneakerlens, 론칭 기사) 근거다. verified:false는 화면에서 \"확인 못 함\"으로 표시하고 옵션은 비워 둔다. 비제조사 출처라 제조사 공식 부재 근거가 없는 \"와이드 없음\" 3건(아디제로 드롭셋 프로·Alphafly 3·온 클라우드 X4)은 확인 못 함으로 낮췄다. 세대가 특정되지 않은 시리즈 엔티티(페가수스·젤 님버스·1080 시리즈)와 성별이 고정되지 않은 엔티티(New Balance 480)도 확인 못 함이다. 1080 v15 별칭 엔티티(뉴발란스-프레시폼-1080-v15)는 aliasOf로 표시해 추천 목록에서 중복 노출하지 않는다. checkedAt·sourceUrl은 확인 시점의 근거이며 재고·판매 여부를 보장하지 않는다. 옵션마다 확인된 사이즈 범위가 다르면(뉴발란스 1080 v15 2E 250~300·4E 255~300, 아식스 젤 님버스 28 2E 250~290·4E 250~295) optionRanges에 옵션별 minMm/maxMm을 따로 적었다. 옵션별 범위가 없는 모델은 모델 공통 sizesMinMm/sizesMaxMm을 쓴다. 2026-12-27 근거 링크 전수 점검에서 링크 응답 상태(linkStatus)와 그 링크가 직접 입증하는 범위(evidenceScope)를 덧붙였다. linkStatus가 없는 모델은 정상 응답(HTTP 200)을 확인했고, closed는 200이지만 운영 종료 안내가 뜬 링크, blocked는 접근 차단(403), timeout은 응답 시간 초과다. evidenceScope가 없는 모델은 옵션이 비어 있거나(확인 못 함·없음) 성별 제한 없는 공식 근거다.",
+    "note": "GenRank 엔티티 slug별 와이드 옵션 확인표. 2026-12-26 29개 모델 전수 재검증 + 출처 3단계 분리(제조사 공식 / 제3자 참고 / 확인 못 함). sourceKind=manufacturer는 제조사 공식몰·공식 폭표·공식 기술시트에서 직접 확인한 근거, third_party는 판매처·리셀·리뷰·기사(KREAM, 다나와, 렉스몬드, RunRepeat, Sneakerlens, 론칭 기사) 근거다. verified:false는 화면에서 \"확인 못 함\"으로 표시하고 옵션은 비워 둔다. 비제조사 출처라 제조사 공식 부재 근거가 없는 \"와이드 없음\" 3건(아디제로 드롭셋 프로·Alphafly 3·온 클라우드 X4)은 확인 못 함으로 낮췄다. 세대가 특정되지 않은 시리즈 엔티티(페가수스·젤 님버스·1080 시리즈)와 성별이 고정되지 않은 엔티티(New Balance 480)도 확인 못 함이다. 1080 v15 별칭 엔티티(뉴발란스-프레시폼-1080-v15)는 aliasOf로 표시해 추천 목록에서 중복 노출하지 않는다. checkedAt·sourceUrl은 확인 시점의 근거이며 재고·판매 여부를 보장하지 않는다. 옵션마다 확인된 사이즈 범위가 다르면(뉴발란스 1080 v15 2E 250~300·4E 255~300, 아식스 젤 님버스 28 2E 250~290·4E 250~295) optionRanges에 옵션별 minMm/maxMm을 따로 적었다. 옵션별 범위가 없는 모델은 모델 공통 sizesMinMm/sizesMaxMm을 쓴다. 2026-12-27 근거 링크 전수 점검에서 링크 응답 상태(linkStatus)와 그 링크가 직접 입증하는 범위(evidenceScope)를 덧붙였다. linkStatus가 없는 모델은 정상 응답(HTTP 200)을 확인했고, closed는 200이지만 운영 종료 안내가 뜬 링크, blocked는 접근 차단(403), timeout은 응답 시간 초과다. evidenceScope가 없는 모델은 옵션이 비어 있거나(확인 못 함·없음) 성별 제한 없는 공식 근거다. 2026-12-28 Dots 재검수 반영으로 옵션·성별별 입증 등급(optionTier)을 덧붙였다. official은 클릭 가능한 최신 공식 링크가 그 성별·폭 옵션을 직접 입증하는 경우, retailer는 판매처·매물·리뷰·기사 참고, past_record는 과거 확인 기록(링크 종료 등), unconfirmed는 원문 차단·확인 못 함이다. 옵션 키 아래 men·women 중 적지 않은 성별은 그 성별의 폭 옵션이 입증되지 않았다는 뜻이다. 옵션이 없는 모델은 부재 판정을 verified·sourceKind·linkStatus로 계산한다: 링크 차단(403)·응답 시간 초과·미확인·비제조사 출처 부재 주장은 확인 못 함, 제조사 공식몰·공식 폭표에서 확인된 부재만 발볼 넓은 사이즈 없음이다. 옵션이 있는 모델의 기존 model 단위 verified·sourceKind는 유지하고(집계 호환), 화면·추천 판단은 optionTier를 먼저 쓴다.",
     "sources": "제조사 공식(asics.co.kr, asics.com 기술시트 PDF, nike.com/kr, nbkorea.com, adidas.co.kr, reebok.co.kr, brand.naver.com/hoka) + 제3자 참고(다나와 공식판매처, KREAM, 렉스몬드, RunRepeat, Sneakerlens, HOKA 코리아 론칭 기사)"
   },
   "models": {
@@ -17,7 +17,12 @@
       "checkedAt": "2026-12-26",
       "note": "공식몰 노바블라스트 5(2E) 남성 1011B975.020 확인 — 현재 표시 사이즈 260 품절(2E 재고 없음). 표준 1011B974.100. ASICS 폭표상 2E = 남성 와이드.",
       "sourceKind": "manufacturer",
-      "evidenceScope": "남성 2E만"
+      "evidenceScope": "남성 2E만",
+      "optionTier": {
+        "2E": {
+          "men": "official"
+        }
+      }
     },
     "호카-본디-9": {
       "brand": "호카",
@@ -33,7 +38,16 @@
       "note": "HOKA 코리아 공식 브랜드스토어 기준 — 남 와이드(2E) 1162013·여 와이드 1162014·남 엑스트라 와이드(4E) 1162015. 공식몰은 대부분 품절/미노출, 판매처 매물만 — 사이즈 재고 미확인. 2026-12-27 이 링크에 접속하면 '현재 운영되고 있지 않습니다.' 안내가 떠서 스토어 운영 종료 안내로 표시함(옵션·품번은 확인일 2026-12-26 기준 기록).",
       "sourceKind": "manufacturer",
       "linkStatus": "closed",
-      "evidenceScope": "남성 와이드(2E)·여성 와이드·남성 엑스트라 와이드(4E) 품번 기준"
+      "evidenceScope": "남성 와이드(2E)·여성 와이드·남성 엑스트라 와이드(4E) 품번 기준",
+      "optionTier": {
+        "와이드": {
+          "men": "past_record",
+          "women": "past_record"
+        },
+        "엑스트라 와이드": {
+          "men": "past_record"
+        }
+      }
     },
     "adidas-adizero-evo-sl-2": {
       "brand": "아디다스",
@@ -71,7 +85,16 @@
       "checkedAt": "2026-12-26",
       "note": "나이키 코리아 공식 가이드에 엑스트라 와이드 확인(남 FN4932-002). 와이드는 남 KREAM 421882·여 KREAM 612806 매물. 공식몰 와이드 목록엔 현재 미노출, 표준 FD2722-002는 품절 — 사이즈 재고 미확인. 나이키 국내는 \"와이드/엑스트라 와이드\" 표기만(2E/4E 코드 미표기).",
       "sourceKind": "manufacturer",
-      "evidenceScope": "가이드는 일반·엑스트라 와이드만 명시(와이드는 판매처 매물 기준)"
+      "evidenceScope": "가이드는 일반·엑스트라 와이드만 명시(와이드는 판매처 매물 기준)",
+      "optionTier": {
+        "와이드": {
+          "men": "retailer",
+          "women": "retailer"
+        },
+        "엑스트라 와이드": {
+          "men": "official"
+        }
+      }
     },
     "아디다스-아디제로-드롭셋-프로": {
       "brand": "아디다스",
@@ -113,7 +136,12 @@
       "checkedAt": "2026-12-26",
       "note": "공식몰 노바블라스트 6(2E) 남성 1011C242.002, 250~290 전 사이즈 재고 있음(2026-12-26). 여성은 D(표준)만. ASICS 폭표상 2E = 남성 와이드.",
       "sourceKind": "manufacturer",
-      "evidenceScope": "남성 2E만"
+      "evidenceScope": "남성 2E만",
+      "optionTier": {
+        "2E": {
+          "men": "official"
+        }
+      }
     },
     "나이키-보메로-플러스": {
       "brand": "나이키",
@@ -127,7 +155,12 @@
       "checkedAt": "2026-12-26",
       "note": "공식몰 남성 와이드 IH3251-001(209,000→177,600원)만 확인 — 국내 공식 엑스트라 와이드 SKU 없음. 해외/병행 매물이 같은 IH3251-001을 \"엑스트라 와이드\"로 부르는 표기 오류. 엑스트라 와이드 제거. 사이즈 재고 미확인.",
       "sourceKind": "manufacturer",
-      "evidenceScope": "남성 와이드만"
+      "evidenceScope": "남성 와이드만",
+      "optionTier": {
+        "와이드": {
+          "men": "official"
+        }
+      }
     },
     "아식스-젤-님버스-28": {
       "brand": "ASICS",
@@ -152,7 +185,15 @@
       "checkedAt": "2026-12-26",
       "note": "공식몰 남성 4E 1011C145.251(KR 112630227-251), 2E 1011C144.251(KR 112630226-404, Hmall 아식스본사). 4E 250~295(현재 260만 재고), 2E 250~290(판매처). 표준 1011C127.",
       "sourceKind": "manufacturer",
-      "evidenceScope": "남성 4E만 직접 입증(2E는 판매처 기준)"
+      "evidenceScope": "남성 4E만 직접 입증(2E는 판매처 기준)",
+      "optionTier": {
+        "2E": {
+          "men": "retailer"
+        },
+        "4E": {
+          "men": "official"
+        }
+      }
     },
     "뉴발란스-1080-v15": {
       "brand": "뉴발란스",
@@ -177,7 +218,15 @@
       "checkedAt": "2026-12-26",
       "note": "공식몰 남성 2E NBPFGS103M·W, 4E NBPFGF701J / 글로벌 M10805MD(2E). 2E 250~300·4E 255~300(일부 색상 265~290). 일부 색상 SOLD OUT, 여성은 D만. 1080 v15 별칭 엔티티 2개가 같은 품번을 공유(중복).",
       "sourceKind": "manufacturer",
-      "evidenceScope": "남성 2E·4E 공식 페이지 직접 확인(여성은 D만)"
+      "evidenceScope": "남성 2E·4E 공식 페이지 직접 확인(여성은 D만)",
+      "optionTier": {
+        "2E": {
+          "men": "official"
+        },
+        "4E": {
+          "men": "official"
+        }
+      }
     },
     "뉴발란스-880-v15": {
       "brand": "뉴발란스",
@@ -191,7 +240,15 @@
       "sourceUrl": "https://kream.co.kr/products/416388",
       "checkedAt": "2026-12-25",
       "note": "2E(KREAM·뉴발 공식몰) + 4E(크로켓) 확인.",
-      "sourceKind": "third_party"
+      "sourceKind": "third_party",
+      "optionTier": {
+        "2E": {
+          "men": "retailer"
+        },
+        "4E": {
+          "men": "retailer"
+        }
+      }
     },
     "나이키-레볼루션-시리즈-8": {
       "brand": "나이키",
@@ -205,7 +262,13 @@
       "checkedAt": "2026-12-26",
       "note": "국내 공식몰은 여성 와이드 HQ1995-501·003만(80,100원~). 남성 와이드 HQ1996-001은 판매처(Hmall)·KREAM 683053 매물만 확인 — 공식몰 목록 미노출. 표준 남 HJ9198-002. 사이즈 재고 미확인.",
       "sourceKind": "manufacturer",
-      "evidenceScope": "여성 와이드만(남성 와이드는 판매처 매물 기준)"
+      "evidenceScope": "여성 와이드만(남성 와이드는 판매처 매물 기준)",
+      "optionTier": {
+        "와이드": {
+          "men": "retailer",
+          "women": "official"
+        }
+      }
     },
     "리복-나노-x5": {
       "brand": "리복",
@@ -230,7 +293,15 @@
       "sourceUrl": "https://brooksrunning.com.sg/products/mens-adrenaline-gts-25",
       "checkedAt": "2026-12-25",
       "note": "브룩스 공식 D·2E·4E 폭 옵션 확인. KR 2E 250~300(플릿러너).",
-      "sourceKind": "third_party"
+      "sourceKind": "third_party",
+      "optionTier": {
+        "2E": {
+          "men": "retailer"
+        },
+        "4E": {
+          "men": "retailer"
+        }
+      }
     },
     "호카-클리프톤-와이드": {
       "brand": "호카",
@@ -243,7 +314,12 @@
       "sourceUrl": "https://kream.co.kr/products/1000982",
       "checkedAt": "2026-12-25",
       "note": "호카 클리프톤 11 와이드(2E) 국내 매물 확인.",
-      "sourceKind": "third_party"
+      "sourceKind": "third_party",
+      "optionTier": {
+        "와이드": {
+          "men": "retailer"
+        }
+      }
     },
     "나이키-rev-8-wide": {
       "brand": "나이키",
@@ -256,7 +332,12 @@
       "sourceUrl": "https://kream.co.kr/products/683053",
       "checkedAt": "2026-12-25",
       "note": "나이키 레볼루션 8 와이드.",
-      "sourceKind": "third_party"
+      "sourceKind": "third_party",
+      "optionTier": {
+        "와이드": {
+          "men": "retailer"
+        }
+      }
     },
     "new-balance-fresh-foam-x-1080-시리즈": {
       "brand": "뉴발란스",
@@ -292,7 +373,13 @@
       "checkedAt": "2026-12-26",
       "note": "공식몰 남성 와이드 IR1228-001·108 / 여성 와이드 IH1847-001·100(143,600원~). 엑스트라 와이드 국내 미확인. 사이즈 재고 미확인.",
       "sourceKind": "manufacturer",
-      "evidenceScope": "남성·여성 와이드"
+      "evidenceScope": "남성·여성 와이드",
+      "optionTier": {
+        "와이드": {
+          "men": "official",
+          "women": "official"
+        }
+      }
     },
     "나이키-페가수스-시리즈": {
       "brand": "나이키",
@@ -350,7 +437,15 @@
       "checkedAt": "2026-12-26",
       "note": "1080 v15와 같은 모델(별칭 엔티티) — 남성 2E·4E 동일 품번(NBPFGS103·NBPFGF701). 추천 목록에서 제외(aliasOf=뉴발란스-1080-v15).",
       "sourceKind": "manufacturer",
-      "aliasOf": "뉴발란스-1080-v15"
+      "aliasOf": "뉴발란스-1080-v15",
+      "optionTier": {
+        "2E": {
+          "men": "official"
+        },
+        "4E": {
+          "men": "official"
+        }
+      }
     },
     "온-클라우드-x4": {
       "brand": "온",
@@ -381,7 +476,12 @@
       "checkedAt": "2026-12-26",
       "note": "아디다스코리아공식 슈퍼노바 라이즈 3 와이드 JQ5953 남성 245~280 확인(159,000원). 엑스트라 와이드 없음/미확인. 공식판매처 재고 있음(2026-12-26 89,010원).",
       "sourceKind": "third_party",
-      "evidenceScope": "남성 와이드만(판매처)"
+      "evidenceScope": "남성 와이드만(판매처)",
+      "optionTier": {
+        "와이드": {
+          "men": "retailer"
+        }
+      }
     },
     "뉴발란스-퓨어셀-레벨-v4": {
       "brand": "뉴발란스",
@@ -402,7 +502,12 @@
       "note": "KREAM 상품 416390(아이보리, 모델번호 MFCXCN4, 2E 와이드)에서 국내 남성 2E 확인 — 거래 사이즈 250~300(179,000원). 남성 2E만 확인, 4E 미확인. 공식몰 현행 라인업은 레벨 V5 2E라 V4는 판매처 재고만 — 사이즈 재고 미확인. 2026-12-27 링크 응답 시간 초과.",
       "sourceKind": "third_party",
       "linkStatus": "timeout",
-      "evidenceScope": "남성 2E만(판매처)"
+      "evidenceScope": "남성 2E만(판매처)",
+      "optionTier": {
+        "2E": {
+          "men": "retailer"
+        }
+      }
     },
     "호카-가비오타-6": {
       "brand": "호카",
@@ -417,7 +522,15 @@
       "checkedAt": "2026-12-26",
       "note": "HOKA 코리아 공식 론칭: 레귤러·와이드(2E)·엑스트라 와이드(4E). 남 와이드 1171934, 남 4E 1171936, 여 D 1171935. 사이즈 재고 미확인/품절 다수.",
       "sourceKind": "third_party",
-      "evidenceScope": "남성 와이드(2E)·남성 엑스트라 와이드(4E)(론칭 기사 기준)"
+      "evidenceScope": "남성 와이드(2E)·남성 엑스트라 와이드(4E)(론칭 기사 기준)",
+      "optionTier": {
+        "와이드": {
+          "men": "retailer"
+        },
+        "엑스트라 와이드": {
+          "men": "retailer"
+        }
+      }
     },
     "호카-클리프턴": {
       "brand": "호카",
@@ -431,7 +544,12 @@
       "checkedAt": "2026-12-26",
       "note": "시리즈(10·11) — 남 와이드 2E: 클리프턴 10 1162032, 클리프턴 11 1177538 / 여 11 1177539. 두 세대 모두 와이드 확인, 세대별 품번 분리 기록. 엑스트라 와이드 국내 미확인.",
       "sourceKind": "third_party",
-      "evidenceScope": "남성 11 와이드만(10·11 품번 기록)"
+      "evidenceScope": "남성 11 와이드만(10·11 품번 기록)",
+      "optionTier": {
+        "와이드": {
+          "men": "retailer"
+        }
+      }
     },
     "asics-metaspeed-sky-tokyo": {
       "brand": "ASICS",

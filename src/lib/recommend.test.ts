@@ -291,8 +291,8 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
       range4E('r2', '범위2', 250, 295),
     ];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 320 });
-    expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 3개예요. 320mm 사이즈까지 확인된 모델은 없고, 3개 모두 매장에서 사이즈를 물어봐야 해요. 확인 범위를 넘는 2개는 아래에 따로 모았어요.',
+    expect(footFilterSummary({ total: 5, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
+      '러닝화 5개 중 발볼 넓은 버전(4E)이 나오는 신발은 3개예요. 320mm 사이즈까지 확인된 모델은 없고, 3개 모두 매장에서 사이즈를 물어봐야 해요. 전체 5개 근거 등급: 제조사 공식 5개 · 판매처 참고 0개 · 과거 확인 0개 · 확인 못 함 0개 · 없음 0개. 확인 범위를 넘는 2개는 아래에 따로 모았어요.',
     );
   });
 
@@ -305,8 +305,8 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
       range4E('r2', '범위2', 250, 295),
     ];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 270 });
-    expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 5개예요. 270mm 사이즈까지 확인된 건 2개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요.',
+    expect(footFilterSummary({ total: 5, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
+      '러닝화 5개 중 발볼 넓은 버전(4E)이 나오는 신발은 5개예요. 270mm 사이즈까지 확인된 건 2개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요. 전체 5개 근거 등급: 제조사 공식 5개 · 판매처 참고 0개 · 과거 확인 0개 · 확인 못 함 0개 · 없음 0개.',
     );
   });
 
@@ -319,16 +319,16 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
       range4E('r2', '범위2', 250, 295),
     ];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 250 });
-    expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 4개예요. 250mm 사이즈까지 확인된 건 1개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
+    expect(footFilterSummary({ total: 5, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
+      '러닝화 5개 중 발볼 넓은 버전(4E)이 나오는 신발은 4개예요. 250mm 사이즈까지 확인된 건 1개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요. 전체 5개 근거 등급: 제조사 공식 5개 · 판매처 참고 0개 · 과거 확인 0개 · 확인 못 함 0개 · 없음 0개. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
     );
   });
 
   it('unknown 0(모두 확인 범위 안) → 신발 수를 그대로 쓴 완성 문장', () => {
     const list = [range4E('r1', '범위1', 250, 300), range4E('r2', '범위2', 250, 295)];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 270 });
-    expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발 2개는 모두 270mm 사이즈까지 확인됐어요.',
+    expect(footFilterSummary({ total: 2, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
+      '러닝화 2개 중 발볼 넓은 버전(4E)이 나오는 신발 2개는 모두 270mm 사이즈까지 확인됐어요. 전체 2개 근거 등급: 제조사 공식 2개 · 판매처 참고 0개 · 과거 확인 0개 · 확인 못 함 0개 · 없음 0개.',
     );
   });
 
@@ -336,16 +336,16 @@ describe('footFilterSummary — 확인 범위 안(inRange)과 미확인(unknown)
     const list = [range4E('r1', '범위1', 250, 300)];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: 320 });
     expect(result.recommended).toEqual([]);
-    expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 없고, 320mm 사이즈까지 확인된 모델도 없어요. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
+    expect(footFilterSummary({ total: 1, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
+      '러닝화 1개 중 발볼 넓은 버전(4E)이 나오는 신발은 없고, 320mm 사이즈까지 확인된 모델도 없어요. 전체 1개 근거 등급: 제조사 공식 1개 · 판매처 참고 0개 · 과거 확인 0개 · 확인 못 함 0개 · 없음 0개. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
     );
   });
 
   it('요청 사이즈가 없으면 신발 수만 알린다', () => {
     const list = [unknown4E('u1', '미확인1'), range4E('r1', '범위1', 250, 300)];
     const result = partitionModelsForFoot(list, { sex: 'men', grade: 'extraWide', requestedSizeMm: null });
-    expect(footFilterSummary({ total: 28, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
-      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 2개예요.',
+    expect(footFilterSummary({ total: 2, label: '4E · 아주 넓음', grade: 'extraWide', result })).toBe(
+      '러닝화 2개 중 발볼 넓은 버전(4E)이 나오는 신발은 2개예요. 전체 2개 근거 등급: 제조사 공식 2개 · 판매처 참고 0개 · 과거 확인 0개 · 확인 못 함 0개 · 없음 0개.',
     );
   });
 
@@ -468,41 +468,129 @@ describe('wideSummary', () => {
   });
 });
 
-describe('wideSourceTier / wideTierLabel — 출처 3단계', () => {
+describe('wideSourceTier / wideTierLabel — 옵션·성별 입증 등급(optionTier) 우선, 5단계', () => {
   const base = { sizesMinMm: null, sizesMaxMm: null, sourceUrl: null, checkedAt: null };
 
-  it('제조사 공식 / 제3자 참고 / 확인 못 함', () => {
-    expect(wideSourceTier({ ...base, options: ['2E'], verified: true, sourceKind: 'manufacturer' })).toBe('manufacturer');
-    expect(wideSourceTier({ ...base, options: ['2E'], verified: true, sourceKind: 'third_party' })).toBe('third_party');
-    expect(wideSourceTier({ ...base, options: [], verified: false, sourceKind: 'none' })).toBe('none');
-    expect(WIDE_TIER_LABEL).toEqual({ manufacturer: '제조사 공식', third_party: '제3자 참고', none: '확인 못 함' });
+  it('optionTier가 없으면 옛 verified/sourceKind/linkStatus로 계산한다 — 제조사 공식 / 판매처 참고 / 확인 못 함 / 없음', () => {
+    expect(wideSourceTier({ ...base, options: ['2E'], verified: true, sourceKind: 'manufacturer' })).toBe('official');
+    expect(wideSourceTier({ ...base, options: ['2E'], verified: true, sourceKind: 'third_party' })).toBe('retailer');
+    expect(wideSourceTier({ ...base, options: [], verified: false, sourceKind: 'none' })).toBe('unconfirmed');
+    expect(wideSourceTier({ ...base, options: [], verified: true, sourceKind: 'manufacturer' })).toBe('none');
+    expect(wideSourceTier({ ...base, options: ['2E'], verified: true, sourceKind: 'manufacturer', linkStatus: 'closed' })).toBe('past_record');
+    expect(wideSourceTier({ ...base, options: [], verified: true, sourceKind: 'manufacturer', linkStatus: 'blocked' })).toBe('unconfirmed');
+    expect(WIDE_TIER_LABEL).toEqual({
+      official: '제조사 공식',
+      retailer: '판매처 참고',
+      past_record: '과거 확인 · 링크 종료',
+      unconfirmed: '확인 못 함',
+      none: '발볼 넓은 사이즈 없음',
+    });
     expect(wideTierLabel({ ...base, options: ['2E'], verified: true, sourceKind: 'manufacturer' }, false)).toBe('제조사 공식');
-    expect(wideTierLabel({ ...base, options: ['2E'], verified: true, sourceKind: 'third_party' }, false)).toBe('제3자 참고');
+    expect(wideTierLabel({ ...base, options: ['2E'], verified: true, sourceKind: 'third_party' }, false)).toBe('판매처 참고');
     expect(wideTierLabel({ ...base, options: [], verified: false, sourceKind: 'none' }, false)).toBe('확인 못 함');
     expect(wideTierLabel({ ...base, options: ['2E'], verified: true, sourceKind: 'manufacturer' }, true)).toBe('샘플');
   });
 
-  it('제3자 참고 옵션은 요약에 표시하고, 제조사 공식 부재 근거 없는 빈 옵션은 확인 못 함', () => {
+  it('optionTier가 있으면 그 값을 먼저 본다 — 링크 종료는 과거 확인, 옵션·성별·등급별로 갈린다', () => {
+    // 호카 본디 9: 링크 종료 → 과거 확인 · 링크 종료 (제조사 공식이 아니다)
+    const bondi = {
+      ...base,
+      options: ['와이드', '엑스트라 와이드'],
+      verified: true,
+      sourceKind: 'manufacturer' as const,
+      linkStatus: 'closed' as const,
+      optionTier: { '와이드': { men: 'past_record' as const, women: 'past_record' as const }, '엑스트라 와이드': { men: 'past_record' as const } },
+    };
+    expect(wideSourceTier(bondi, 'men', 'wide')).toBe('past_record');
+    expect(wideSourceTier(bondi, 'men', 'extraWide')).toBe('past_record');
+    expect(wideTierLabel(bondi, false, 'men', 'wide')).toBe('과거 확인 · 링크 종료');
+
+    // 아식스 젤 님버스 28: 남성 4E는 제조사 공식, 2E는 판매처 참고
+    const nimbus = {
+      ...base,
+      options: ['2E', '4E'],
+      verified: true,
+      sourceKind: 'manufacturer' as const,
+      optionTier: { '2E': { men: 'retailer' as const }, '4E': { men: 'official' as const } },
+    };
+    expect(wideSourceTier(nimbus, 'men', 'wide')).toBe('retailer');
+    expect(wideSourceTier(nimbus, 'men', 'extraWide')).toBe('official');
+
+    // 나이키 레볼루션 시리즈 8: 여성 와이드만 제조사 공식, 남성 와이드는 판매처 참고
+    const rev8 = {
+      ...base,
+      options: ['와이드'],
+      verified: true,
+      sourceKind: 'manufacturer' as const,
+      optionTier: { '와이드': { men: 'retailer' as const, women: 'official' as const } },
+    };
+    expect(wideSourceTier(rev8, 'men', 'wide')).toBe('retailer');
+    expect(wideSourceTier(rev8, 'women', 'wide')).toBe('official');
+
+    // 성별 입증이 없는 옵션은 확인 못 함 — 남성 전용 모델의 여성 요청
+    const menOnly = { ...base, options: ['2E'], verified: true, sourceKind: 'manufacturer' as const, optionTier: { '2E': { men: 'official' as const } } };
+    expect(wideSourceTier(menOnly, 'women', 'wide')).toBe('unconfirmed');
+  });
+
+  it('판매처 참고 옵션은 요약에 표시하고, 링크 차단된 빈 옵션은 없음이 아니라 확인 못 함(링크 차단 403)', () => {
     expect(
       wideSummary({ ...base, options: ['2E'], sizesMinMm: 250, sizesMaxMm: 300, verified: true, sourceKind: 'third_party' }, false),
-    ).toBe('2E · 250–300mm (제3자 참고)');
+    ).toBe('2E · 250–300mm (판매처 참고)');
     expect(wideSummary({ ...base, options: [], verified: true, sourceKind: 'third_party' }, false)).toBe('확인 못 함');
     expect(wideSummary({ ...base, options: [], verified: true, sourceKind: 'manufacturer' }, false)).toBe('발볼 넓은 사이즈 없음');
+    // 아디다스 2건처럼 링크 차단(403)으로 부재를 확인하지 못한 모델
+    expect(
+      wideSummary({ ...base, options: [], verified: true, sourceKind: 'manufacturer', linkStatus: 'blocked' }, false),
+    ).toBe('확인 못 함 (링크 차단 403)');
+    // 옵션별 등급이 섞인 모델은 옵션별로 적는다
+    expect(
+      wideSummary(
+        {
+          ...base,
+          options: ['2E', '4E'],
+          verified: true,
+          sourceKind: 'manufacturer' as const,
+          optionTier: { '2E': { men: 'retailer' as const }, '4E': { men: 'official' as const } },
+        },
+        false,
+      ),
+    ).toBe('2E · 4E (2E 판매처 참고 · 4E 제조사 공식)');
   });
 });
 
-describe('wideOptionCounts / wideOptionSummary — 전체 탭 한 줄 요약', () => {
+describe('wideOptionCounts / wideOptionSummary — 전체 탭 한 줄 요약 (5버킷 합 = 전체 모델 수)', () => {
   const base = { sizesMinMm: null, sizesMaxMm: null, sourceUrl: null, checkedAt: null };
-  const yesMaker = makeModel({ id: 'y', name: '있음', wide: { ...base, options: ['2E'], verified: true, sourceKind: 'manufacturer' } });
-  const yesThird = makeModel({ id: 'y3', name: '있음3', wide: { ...base, options: ['와이드'], verified: true, sourceKind: 'third_party' } });
-  const noMaker = makeModel({ id: 'n', name: '없음', wide: { ...base, options: [], verified: true, sourceKind: 'manufacturer' } });
-  const unknownNone = makeModel({ id: 'u', name: '미확인', wide: { ...base, options: [], verified: false, sourceKind: 'none' } });
-  const unknownThird = makeModel({ id: 'u3', name: '미확인3', wide: { ...base, options: [], verified: true, sourceKind: 'third_party' } });
+  const official = makeModel({ id: 'o', name: '공식', wide: { ...base, options: ['2E'], verified: true, sourceKind: 'manufacturer' as const, optionTier: { '2E': { men: 'official' as const } } } });
+  const retailer = makeModel({ id: 'r', name: '참고', wide: { ...base, options: ['와이드'], verified: true, sourceKind: 'third_party' as const, optionTier: { '와이드': { men: 'retailer' as const } } } });
+  const past = makeModel({ id: 'p', name: '과거', wide: { ...base, options: ['와이드'], verified: true, sourceKind: 'manufacturer' as const, linkStatus: 'closed' as const, optionTier: { '와이드': { men: 'past_record' as const } } } });
+  const none = makeModel({ id: 'n', name: '없음', wide: { ...base, options: [], verified: true, sourceKind: 'manufacturer' as const } });
+  const blocked = makeModel({ id: 'b', name: '차단', wide: { ...base, options: [], verified: true, sourceKind: 'manufacturer' as const, linkStatus: 'blocked' as const } });
+  const unknownNone = makeModel({ id: 'u', name: '미확인', wide: { ...base, options: [], verified: false, sourceKind: 'none' as const } });
 
-  it('옵션 있음 · 제조사 공식 없음 · 확인 못 함으로 센다(wideSummary와 같은 기준)', () => {
-    expect(wideOptionCounts([yesMaker, yesThird, noMaker, unknownNone, unknownThird])).toEqual({ yes: 2, no: 1, unknown: 2 });
-    expect(wideOptionSummary([yesMaker, yesThird, noMaker, unknownNone, unknownThird])).toBe(
-      '발볼 넓은 사이즈 확인: 있음 2개 · 없음 1개 · 아직 확인 못 함 2개',
+  it('제조사 공식 · 판매처 참고 · 과거 확인 · 확인 못 함 · 없음으로 센다 — 합이 전체 모델 수', () => {
+    const counts = wideOptionCounts([official, retailer, past, none, blocked, unknownNone], 'men', 'wide');
+    expect(counts).toEqual({ official: 1, retailer: 1, past_record: 1, unconfirmed: 2, none: 1, otherWide: 0 });
+    expect(counts.official + counts.retailer + counts.past_record + counts.unconfirmed + counts.none + counts.otherWide).toBe(6);
+    expect(wideOptionSummary([official, retailer, past, none, blocked, unknownNone], 'men', 'wide')).toBe(
+      '발볼 넓은 사이즈 근거(남성 기준): 제조사 공식 1개 · 판매처 참고 1개 · 과거 확인 1개 · 확인 못 함 2개 · 없음 1개',
     );
+  });
+
+  it('4E 기준으로는 다른 폭 옵션만 있는 모델을 otherWide로 따로 세고 합은 그대로 전체 모델 수다', () => {
+    const nimbus = makeModel({
+      id: 'nimbus',
+      name: '님버스',
+      wide: {
+        ...base,
+        options: ['2E', '4E'],
+        verified: true,
+        sourceKind: 'manufacturer' as const,
+        optionTier: { '2E': { men: 'retailer' as const }, '4E': { men: 'official' as const } },
+      },
+    });
+    const wideOnly = makeModel({ id: 'w', name: '와이드만', wide: { ...base, options: ['와이드'], verified: true, sourceKind: 'manufacturer' as const, optionTier: { '와이드': { men: 'official' as const } } } });
+    const c = wideOptionCounts([nimbus, wideOnly, none], 'men', 'extraWide');
+    expect(c).toEqual({ official: 1, retailer: 0, past_record: 0, unconfirmed: 0, none: 1, otherWide: 1 });
+    expect(c.official + c.retailer + c.past_record + c.unconfirmed + c.none + c.otherWide).toBe(3);
   });
 });

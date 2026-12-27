@@ -100,17 +100,28 @@ describe('섹션 제목 3곳 — 일상어 라벨', () => {
   });
 });
 
-describe('근거 링크 — 제조사 공식 16 / 판매처·리뷰 참고 4 / 미확인 8 분리', () => {
-  it('출처 등급별 모델 수가 16 · 4 · 8 이다', () => {
-    expect(crossEvidenceCounts(live)).toEqual({ manufacturer: 16, thirdParty: 4, none: 8 });
+describe('근거 등급 — 제조사 공식 5 / 판매처 참고 7 / 과거 확인 1 / 확인 못 함 10 / 없음 5 분리', () => {
+  it('근거 등급별 모델 수가 5 · 7 · 1 · 10 · 5이고 5버킷 합이 28이다', () => {
+    expect(crossEvidenceCounts(live)).toEqual({
+      official: 5,
+      retailer: 7,
+      past_record: 1,
+      unconfirmed: 10,
+      none: 5,
+      otherWide: 0,
+    });
+    const c = crossEvidenceCounts(live);
+    expect(c.official + c.retailer + c.past_record + c.unconfirmed + c.none + c.otherWide).toBe(28);
     expect(live.models.length).toBe(28);
   });
 
-  it('출처 접힘 문구가 세 등급을 나눠 세고 미확인은 참고 링크라고 밝힌다', () => {
+  it('근거 접힘 문구가 다섯 등급을 나눠 세고 확인 못 함은 참고 링크라고 밝힌다', () => {
     const note = crossEvidenceNote(live);
-    expect(note).toContain('제조사 공식 16개');
-    expect(note).toContain('판매처·리뷰 참고 4개');
-    expect(note).toContain('미확인 8개');
+    expect(note).toContain('제조사 공식 5개');
+    expect(note).toContain('판매처 참고 7개');
+    expect(note).toContain('과거 확인 1개');
+    expect(note).toContain('확인 못 함 10개');
+    expect(note).toContain('없음 5개');
     expect(note).toContain('검증 근거가 아니라 참고 링크');
   });
 

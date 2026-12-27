@@ -88,6 +88,42 @@ describe('classifyEdition — edition과 weekStart를 함께 비교', () => {
     expect(classifyEdition({ edition: '2026-52주', weekStart: 20261220 as unknown as string }, jan)).toBe('invalid');
   });
 
+  it('구버전 저장본도 edition 순서를 먼저 본다 — 역순 3단계에서 기준선이 과거로 돌아가지 않는다', () => {
+    // 저장된 쪽은 2027-02주인데 weekStart만 빠진 구버전 기록
+    const storedFeb = { edition: '2027-02주', weekStart: '' };
+    // 1) 오래된 캐시 2026-52/12-20 → older (기준선 보호, 갱신 금지)
+    expect(classifyEdition(storedFeb, { edition: '2026-52주', weekStart: '2026-12-20' })).toBe('older');
+    // 2) 이어 2027-01/12-27 → 저장된 edition(2027-02)보다 이전이므로 여전히 older
+    expect(classifyEdition(storedFeb, { edition: '2027-01주', weekStart: '2026-12-27' })).toBe('older');
+    // 3) 이어 2027-03/01-10 → 저장된 edition보다 새로우므로 legacy_missing (조용한 기준선 복구)
+    expect(classifyEdition(storedFeb, { edition: '2027-03주', weekStart: '2027-01-10' })).toBe('legacy_missing');
+    // 같은 edition이면 날짜는 채우고 legacy_missing으로 조용히 복구한다
+    expect(classifyEdition(storedFeb, { edition: '2027-02주', weekStart: '2027-01-10' })).toBe('legacy_missing');
+    // weekStart가 빈 문자열이 아니고 깨진 구버전 기록은 그대로 invalid
+    expect(classifyEdition({ edition: '2027-02주', weekStart: '2026-02-30' }, { edition: '2026-52주', weekStart: '2026-12-20' })).toBe('invalid');
+  });
+
+  it('정상 순서 2026-51 → 2026-52 → 2027-01 → 2027-02는 구버전 기준선 복구 뒤에도 newer다', () => {
+    const order = [
+      { edition: '2026-51주', weekStart: '2026-12-13' },
+      { edition: '2026-52주', weekStart: '2026-12-20' },
+      { edition: '2027-01주', weekStart: '2027-01-03' },
+      { edition: '2027-02주', weekStart: '2027-01-10' },
+    ];
+    for (let i = 0; i < order.length; i++) {
+      for (let j = i + 1; j < order.length; j++) {
+        expect(classifyEdition(order[i]!, order[j]!)).toBe('newer');
+        expect(classifyEdition(order[j]!, order[i]!)).toBe('older');
+      }
+    }
+    // 구버전 2026-51(weekStart 누락) → 2026-52는 legacy_missing으로 조용히 기준선 복구,
+    // 그 뒤 2027-01·2027-02는 정상 newer
+    const legacy = { edition: '2026-51주', weekStart: undefined };
+    expect(classifyEdition(legacy, order[1]!)).toBe('legacy_missing');
+    expect(classifyEdition(order[1]!, order[2]!)).toBe('newer');
+    expect(classifyEdition(order[2]!, order[3]!)).toBe('newer');
+  });
+
   it('충돌 — 같은 edition에 날짜가 다르거나, 날짜와 edition 순서가 반대', () => {
     expect(classifyEdition(cur, { edition: '2026-52주', weekStart: '2026-12-27' })).toBe('conflict');
     expect(classifyEdition(cur, { edition: '2026-51주', weekStart: '2026-12-20' })).toBe('conflict');

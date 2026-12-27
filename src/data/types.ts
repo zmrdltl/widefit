@@ -66,6 +66,21 @@ export interface OptionRangeInfo {
   maxMm: number | null;
 }
 
+/**
+ * 옵션·성별별 입증 등급 — 2026-12-28 분리.
+ *  - official   : 클릭 가능한 최신 공식 링크가 그 성별·폭 옵션을 직접 입증
+ *  - retailer   : 판매처·매물·리뷰·기사 참고(제조사 직접 입증 아님)
+ *  - past_record: 과거 확인 기록 — 링크 종료 등으로 지금은 원문을 열 수 없음
+ *  - unconfirmed: 원문 차단·확인 못 함
+ */
+export type OptionEvidenceTier = 'official' | 'retailer' | 'past_record' | 'unconfirmed';
+
+/** 성별별 입증 등급 — 없는 성별은 그 성별·폭이 입증되지 않았다는 뜻이다. */
+export interface OptionTierInfo {
+  men?: OptionEvidenceTier | null;
+  women?: OptionEvidenceTier | null;
+}
+
 export interface WideOptionInfo {
   /** 공식 와이드 옵션 표기. 예) ["2E", "4E"], ["와이드", "엑스트라 와이드"] */
   options: string[];
@@ -78,7 +93,7 @@ export interface WideOptionInfo {
   optionRanges?: Record<string, OptionRangeInfo> | null;
   /** 근거를 확인한 모델인지. true + 빈 options = "와이드 옵션 없음", false = "확인 못 함" */
   verified: boolean;
-  /** 근거 출처 3단계: manufacturer = 제조사 공식, third_party = 제3자 참고(판매처·리뷰·기사), none = 확인 못 함 */
+  /** 모델 단위 기존 출처 구분(호환·폴백용): manufacturer = 제조사 공식, third_party = 제3자 참고, none = 확인 못 함. 화면·추천 판단은 optionTier를 먼저 쓴다. */
   sourceKind?: WideSourceKind | null;
   sourceUrl: string | null;
   checkedAt: string | null;
@@ -87,6 +102,11 @@ export interface WideOptionInfo {
   linkStatus?: EvidenceLinkStatus | null;
   /** 근거 링크 하나가 직접 입증하는 범위 메모 — 예: '남성 4E만'. 성별·폭 제한이 없으면 null. */
   evidenceScope?: string | null;
+  /**
+   * 옵션·성별별 입증 등급. 옵션 표기(예: "2E", "와이드") → 성별(men·women) → 등급.
+   * 옵션이 없는 모델은 null이고, 부재 판정은 verified·sourceKind·linkStatus로 계산한다.
+   */
+  optionTier?: Record<string, OptionTierInfo> | null;
 }
 
 export interface RecommendationModel {

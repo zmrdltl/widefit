@@ -6,6 +6,7 @@
  */
 
 import type { RecommendationModel } from '../data/types';
+import { wideSummary } from '../lib/recommend';
 import {
   compareMeasurements,
   formatSavedAt,
@@ -141,7 +142,7 @@ export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): Re
         el('div', { class: 'revisit-row-main' }, [
           el('p', { class: 'revisit-row-value' }, [model?.name ?? '알 수 없는 모델']),
           el('p', { class: 'revisit-row-sub' }, [
-            model ? `${model.brand} · 발볼 넓은 사이즈 ${model.wide.options.length > 0 ? model.wide.options.join(' · ') : '확인 못 함'}` : '지금 목록에 없는 모델이에요',
+            model ? `${model.brand} · 발볼 넓은 사이즈 ${wideSummary(model.wide, false)}` : '지금 목록에 없는 모델이에요',
           ]),
         ]),
         el('div', { class: 'revisit-row-actions' }, [

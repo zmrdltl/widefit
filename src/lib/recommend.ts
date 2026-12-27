@@ -10,6 +10,23 @@
 
 import type { RecommendationModel, WideOptionInfo } from '../data/types';
 import { needsWideOption, type Sex, type WidthGrade } from './grade';
+import {
+  absenceLabelOf,
+  absenceTierOf,
+  absenceValueOf,
+  EVIDENCE_TIER_LABELS,
+  evidenceCountsForGrade,
+  footEvidenceTier,
+  matchedOptionsForGrade,
+  optionTierOf,
+  optionTierPhrase,
+  type EvidenceCounts,
+  type EvidenceTier,
+  type OptionEvidenceTier,
+} from '../../scripts/lib/page-meta.mjs';
+
+export type { EvidenceCounts, EvidenceTier, OptionEvidenceTier };
+export { absenceLabelOf, absenceTierOf, absenceValueOf, footEvidenceTier, matchedOptionsForGrade, optionTierOf, optionTierPhrase };
 
 export interface WideFlags {
   has2E: boolean;
@@ -73,12 +90,20 @@ export function isAllWidthBasis(spec: FootFitSpec): boolean {
   return !needsWideOption(spec.grade);
 }
 
-/** 이 모델이 내 성별·등급의 와이드 기준에 맞는가. spec이 null(측정 전)이면 true. */
+/**
+ * 이 모델이 내 성별·등급의 와이드 기준에 맞는가. spec이 null(측정 전)이면 true.
+ * wide.options만 보지 않고 옵션·성별 입증 등급(optionTier)까지 본다 — 요구 등급에 맞는 옵션의
+ * 입증 등급이 'unconfirmed'(차단·미입증)이면 추천 근거로 쓰지 않는다.
+ */
 export function fitsFoot(model: Pick<RecommendationModel, 'wide'>, spec: FootFitSpec | null): boolean {
   if (spec === null) return true;
   if (isWomenWideUnverified(spec)) return false;
   if (isAllWidthBasis(spec)) return true;
-  return hasWideOptionForGrade(model.wide, spec.grade);
+  const options = model.wide.options.filter((o) => o.trim().length > 0);
+  if (options.length === 0) return false;
+  const matched = matchedOptionsForGrade(options, spec.grade);
+  if (matched.length === 0) return false;
+  return optionTierOf(model.wide, matched[0], spec.sex) !== 'unconfirmed';
 }
 
 /**
@@ -242,6 +267,10 @@ export interface FootFilterResult {
   /** 좁음·보통 — 필터가 좁히지 않고 전체 표시 */
   allWidthBasis: boolean;
   requestedSizeMm: number | null;
+  /** 전체 모델의 근거 등급 집계(성별·등급 기준) — 합 = 전체 모델 수 */
+  evidence: EvidenceCounts;
+  /** 추천 후보(recommended)의 근거 등급 집계 */
+  recommendedEvidence: EvidenceCounts;
 }
 
 export function partitionModelsForFoot(
@@ -250,6 +279,7 @@ export function partitionModelsForFoot(
 ): FootFilterResult {
   if (spec === null) {
     const all = sortModels(models);
+    const evidence = evidenceCountsForGrade(models, 'men', 'wide') as EvidenceCounts;
     return {
       widthMatched: all,
       recommended: all,
@@ -257,11 +287,14 @@ export function partitionModelsForFoot(
       womenWideUnverified: false,
       allWidthBasis: false,
       requestedSizeMm: null,
+      evidence,
+      recommendedEvidence: evidenceCountsForGrade(all, 'men', 'wide') as EvidenceCounts,
     };
   }
   const requestedSizeMm = spec.requestedSizeMm ?? null;
   const womenWideUnverified = isWomenWideUnverified(spec);
   const allWidthBasis = isAllWidthBasis(spec);
+  const evidence = evidenceCountsForGrade(models, spec.sex, spec.grade) as EvidenceCounts;
   const widthMatched = sortModels(models.filter((m) => fitsFoot(m, spec)));
   if (allWidthBasis || womenWideUnverified) {
     return {
@@ -271,6 +304,8 @@ export function partitionModelsForFoot(
       womenWideUnverified,
       allWidthBasis,
       requestedSizeMm,
+      evidence,
+      recommendedEvidence: evidenceCountsForGrade(widthMatched, spec.sex, spec.grade) as EvidenceCounts,
     };
   }
   const recommended: RecommendationModel[] = [];
@@ -280,7 +315,16 @@ export function partitionModelsForFoot(
     if (status === 'above' || status === 'below') outOfRange.push(m);
     else recommended.push(m);
   }
-  return { widthMatched, recommended, outOfRange, womenWideUnverified, allWidthBasis, requestedSizeMm };
+  return {
+    widthMatched,
+    recommended,
+    outOfRange,
+    womenWideUnverified,
+    allWidthBasis,
+    requestedSizeMm,
+    evidence,
+    recommendedEvidence: evidenceCountsForGrade(recommended, spec.sex, spec.grade) as EvidenceCounts,
+  };
 }
 
 /**
@@ -332,8 +376,8 @@ export interface FootFilterSummaryInput {
   label: string;
   /** 폭 등급 — 옵션별 사이즈 범위 비교에 쓴다 */
   grade: WidthGrade;
-  /** 발볼 필터 결과 */
-  result: Pick<FootFilterResult, 'recommended' | 'outOfRange' | 'requestedSizeMm'>;
+  /** 발볼 필터 결과 (근거 등급 집계 포함) */
+  result: Pick<FootFilterResult, 'recommended' | 'outOfRange' | 'requestedSizeMm' | 'evidence'>;
 }
 
 /** '2E · 넓음' → '넓음(2E)' — 화면 요약 문장에 쓰는 평이한 등급 이름. */
@@ -356,9 +400,10 @@ export function footFilterSummary({ total, label, grade, result }: FootFilterSum
   const req = result.requestedSizeMm;
   const outSentence = outCount > 0 ? ` 확인 범위를 넘는 ${outCount}개는 아래에 따로 모았어요.` : '';
   const head = `러닝화 ${total}개 중 ${wideShoePhrase(label)}`;
+  const evidenceSentence = ` 전체 ${total}개 근거 등급: ${evidenceCountsText(result.evidence, grade)}.`;
 
   if (req == null) {
-    return `${head}은 ${count}개예요.${outSentence}`;
+    return `${head}은 ${count}개예요.${evidenceSentence}${outSentence}`;
   }
 
   let inRange = 0;
@@ -371,82 +416,90 @@ export function footFilterSummary({ total, label, grade, result }: FootFilterSum
 
   if (unknown === 0) {
     if (count === 0) {
-      return `${head}은 없고, ${req}mm 사이즈까지 확인된 모델도 없어요.${outSentence}`;
+      return `${head}은 없고, ${req}mm 사이즈까지 확인된 모델도 없어요.${evidenceSentence}${outSentence}`;
     }
-    return `${head} ${count}개는 모두 ${req}mm 사이즈까지 확인됐어요.${outSentence}`;
+    return `${head} ${count}개는 모두 ${req}mm 사이즈까지 확인됐어요.${evidenceSentence}${outSentence}`;
   }
   if (inRange === 0) {
-    return `${head}은 ${count}개예요. ${req}mm 사이즈까지 확인된 모델은 없고, ${unknown}개 모두 매장에서 사이즈를 물어봐야 해요.${outSentence}`;
+    return `${head}은 ${count}개예요. ${req}mm 사이즈까지 확인된 모델은 없고, ${unknown}개 모두 매장에서 사이즈를 물어봐야 해요.${evidenceSentence}${outSentence}`;
   }
-  return `${head}은 ${count}개예요. ${req}mm 사이즈까지 확인된 건 ${inRange}개, 나머지 ${unknown}개는 매장에서 사이즈를 물어봐야 해요.${outSentence}`;
+  return `${head}은 ${count}개예요. ${req}mm 사이즈까지 확인된 건 ${inRange}개, 나머지 ${unknown}개는 매장에서 사이즈를 물어봐야 해요.${evidenceSentence}${outSentence}`;
 }
-
-/** 근거 출처 3단계: 제조사 공식 / 제3자 참고 / 확인 못 함 */
-export type WideSourceTier = 'manufacturer' | 'third_party' | 'none';
-
-export const WIDE_TIER_LABEL: Record<WideSourceTier, string> = {
-  manufacturer: '제조사 공식',
-  third_party: '제3자 참고',
-  none: '확인 못 함',
-};
 
 /**
- * 와이드 옵션 근거의 출처 등급.
- * - verified=false → none(확인 못 함)
- * - verified=true + sourceKind='third_party' → third_party(제3자 참고)
- * - 그 외(제조사 공식몰·공식 사이즈표 등) → manufacturer(제조사 공식)
+ * 근거 등급 집계 한 줄 — 예: '제조사 공식 5개 · 판매처 참고 7개 · 과거 확인 1개 · 확인 못 함 10개 · 없음 5개'.
+ * otherWide가 있을 때만(다른 폭 옵션은 있으나 이 등급 옵션이 없는 모델) 뒤에 붙인다.
  */
-export function wideSourceTier(wide: WideOptionInfo): WideSourceTier {
-  if (!wide.verified) return 'none';
-  return wide.sourceKind === 'third_party' ? 'third_party' : 'manufacturer';
+export function evidenceCountsText(c: WideOptionCounts, grade?: WidthGrade | null): string {
+  const parts = [
+    `제조사 공식 ${c.official}개`,
+    `판매처 참고 ${c.retailer}개`,
+    `과거 확인 ${c.past_record}개`,
+    `확인 못 함 ${c.unconfirmed}개`,
+    `없음 ${c.none}개`,
+  ];
+  if (c.otherWide > 0) {
+    parts.push(`${grade === 'extraWide' ? '4E 옵션 없음' : '이 등급 옵션 없음'} ${c.otherWide}개`);
+  }
+  return parts.join(' · ');
 }
 
-/** 화면 배지 문구 — 샘플 데이터면 '샘플', 아니면 3단계 라벨. */
-export function wideTierLabel(wide: WideOptionInfo, mock: boolean): string {
+/**
+ * 발볼 넓은 사이즈 근거 등급 — 5단계(제조사 공식 / 판매처 참고 / 과거 확인 · 링크 종료 / 확인 못 함 / 없음).
+ * 옵션·성별 입증 등급(optionTier)을 먼저 보고, 없으면 옛 verified·sourceKind·linkStatus로 계산한다.
+ */
+export type WideSourceTier = EvidenceTier;
+
+export const WIDE_TIER_LABEL: Record<EvidenceTier, string> = EVIDENCE_TIER_LABELS;
+
+export { EVIDENCE_COUNT_LABELS, EVIDENCE_TIER_LABELS } from '../../scripts/lib/page-meta.mjs';
+
+/**
+ * 모델의 발볼 넓은 사이즈 근거 등급 — wide.options만 보지 않고 옵션·성별 입증 등급(optionTier)을 본다.
+ * grade를 주면 그 등급에 맞는 옵션(2E → 와이드 → 4E → 엑스트라 와이드 순)의 등급을 돌려준다.
+ * 옵션이 없으면 none(제조사 공식으로 없음 확인) · unconfirmed(차단·미확인) · past_record.
+ */
+export function wideSourceTier(wide: WideOptionInfo, sex: Sex = 'men', grade: WidthGrade = 'wide'): EvidenceTier {
+  return footEvidenceTier(wide, sex, grade) as EvidenceTier;
+}
+
+/** 화면 배지 문구 — 샘플 데이터면 '샘플', 아니면 입증 등급 이름. */
+export function wideTierLabel(wide: WideOptionInfo, mock: boolean, sex: Sex = 'men', grade: WidthGrade = 'wide'): string {
   if (mock) return '샘플';
-  return WIDE_TIER_LABEL[wideSourceTier(wide)];
+  return WIDE_TIER_LABEL[wideSourceTier(wide, sex, grade)];
 }
 
 /** "발볼 넓은 사이즈 요약" 한 줄 — 화면·카드 공용. */
-export function wideSummary(wide: WideOptionInfo, mock: boolean): string {
+export function wideSummary(wide: WideOptionInfo, mock: boolean, sex: Sex = 'men'): string {
   const options = wide.options.filter((o) => o.trim().length > 0);
-  const tier = wideSourceTier(wide);
   if (options.length > 0) {
     const sizes =
       wide.sizesMinMm != null && wide.sizesMaxMm != null ? ` · ${wide.sizesMinMm}–${wide.sizesMaxMm}mm` : '';
-    const tag = mock ? ' (샘플)' : tier === 'third_party' ? ' (제3자 참고)' : tier === 'none' ? ' (확인 못 함)' : '';
+    const phrase = optionTierPhrase(wide, sex) ?? '';
+    const tag = mock ? ' (샘플)' : phrase && phrase !== WIDE_TIER_LABEL.official ? ` (${phrase})` : '';
     return `${options.join(' · ')}${sizes}${tag}`;
   }
   if (mock) return '확인 못 함 (샘플)';
-  return tier === 'manufacturer' ? '발볼 넓은 사이즈 없음' : '확인 못 함';
+  return absenceLabelOf(wide);
 }
 
-export interface WideOptionCounts {
-  /** 와이드 옵션이 있다고 확인된 모델 수 */
-  yes: number;
-  /** 제조사 공식 근거로 와이드 옵션이 없다고 확인된 모델 수 */
-  no: number;
-  /** 아직 확인하지 못한 모델 수 */
-  unknown: number;
+/** 한 성별·등급 기준 5버킷 근거 등급 집계 — 합이 전체 모델 수와 같다(단일 집계 함수 evidenceCountsForGrade에 위임). */
+export type WideOptionCounts = EvidenceCounts;
+
+export function wideOptionCounts(
+  models: readonly Pick<RecommendationModel, 'wide'>[],
+  sex: Sex = 'men',
+  grade: WidthGrade = 'wide',
+): WideOptionCounts {
+  return evidenceCountsForGrade(models, sex, grade) as WideOptionCounts;
 }
 
-/**
- * 전체 모델의 와이드 옵션 확인 결과를 있음·없음·확인 못 함으로 센다.
- * wideSummary와 같은 기준(옵션이 있으면 있음, 없을 때 제조사 공식 부재 근거가 있으면 없음, 나머지는 확인 못 함).
- */
-export function wideOptionCounts(models: readonly Pick<RecommendationModel, 'wide'>[]): WideOptionCounts {
-  const counts: WideOptionCounts = { yes: 0, no: 0, unknown: 0 };
-  for (const m of models) {
-    const hasOptions = m.wide.options.some((o) => o.trim().length > 0);
-    if (hasOptions) counts.yes += 1;
-    else if (wideSourceTier(m.wide) === 'manufacturer') counts.no += 1;
-    else counts.unknown += 1;
-  }
-  return counts;
-}
-
-/** '전체' 탭에서만 쓰는 한 줄 요약. 예) "발볼 넓은 사이즈 확인: 있음 13개 · 없음 7개 · 아직 확인 못 함 8개" */
-export function wideOptionSummary(models: readonly Pick<RecommendationModel, 'wide'>[]): string {
-  const c = wideOptionCounts(models);
-  return `발볼 넓은 사이즈 확인: 있음 ${c.yes}개 · 없음 ${c.no}개 · 아직 확인 못 함 ${c.unknown}개`;
+/** '전체' 탭 한 줄 요약 — 예: "발볼 넓은 사이즈 근거(남성 기준): 제조사 공식 5개 · 판매처 참고 7개 · 과거 확인 1개 · 확인 못 함 10개 · 없음 5개" */
+export function wideOptionSummary(
+  models: readonly Pick<RecommendationModel, 'wide'>[],
+  sex: Sex = 'men',
+  grade: WidthGrade = 'wide',
+): string {
+  const c = wideOptionCounts(models, sex, grade);
+  return `발볼 넓은 사이즈 근거(${sex === 'women' ? '여성' : '남성'} 기준): ${evidenceCountsText(c, grade)}`;
 }

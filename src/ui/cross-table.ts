@@ -7,18 +7,22 @@ import type { RecommendationModel, Snapshot } from '../data/types';
 import type { GradeResult } from '../lib/grade';
 import { GRADE_KO, needsWideOption } from '../lib/grade';
 import {
+  evidenceCountsText,
   footFilterSummary,
+  optionTierPhrase,
   partitionModelsForFoot,
   sizeRangeBadge,
   sizeRangeLabel,
   sizeRangeStatus,
   sortModels,
   WIDE_TIER_LABEL,
-  wideSourceTier,
-  wideTierLabel,
+  wideOptionCounts,
   wideOptionSummary,
+  wideSourceTier,
   wideSummary,
+  wideTierLabel,
   type SizeRangeStatus,
+  type WideOptionCounts,
 } from '../lib/recommend';
 import { el, qs } from './dom';
 import {
@@ -108,23 +112,16 @@ export function crossSourceNote(snapshot: Snapshot): string {
   return `러닝화 질문 ${shoeQuestions.length}개·답변 ${shoeAnswers}편에서 AI ${panelCount}곳 중 ${minAi}곳 이상이 언급한 모델 ${snapshot.models.length}개를 골랐어요(${entityClause}). ${checkedText}`;
 }
 
-/** 출처 등급별 모델 수 — 제조사 공식 / 판매처·리뷰 참고 / 미확인. */
-export function crossEvidenceCounts(snapshot: Snapshot): { manufacturer: number; thirdParty: number; none: number } {
-  const counts = { manufacturer: 0, thirdParty: 0, none: 0 };
-  for (const m of snapshot.models) {
-    const tier = wideSourceTier(m.wide);
-    if (tier === 'manufacturer') counts.manufacturer += 1;
-    else if (tier === 'third_party') counts.thirdParty += 1;
-    else counts.none += 1;
-  }
-  return counts;
+/** 근거 등급별 모델 수 — 발볼 넓은 사이즈 근거 5버킷(남성·2E 기준). */
+export function crossEvidenceCounts(snapshot: Snapshot): WideOptionCounts {
+  return wideOptionCounts(snapshot.models, 'men', 'wide');
 }
 
-/** 근거 링크 분리 안내 — 미확인(none)은 검증 근거가 아니라 참고 링크라고 밝히고, 링크 접속 상태를 따로 센다. */
+/** 근거 등급 분리 안내 — 확인 못 함은 검증 근거가 아니라 참고 링크라고 밝히고, 링크 접속 상태를 따로 센다. */
 export function crossEvidenceNote(snapshot: Snapshot): string {
   const c = crossEvidenceCounts(snapshot);
   const l = evidenceLinkCounts(snapshot);
-  return `발볼 넓은 사이즈 근거: 제조사 공식 ${c.manufacturer}개 · 판매처·리뷰 참고 ${c.thirdParty}개 · 미확인 ${c.none}개. 미확인 ${c.none}개는 검증 근거가 아니라 참고 링크예요. 링크 접속 상태: 정상 ${l.normal}개 · 스토어 운영 종료 안내 ${l.closed}개 · 접근 차단(403) ${l.blocked}개 · 응답 시간 초과 ${l.timeout}개. 링크 하나가 직접 입증하는 범위는 모델마다 따로 적었어요.`;
+  return `발볼 넓은 사이즈 근거(남성 기준): ${evidenceCountsText(c)}. 확인 못 함 ${c.unconfirmed}개는 검증 근거가 아니라 참고 링크예요. 링크 접속 상태: 정상 ${l.normal}개 · 스토어 운영 종료 안내 ${l.closed}개 · 접근 차단(403) ${l.blocked}개 · 응답 시간 초과 ${l.timeout}개. 링크 하나가 직접 입증하는 범위는 모델마다 따로 적었어요.`;
 }
 
 /** 모델 행 오른쪽 배지의 말 — 분모(6곳) 없이 몇 번 추천됐는지만 짧게 보여 준다. */
@@ -370,7 +367,17 @@ export function mountCrossTable(
 
     const wideParts: Node[] = [];
     const options = model.wide.options.filter((o) => o.trim().length > 0);
-    const tier = wideSourceTier(model.wide);
+    // 필터 등급(2E·4E)이 있으면 그 등급에 맞는 옵션의 입증 등급을, 없으면 옵션별 등급을 보여 준다.
+    const sex = state.grade?.sex ?? 'men';
+    const filterGrade = state.grade && needsWideOption(state.grade.grade) ? state.grade.grade : null;
+    const grade = filterGrade ?? 'wide';
+    const tier = wideSourceTier(model.wide, sex, grade);
+    const phrase = optionTierPhrase(model.wide, sex);
+    const badgeText = mock
+      ? '샘플'
+      : filterGrade
+        ? wideTierLabel(model.wide, false, sex, filterGrade)
+        : phrase ?? (tier === 'none' ? WIDE_TIER_LABEL.official : WIDE_TIER_LABEL[tier]);
     const badge = (label: string) =>
       el('span', { class: 'wide-note wide-source', 'data-wide-tier': mock ? 'mock' : tier }, [label]);
     if (options.length > 0) {
@@ -381,17 +388,17 @@ export function mountCrossTable(
       if (rangeText) {
         wideParts.push(el('span', { class: 'wide-size' }, [rangeText]));
       }
-      wideParts.push(badge(wideTierLabel(model.wide, mock)));
+      wideParts.push(badge(badgeText));
       const sizeInfo = sizeBadgeFor(model, state);
       if (sizeInfo) {
         wideParts.push(el('span', { class: 'size-check', 'data-size-status': sizeInfo.status }, [sizeInfo.text]));
       }
     } else {
-      const noneTag = el('span', { class: 'wide-tag wide-none' }, [wideSummary(model.wide, mock)]);
+      const noneTag = el('span', { class: 'wide-tag wide-none' }, [wideSummary(model.wide, mock, sex)]);
       if (model.wide.note) noneTag.setAttribute('title', model.wide.note);
       wideParts.push(noneTag);
-      // '발볼 넓은 사이즈 없음'은 제조사 공식 근거로 확인된 경우에만 — 근거 등급을 함께 표시한다.
-      if (!mock && tier === 'manufacturer') wideParts.push(badge(WIDE_TIER_LABEL.manufacturer));
+      // 없음 확인은 '제조사 공식', 차단·미확인은 '확인 못 함' — 확인 못 함은 태그 문구에 이미 드러난다.
+      if (!mock && tier !== 'unconfirmed') wideParts.push(badge(badgeText));
     }
     if (model.inWideQuestion) wideParts.push(el('span', { class: 'wide-note q-note' }, ['발볼 질문에서도 언급']));
     if (selected) wideParts.push(el('span', { class: 'model-picked' }, ['매장 말하기 카드에 담김']));
@@ -414,9 +421,9 @@ export function mountCrossTable(
       title: '이 모델만 따로 여는 주소',
     }, ['모델 전용 주소']);
 
-    // 근거 링크 — 등급(제조사 공식 / 판매처·리뷰 참고 / 미확인)과 확인일을 함께 보여 준다.
-    // 미확인(none)은 검증 근거가 아니라 참고 링크다.
-    const evidenceTier = mock ? 'mock' : wideTierOf(model.wide);
+    // 근거 링크 — 옵션·성별 입증 등급(제조사 공식 / 판매처 참고 / 과거 확인 · 링크 종료 / 확인 못 함)과 확인일을 함께 보여 준다.
+    // 확인 못 함은 검증 근거가 아니라 참고 링크다.
+    const evidenceTier = mock ? 'mock' : wideTierOf(model.wide, sex, grade);
     const evidenceParts: Node[] = [];
     if (model.wide.sourceUrl) {
       evidenceParts.push(
@@ -429,13 +436,17 @@ export function mountCrossTable(
             rel: 'noopener noreferrer',
             'data-evidence-tier': evidenceTier,
           },
-          [evidenceLinkText(model.wide), el('span', { 'aria-hidden': 'true' }, [' ↗'])],
+          [evidenceLinkText(model.wide, sex, grade), el('span', { 'aria-hidden': 'true' }, [' ↗'])],
         ),
       );
     } else {
       evidenceParts.push(el('span', { class: 'model-evidence', 'data-evidence-tier': evidenceTier }, ['근거 링크 없음']));
     }
-    evidenceParts.push(el('span', { class: 'evidence-meta' }, [`${evidenceTierLabel(model.wide)}${model.wide.checkedAt ? ` · 확인일 ${model.wide.checkedAt}` : ''}`]));
+    evidenceParts.push(
+      el('span', { class: 'evidence-meta' }, [
+        `${evidenceTierLabel(model.wide, sex, grade)}${model.wide.checkedAt ? ` · 확인일 ${model.wide.checkedAt}` : ''}`,
+      ]),
+    );
     // 링크 하나가 모든 성별·폭 옵션을 다 입증하는 것처럼 보이지 않게 범위와 링크 접속 상태를 따로 적는다.
     const scopeLine = evidenceScopeNote(model.wide);
     if (scopeLine) evidenceParts.push(el('span', { class: 'evidence-scope' }, [scopeLine]));
@@ -516,7 +527,7 @@ export function mountCrossTable(
     // 발볼 필터 탭에서는 사이즈 범위 미확인 수만 말해, 뜻이 다른 두 숫자가 한 화면에 섞이지 않게 한다.
     const showWideSummary = !useFilter;
     wideSummaryEl.hidden = !showWideSummary;
-    wideSummaryEl.textContent = showWideSummary ? wideOptionSummary(snapshot.models) : '';
+    wideSummaryEl.textContent = showWideSummary ? wideOptionSummary(snapshot.models, gradeInfo?.sex ?? 'men') : '';
 
     if (gradeInfo && result && result.womenWideUnverified) {
       noticeEl.hidden = false;

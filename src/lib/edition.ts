@@ -11,10 +11,13 @@
  *  - conflict       : 같은 edition인데 날짜가 다르거나, 날짜 순서와 edition 순서가 반대다
  *  - invalid        : edition이 없거나 형식이 깨졌거나, weekStart가 비어 있지 않은데 실제 달력에 없는 날짜다
  *  - legacy_missing : 저장된 쪽(current)의 edition은 유효한 `YYYY-NN주`인데 weekStart만 예전 형식이라 빠져 있고,
- *                     새로 들어온 쪽(incoming)이 edition·weekStart 모두 유효한 스냅샷이다
+ *                     새로 들어온 쪽(incoming)이 edition·weekStart 모두 유효하며, incoming의 edition이
+ *                     저장된 edition과 같거나 더 새롭다
  *
  * legacy_missing은 손상(invalid)도 충돌(conflict)도 아니다. 지금 스냅샷을 믿을 수 있으니 날짜를 비교하지 않고
  * 저장된 기준선만 조용히 옮기고(새 주 알림·추가/삭제 목록 없음), 그 다음 주부터 다시 비교한다.
+ * 다만 weekStart만 빠졌어도 edition 순서는 비교할 수 있다. 새 스냅샷의 edition이 저장된 edition보다
+ * 이전이면 legacy_missing이 아니라 older다 — 과거 캐시가 들어와 기준선을 되돌리지 않게 한다.
  * 반대로 새로 들어온 쪽에 weekStart가 빠졌으면 언제나 invalid다(스냅샷 쪽 구버전 누락은 믿지 않는다).
  */
 
@@ -85,7 +88,11 @@ export function classifyEdition(current: EditionInfo, incoming: EditionInfo): Ed
   if (!curKey) return 'invalid';
 
   // 구버전 저장값 — edition은 유효한 YYYY-NN주인데 weekStart만 빠져 있다. 손상·충돌과 구분한다.
-  if (isMissingWeekStart(current?.weekStart)) return 'legacy_missing';
+  // 날짜 비교는 못 해도 edition 순서는 비교할 수 있다: 새 스냅샷이 저장된 edition보다 이전이면 older다.
+  // 이렇게 해야 오래된 캐시가 구버전 기준선을 과거로 되돌리고 가짜 새 주 알림을 만들지 않는다.
+  if (isMissingWeekStart(current?.weekStart)) {
+    return compareEditionKeys(inKey, curKey) < 0 ? 'older' : 'legacy_missing';
+  }
 
   // weekStart가 빈 값이 아니면 실제 달력에 있는 날짜여야 한다. 아니면 형식이 깨진 기록이다.
   const curWeekRaw = current?.weekStart;

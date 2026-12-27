@@ -298,6 +298,19 @@ describe('adaptToSnapshot', () => {
     expect(again.wide.evidenceScope).toBeNull();
   });
 
+  it('옵션·성별 입증 등급(optionTier)을 스냅샷으로 넘기고, 모르는 값·빈 성별은 버린다', () => {
+    const input = makeInput();
+    input.wideOptions[NOVA.slug] = {
+      ...input.wideOptions[NOVA.slug],
+      optionTier: { '2E': { men: 'official', women: 'bogus' }, '4E': { men: 'retailer' } },
+    };
+    const snap = adaptToSnapshot(input);
+    const nova = snap.models.find((m) => m.name === '아식스 노바블라스트5');
+    expect(nova.wide.optionTier).toEqual({ '2E': { men: 'official' }, '4E': { men: 'retailer' } });
+    // optionTier가 없는 모델은 null (부재 판정은 verified·sourceKind·linkStatus로 계산)
+    expect(snap.models.find((m) => m.name === '호카 본디 9').wide.optionTier).toBeNull();
+  });
+
   it('발견 문장은 서술어로 끝나는 완성 문장이다', () => {
     const snap = adaptToSnapshot(makeInput());
     for (const fact of snap.unspoken) {

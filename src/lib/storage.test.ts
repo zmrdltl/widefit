@@ -298,6 +298,105 @@ describe('storage — 새 주 측정 비교 (diffSeen)', () => {
     expect(v02.store.cards).toEqual([savedCard]);
   });
 
+  it('구버전 seen 역행 차단 — 저장 2027-02(weekStart 누락)에 2026-52·2027-01 캐시가 와도 기준선을 되돌리지 않고, 2027-03에서만 조용히 복구한다', () => {
+    const snap = (edition: string, weekStart: string, weekLabel: string, ids: string[], wideIds: string[]): SeenSnapshot => ({
+      edition,
+      weekLabel,
+      weekStart,
+      modelIds: ids,
+      wideYesIds: wideIds,
+      at: '2027-01-11T00:00:00Z',
+    });
+    const snap52 = snap('2026-52주', '2026-12-20', '2026년 12월 20일 주', ['x'], ['x']);
+    const snap01 = snap('2027-01주', '2026-12-27', '2026년 12월 27일 주', ['y'], ['y']);
+    const snap03 = snap('2027-03주', '2027-01-10', '2027년 1월 10일 주', ['z'], ['z']);
+    const snap04 = snap('2027-04주', '2027-01-17', '2027년 1월 17일 주', ['z', 'w'], ['w']);
+
+    const mem = new MemoryStorage();
+    const savedMeasurement = addMeasurement(emptyStore(), measurementInput(), {
+      id: 'm1',
+      now: new Date('2027-01-10T10:00:00Z'),
+    }).record;
+    const savedCard = addCard(
+      emptyStore(),
+      {
+        modelId: 'a',
+        modelName: '모델 A',
+        modelSlug: 'model-a',
+        say: '"모델 A, 2E 270mm 있나요?"',
+        text: '한치수 카드',
+        weekLabel: '2027년 1월 10일 주',
+        edition: '2027-02주',
+      },
+      { id: 'c1', now: new Date('2027-01-10T10:05:00Z') },
+    ).card;
+    // 저장된 쪽은 2027-02주인데 weekStart만 빠져 있는 구버전 기록 + 측정 1·찜 2·카드 1
+    mem.setItem(
+      STORE_KEY,
+      JSON.stringify({
+        version: 1,
+        measurements: [savedMeasurement],
+        favorites: ['a', 'b'],
+        cards: [savedCard],
+        seen: {
+          edition: '2027-02주',
+          weekLabel: '2027년 1월 10일 주',
+          modelIds: ['a'],
+          wideYesIds: ['a'],
+          at: '2027-01-11T00:00:00Z',
+        },
+      }),
+    );
+    const visit = (current: SeenSnapshot) => {
+      const store = readStore(mem);
+      const diff = diffSeen(store.seen, current);
+      const replaced = shouldReplaceSeen(store.seen, current);
+      if (replaced) writeStore({ ...store, seen: current }, mem);
+      return { store: readStore(mem), diff, replaced };
+    };
+    const before = readStore(mem);
+    expect(before.seen?.edition).toBe('2027-02주');
+    expect(before.seen?.weekStart).toBe('');
+
+    // 1) 오래된 캐시 2026-52/12-20 → older. 기준선을 과거로 되돌리지 않는다(갱신 금지)
+    const v52 = visit(snap52);
+    expect(v52.diff.relation).toBe('older');
+    expect(v52.diff.newWeek).toBe(false);
+    expect(v52.diff.added).toEqual([]);
+    expect(v52.diff.removed).toEqual([]);
+    expect(v52.replaced).toBe(false);
+    expect(v52.store.seen).toEqual(before.seen);
+
+    // 2) 이어 2027-01/12-27 → 저장된 2027-02보다 이전 edition이므로 여전히 older, 가짜 새 주 알림 0
+    const v01 = visit(snap01);
+    expect(v01.diff.relation).toBe('older');
+    expect(v01.diff.newWeek).toBe(false);
+    expect(v01.diff.added).toEqual([]);
+    expect(v01.replaced).toBe(false);
+    expect(v01.store.seen).toEqual(before.seen);
+
+    // 3) 2027-03/01-10 → 저장된 edition보다 새로우므로 legacy_missing — 알림 없이 기준선만 조용히 복구
+    const v03 = visit(snap03);
+    expect(v03.diff.relation).toBe('legacy_missing');
+    expect(v03.diff.newWeek).toBe(false);
+    expect(v03.diff.added).toEqual([]);
+    expect(v03.diff.removed).toEqual([]);
+    expect(v03.replaced).toBe(true);
+    expect(v03.store.seen).toEqual(snap03);
+    // 기존 기록 100% 보존
+    expect(v03.store.measurements).toEqual([savedMeasurement]);
+    expect(v03.store.favorites).toEqual(['a', 'b']);
+    expect(v03.store.cards).toEqual([savedCard]);
+
+    // 4) 그 다음 정상 2027-04 → newer, 새 주 알림 ON
+    const v04 = visit(snap04);
+    expect(v04.diff.relation).toBe('newer');
+    expect(v04.diff.newWeek).toBe(true);
+    expect(v04.diff.added).toEqual(['w']);
+    expect(v04.diff.removed).toEqual([]);
+    expect(v04.store.seen).toEqual(snap04);
+  });
+
   it('형식이 깨진 seen(weekStart가 잘못된 날짜·edition 손상)은 invalid로 남기고 덮어쓰지 않는다', () => {
     const mk2 = (edition: string, ids: string[], wideIds: string[]): SeenSnapshot => ({
       edition,

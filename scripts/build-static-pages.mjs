@@ -15,6 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   SITE_URL,
+  absenceValueOf,
   buildModelDescription,
   buildModelTitle,
   buildQuestionDescription,
@@ -23,7 +24,9 @@ import {
   evidenceLinkStatusLabel,
   evidenceScopeNote,
   evidenceTierLabel,
+  EVIDENCE_TIER_LABELS,
   GENRANK_FIXED_SOURCE_NOTE,
+  optionTierPhrase,
   sizeRangeLabel,
   wideTierOf,
 } from './lib/page-meta.mjs';
@@ -134,17 +137,18 @@ function webPageGraph({ title, description, canonical, about }) {
   return { '@context': 'https://schema.org', '@graph': [page] };
 }
 
-const WIDE_TIER_TEXT = { manufacturer: '제조사 공식', third_party: '제3자 참고', none: '확인 못 함' };
+const WIDE_TIER_TEXT = EVIDENCE_TIER_LABELS;
 
 function modelSummaryHtml(model, snapshot) {
   const mock = snapshot?.meta?.mode === 'MOCK';
   const options = (model.wide?.options ?? []).map((o) => String(o).trim()).filter(Boolean);
   const tier = mock ? 'mock' : wideTierOf(model.wide);
-  const tierLabel = mock ? '샘플' : WIDE_TIER_TEXT[tier] ?? '확인 못 함';
+  const tierLabel = mock ? '샘플' : tier === 'none' ? '제조사 공식' : WIDE_TIER_TEXT[tier] ?? '확인 못 함';
   const range = sizeRangeLabel(model.wide);
+  const phrase = optionTierPhrase(model.wide, 'men');
   const wideText = options.length > 0
-    ? `발볼 넓은 사이즈: ${options.join(' · ')}${range ? ` · ${range}` : ''} (${tierLabel})`
-    : `발볼 넓은 사이즈: ${tier === 'manufacturer' ? '없음' : '확인 못 함'} (${tierLabel})`;
+    ? `발볼 넓은 사이즈: ${options.join(' · ')}${range ? ` · ${range}` : ''} (${mock ? '샘플' : phrase ?? tierLabel})`
+    : `발볼 넓은 사이즈: ${mock ? '확인 못 함 (샘플)' : absenceValueOf(model.wide)}`;
   const metaText = `${model.brand} · AI ${model.aiTotal}곳 중 ${model.aiCount}곳 언급${model.bestRank != null ? ` · 최고 ${model.bestRank}위` : ''} · 질문 ${model.appearances?.length ?? 0}개 답변에서 언급`;
 
   const evidenceParts = [`근거: ${evidenceTierLabel(model.wide)}`];
@@ -155,7 +159,7 @@ function modelSummaryHtml(model, snapshot) {
   } else {
     evidenceHtml += ' · 근거 링크 없음';
   }
-  if (wideTierOf(model.wide) === 'none') evidenceHtml += ' — 검증 근거가 아니라 참고 링크예요.';
+  if (wideTierOf(model.wide) === 'unconfirmed') evidenceHtml += ' — 검증 근거가 아니라 참고 링크예요.';
   evidenceHtml += '</p>';
 
   // 링크 하나가 모든 성별·폭 옵션을 다 입증하는 것처럼 보이지 않게 범위와 링크 접속 상태를 따로 적는다.

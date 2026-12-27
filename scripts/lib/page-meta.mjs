@@ -12,6 +12,152 @@ const RE_4E = /(^|[^a-z0-9])4e([^a-z0-9]|$)/i;
 const RE_EXTRA = /extra\s*wide|엑스트라\s*와이드|아주\s*넓|슈퍼\s*와이드|super\s*wide/i;
 const RE_WIDE = /와이드|wide/i;
 
+/**
+ * 옵션·성별별 입증 등급 — 2026-12-28 분리.
+ *  - official   : 클릭 가능한 최신 공식 링크가 그 성별·폭 옵션을 직접 입증
+ *  - retailer   : 판매처·매물·리뷰·기사 참고(제조사 직접 입증 아님)
+ *  - past_record: 과거 확인 기록 — 링크 종료 등으로 지금은 원문을 열 수 없음
+ *  - unconfirmed: 원문 차단·확인 못 함
+ * 옵션이 없다고 확인된 경우('none')까지 포함한 5단계가 모델 근거 등급이다.
+ */
+export const OPTION_TIER_LABELS = {
+  official: '제조사 공식',
+  retailer: '판매처 참고',
+  past_record: '과거 확인 · 링크 종료',
+  unconfirmed: '확인 못 함',
+};
+
+export const EVIDENCE_TIER_LABELS = {
+  ...OPTION_TIER_LABELS,
+  none: '발볼 넓은 사이즈 없음',
+};
+
+/** 집계 한 줄에 쓰는 짧은 등급 이름 */
+export const EVIDENCE_COUNT_LABELS = {
+  official: '제조사 공식',
+  retailer: '판매처 참고',
+  past_record: '과거 확인',
+  unconfirmed: '확인 못 함',
+  none: '없음',
+};
+
+function cleanOptions(wide) {
+  return (Array.isArray(wide?.options) ? wide.options : []).map((o) => String(o ?? '').trim()).filter(Boolean);
+}
+
+/** 이 등급에 맞는 옵션을 우선순위대로 고른다 (recommend.ts optionCandidates와 같은 순서). */
+export function matchedOptionsForGrade(options, grade) {
+  const clean = (Array.isArray(options) ? options : []).map((o) => String(o ?? '').trim()).filter(Boolean);
+  const pick = (re, excludeExtra = false) => clean.filter((o) => re.test(o) && !(excludeExtra && RE_EXTRA.test(o)));
+  const groups = grade === 'extraWide'
+    ? [pick(RE_4E), pick(RE_EXTRA)]
+    : [pick(RE_2E), pick(RE_WIDE, true), pick(RE_4E), pick(RE_EXTRA)];
+  const ordered = [];
+  for (const group of groups) for (const o of group) if (!ordered.includes(o)) ordered.push(o);
+  return ordered;
+}
+
+function validOptionTier(t) {
+  return t === 'official' || t === 'retailer' || t === 'past_record' || t === 'unconfirmed' ? t : null;
+}
+
+/** optionTier가 없는 샘플(mock)·구데이터 폴백 — 예전 verified/sourceKind/linkStatus에서 계산한다. */
+function legacyOptionTier(wide) {
+  if (!wide?.verified) return 'unconfirmed';
+  if (wide.linkStatus === 'blocked' || wide.linkStatus === 'timeout') return 'unconfirmed';
+  if (wide.linkStatus === 'closed') return 'past_record';
+  if (wide.sourceKind === 'third_party') return 'retailer';
+  return 'official';
+}
+
+/** 옵션 하나·성별 하나의 입증 등급. 옵션은 있는데 그 성별 입증이 없으면 'unconfirmed'. */
+export function optionTierOf(wide, option, sex = 'men') {
+  const key = String(option ?? '').trim();
+  const map = wide && typeof wide.optionTier === 'object' && wide.optionTier && !Array.isArray(wide.optionTier) ? wide.optionTier : null;
+  if (map && key) {
+    if (Object.prototype.hasOwnProperty.call(map, key)) {
+      const entry = map[key];
+      if (entry && typeof entry === 'object') return validOptionTier(entry[sex]) ?? 'unconfirmed';
+      return 'unconfirmed';
+    }
+    return 'unconfirmed';
+  }
+  return legacyOptionTier(wide);
+}
+
+/** 옵션이 비어 있을 때의 판정 — 'none'이면 제조사 공식으로 없음 확인, 'unconfirmed'면 차단·미확인. */
+export function absenceTierOf(wide) {
+  if (!wide?.verified) return 'unconfirmed';
+  if (wide.linkStatus === 'blocked' || wide.linkStatus === 'timeout') return 'unconfirmed';
+  if (wide.linkStatus === 'closed') return 'past_record';
+  if (wide.sourceKind === 'third_party') return 'unconfirmed';
+  return 'none';
+}
+
+/**
+ * 이 성별·등급(기본 'wide' = 2E) 기준 모델의 대표 입증 등급.
+ * 옵션이 있으면 이 등급에 맞는 첫 옵션(2E → 와이드 → 4E → 엑스트라 와이드)의 성별 등급,
+ * 옵션이 아예 없으면 absenceTierOf('none' = 제조사 공식으로 발볼 넓은 사이즈 없음 확인).
+ */
+export function footEvidenceTier(wide, sex = 'men', grade = 'wide') {
+  const options = cleanOptions(wide);
+  if (options.length === 0) return absenceTierOf(wide);
+  const matched = matchedOptionsForGrade(options, grade);
+  if (matched.length === 0) return 'unconfirmed';
+  return optionTierOf(wide, matched[0], sex);
+}
+
+/**
+ * 한 성별·등급 기준 모델 근거 버킷 — 합이 전체 모델 수와 같다.
+ *  official · retailer · past_record · unconfirmed : 이 등급에 맞는 옵션이 있을 때 그 옵션의 입증 등급
+ *  none      : 발볼 넓은 사이즈가 없다고 제조사 공식으로 확인됨
+ *  otherWide : 다른 폭 옵션은 있으나 이 등급에 맞는 옵션은 없음
+ */
+export function evidenceCountsForGrade(models, sex = 'men', grade = 'wide') {
+  const counts = { official: 0, retailer: 0, past_record: 0, unconfirmed: 0, none: 0, otherWide: 0 };
+  for (const m of Array.isArray(models) ? models : []) {
+    const wide = m?.wide ?? m;
+    const options = cleanOptions(wide);
+    const matched = options.length > 0 ? matchedOptionsForGrade(options, grade) : [];
+    if (matched.length > 0) {
+      counts[optionTierOf(wide, matched[0], sex)] += 1;
+    } else if (options.length > 0) {
+      counts.otherWide += 1;
+    } else {
+      const t = absenceTierOf(wide);
+      if (t === 'none') counts.none += 1;
+      else counts[t] += 1;
+    }
+  }
+  return counts;
+}
+
+/** 옵션 하나·성별 하나의 표시 문구 — 예: '2E 판매처 참고 · 4E 제조사 공식' (한 등급이면 등급 이름만). */
+export function optionTierPhrase(wide, sex = 'men') {
+  const options = cleanOptions(wide);
+  if (options.length === 0) return null;
+  const entries = options.map((option) => ({ option, tier: optionTierOf(wide, option, sex) }));
+  const tiers = [...new Set(entries.map((e) => e.tier))];
+  if (tiers.length === 1) return OPTION_TIER_LABELS[tiers[0]];
+  return entries.map((e) => `${e.option} ${OPTION_TIER_LABELS[e.tier]}`).join(' · ');
+}
+
+/** 옵션이 없는 모델의 한 줄 라벨 — 차단(403)은 '확인 못 함 (링크 차단 403)'으로 구분한다. */
+export function absenceLabelOf(wide) {
+  const tier = absenceTierOf(wide);
+  if (tier === 'none') return '발볼 넓은 사이즈 없음';
+  if (tier === 'past_record') return '과거 확인 · 링크 종료';
+  if (wide?.linkStatus === 'blocked') return '확인 못 함 (링크 차단 403)';
+  return '확인 못 함';
+}
+
+/** '발볼 넓은 사이즈: …' 뒤에 붙는 옵션 없는 모델의 값 — 없음 확인은 '없음 (제조사 공식)'. */
+export function absenceValueOf(wide) {
+  const tier = absenceTierOf(wide);
+  if (tier === 'none') return '없음 (제조사 공식)';
+  return absenceLabelOf(wide);
+}
+
 /** 스냅샷 모델별 옵션 배열에서 정확한 2E·4E 라벨 유무를 센다. */
 function flagsOf(options) {
   const list = Array.isArray(options) ? options : [];
@@ -57,7 +203,27 @@ export function wideOptionStats(snapshot) {
     if (f.has2E || f.has4E) union2E4E += 1;
     else otherWide += 1;
   }
-  return { total: models.length, wideYes, exact2E, exact4E, union2E4E, otherWide };
+  // 근거 등급 5버킷(남성·넓음 기준) — 단일 집계 함수 evidenceCountsForGrade 결과를 그대로 싣는다.
+  const ev = evidenceCountsForGrade(models, 'men', 'wide');
+  return {
+    total: models.length,
+    wideYes,
+    exact2E,
+    exact4E,
+    union2E4E,
+    otherWide,
+    official: ev.official,
+    retailer: ev.retailer,
+    pastRecord: ev.past_record,
+    unconfirmed: ev.unconfirmed,
+    none: ev.none,
+    otherGradeWide: ev.otherWide,
+  };
+}
+
+/** 한 줄 근거 집계 문장 — 예: '제조사 공식 5개 · 판매처 참고 7개 · 과거 확인 1개 · 확인 못 함 10개 · 없음 5개' */
+export function evidenceCountsLine(ev) {
+  return `제조사 공식 ${ev.official}개 · 판매처 참고 ${ev.retailer}개 · 과거 확인 ${ev.past_record}개 · 확인 못 함 ${ev.unconfirmed}개 · 없음 ${ev.none}개`;
 }
 
 function panelCount(snapshot) {
@@ -72,7 +238,8 @@ export function buildSiteDescription(snapshot) {
   const panel = panelCount(snapshot);
   return (
     `신용카드로 발볼을 재서 내 발볼 등급을 확인하고, AI ${panel}곳이 추천한 러닝화 ${s.total}개 중 ` +
-    `발볼 넓은 사이즈 옵션이 있는 ${s.wideYes}개 모델(이 중 2E ${s.exact2E}개·4E ${s.exact4E}개, 중복 포함)만 골라 주는 무료 웹앱. ` +
+    `발볼 넓은 사이즈 옵션이 있는 ${s.wideYes}개 모델(제조사 공식 ${s.official}개·판매처 참고 ${s.retailer}개·과거 확인 ${s.pastRecord}개, ` +
+    `이 중 2E ${s.exact2E}개·4E ${s.exact4E}개 중복 포함)만 골라 주는 무료 웹앱. ` +
     `매장 말하기 카드 문구 복사까지. 출처: GenRank.com`
   );
 }
@@ -85,11 +252,9 @@ export function buildQuestionTitle(question) {
   return `${question.text} — AI 답변 살펴보기 · 한치수`;
 }
 
-const WIDE_TIER_LABEL = { manufacturer: '제조사 공식', third_party: '제3자 참고', none: '확인 못 함' };
-
-export function wideTierOf(wide) {
-  if (!wide?.verified) return 'none';
-  return wide.sourceKind === 'third_party' ? 'third_party' : 'manufacturer';
+/** 모델 대표 근거 등급 — 옵션·성별 입증 등급(optionTier)을 먼저 보고, 없으면 옛 필드로 계산한다. */
+export function wideTierOf(wide, sex = 'men', grade = 'wide') {
+  return footEvidenceTier(wide, sex, grade);
 }
 
 function formatRange(minMm, maxMm) {
@@ -117,15 +282,19 @@ export function sizeRangeLabel(wide) {
 }
 
 function wideDescriptionText(wide, mock) {
-  const options = (wide?.options ?? []).map((o) => String(o).trim()).filter(Boolean);
-  const tier = wideTierOf(wide);
+  const options = cleanOptions(wide);
   if (options.length > 0) {
     const range = sizeRangeLabel(wide);
-    const tag = tier === 'third_party' ? '제3자 참고' : tier === 'none' ? '확인 못 함' : '제조사 공식';
-    return `발볼 넓은 사이즈 ${options.join('·')}${range ? ` (${range})` : ''} (${tag})`;
+    const entries = options.map((option) => ({ option, tier: optionTierOf(wide, option, 'men') }));
+    const tiers = [...new Set(entries.map((e) => e.tier))];
+    if (tiers.length === 1) {
+      return `발볼 넓은 사이즈 ${options.join('·')}${range ? ` (${range})` : ''} (${OPTION_TIER_LABELS[tiers[0]]})`;
+    }
+    const parts = entries.map((e) => `${e.option} ${OPTION_TIER_LABELS[e.tier]}`).join(' · ');
+    return `발볼 넓은 사이즈 ${parts}${range ? ` (${range})` : ''}`;
   }
   if (mock) return '확인 못 함 (샘플)';
-  return tier === 'manufacturer' ? '발볼 넓은 사이즈 없음' : '발볼 넓은 사이즈 확인 못 함';
+  return absenceLabelOf(wide);
 }
 
 export function buildModelDescription(model, snapshot) {
@@ -144,16 +313,18 @@ export function buildQuestionDescription(question) {
   );
 }
 
-/** 근거 등급별 링크 문구 — none은 검증 근거가 아니라 참고 링크로 분리한다. */
-export function evidenceLinkText(wide) {
-  const tier = wideTierOf(wide);
-  if (tier === 'manufacturer') return '제조사 공식 근거 보기';
-  if (tier === 'third_party') return '판매처·리뷰 참고 링크 보기';
+/** 근거 등급별 링크 문구 — 확인 못 함은 검증 근거가 아니라 참고 링크로 분리한다. */
+export function evidenceLinkText(wide, sex = 'men', grade = 'wide') {
+  const tier = wideTierOf(wide, sex, grade);
+  if (tier === 'official' || tier === 'none') return '제조사 공식 근거 보기';
+  if (tier === 'retailer') return '판매처 참고 링크 보기';
+  if (tier === 'past_record') return '과거 확인 기록 링크 보기';
   return '미확인 · 참고 링크(검증 근거 아님)';
 }
 
-export function evidenceTierLabel(wide) {
-  return WIDE_TIER_LABEL[wideTierOf(wide)];
+export function evidenceTierLabel(wide, sex = 'men', grade = 'wide') {
+  const tier = wideTierOf(wide, sex, grade);
+  return tier === 'none' ? '제조사 공식' : OPTION_TIER_LABELS[tier];
 }
 
 /** 근거 링크 접속 상태 문구 — closed·blocked·timeout만 표시하고 정상(ok·없음)이면 null. */

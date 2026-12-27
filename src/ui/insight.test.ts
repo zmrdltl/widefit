@@ -18,16 +18,15 @@ describe('insightOf — AI 추천에 빠진 것 수치', () => {
     expect(d.panelCount).toBe(6);
   });
 
-  it('추천 모델 28개 = 있음 13 · 없음 7 · 확인 못 함 8, 출처 등급 16·4·8', () => {
+  it('추천 모델 28개 = 제조사 공식 5 · 판매처 참고 7 · 과거 확인 1 · 확인 못 함 10 · 없음 5 (합 28)', () => {
     const d = insightOf(live);
     expect(d.totalModels).toBe(28);
-    expect(d.yes).toBe(13);
-    expect(d.no).toBe(7);
-    expect(d.unknown).toBe(8);
-    expect(d.yes + d.no + d.unknown).toBe(d.totalModels);
-    expect(d.manufacturer).toBe(16);
-    expect(d.thirdParty).toBe(4);
-    expect(d.unverified).toBe(8);
+    expect(d.official).toBe(5);
+    expect(d.retailer).toBe(7);
+    expect(d.pastRecord).toBe(1);
+    expect(d.unconfirmed).toBe(10);
+    expect(d.none).toBe(5);
+    expect(d.official + d.retailer + d.pastRecord + d.unconfirmed + d.none).toBe(d.totalModels);
     expect(d.weekStart).toBe('2026-12-20');
     expect(d.wideQuestionUrl).toContain('/q/fashion-shoes-best-wide-feet');
   });

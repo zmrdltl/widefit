@@ -1,12 +1,12 @@
 /**
  * AI 추천에 빠진 것 — 첫 흐름에서 바로 보이는 핵심 수치 카드.
  *  1) 러닝화 답변 36편 중 '발볼·넓은 사이즈'를 말한 답 78% vs '2E·4E' 폭 표기까지 말한 답 14%
- *  2) AI가 언급한 러닝화 28개 중 발볼 넓은 사이즈 있음 13 · 없음 7 · 아직 확인 못 함 8
- * 숫자는 모두 스냅샷(stats·models)에서 계산한다 — 하드코딩하지 않는다.
+ *  2) AI가 언급한 러닝화 28개 중 근거 등급: 제조사 공식 · 판매처 참고 · 과거 확인 · 확인 못 함 · 없음
+ * 숫자는 모두 스냅샷(stats·models)에서 단일 집계 함수(wideOptionCounts)로 계산한다 — 하드코딩하지 않는다.
  */
 
 import type { Snapshot } from '../data/types';
-import { wideOptionCounts, wideSourceTier } from '../lib/recommend';
+import { wideOptionCounts } from '../lib/recommend';
 import { el } from './dom';
 
 export interface InsightData {
@@ -17,12 +17,11 @@ export interface InsightData {
   gradeMentions: number;
   gradePct: number;
   totalModels: number;
-  yes: number;
-  no: number;
-  unknown: number;
-  manufacturer: number;
-  thirdParty: number;
-  unverified: number;
+  official: number;
+  retailer: number;
+  pastRecord: number;
+  unconfirmed: number;
+  none: number;
   /** '발볼 넓은 사람' 질문 답변 수·폭 표기 언급 수 */
   wideAnswers: number;
   wideGradeMentions: number;
@@ -36,17 +35,7 @@ export function insightOf(snapshot: Snapshot): InsightData {
   const answers = s?.shoeAnswers ?? 0;
   const mentioned = s?.shoeWideAny ?? 0;
   const gradeMentions = s?.shoeWideGrade ?? 0;
-  const counts = wideOptionCounts(snapshot.models);
-  const tiers = snapshot.models.reduce(
-    (acc, m) => {
-      const t = wideSourceTier(m.wide);
-      if (t === 'manufacturer') acc.manufacturer += 1;
-      else if (t === 'third_party') acc.thirdParty += 1;
-      else acc.unverified += 1;
-      return acc;
-    },
-    { manufacturer: 0, thirdParty: 0, unverified: 0 },
-  );
+  const c = wideOptionCounts(snapshot.models, 'men', 'wide');
   return {
     panelCount: snapshot.panel?.length ?? snapshot.models[0]?.aiTotal ?? 6,
     answers,
@@ -55,12 +44,11 @@ export function insightOf(snapshot: Snapshot): InsightData {
     gradeMentions,
     gradePct: answers > 0 ? Math.round((gradeMentions / answers) * 100) : 0,
     totalModels: snapshot.models.length,
-    yes: counts.yes,
-    no: counts.no,
-    unknown: counts.unknown,
-    manufacturer: tiers.manufacturer,
-    thirdParty: tiers.thirdParty,
-    unverified: tiers.unverified,
+    official: c.official,
+    retailer: c.retailer,
+    pastRecord: c.past_record,
+    unconfirmed: c.unconfirmed,
+    none: c.none,
     wideAnswers: s?.wideAnswers ?? 0,
     wideGradeMentions: s?.wideGradeMentions ?? 0,
     weekLabel: snapshot.meta.weekLabel,
@@ -85,9 +73,11 @@ export function mountInsight(root: HTMLElement, snapshot: Snapshot): void {
     ]);
 
   const segments = [
-    { key: 'yes', count: d.yes, label: '발볼 넓은 사이즈 있음' },
-    { key: 'no', count: d.no, label: '없음' },
-    { key: 'unknown', count: d.unknown, label: '아직 확인 못 함' },
+    { key: 'official', count: d.official, label: '제조사 공식' },
+    { key: 'retailer', count: d.retailer, label: '판매처 참고' },
+    { key: 'past-record', count: d.pastRecord, label: '과거 확인' },
+    { key: 'unconfirmed', count: d.unconfirmed, label: '확인 못 함' },
+    { key: 'none', count: d.none, label: '없음' },
   ];
 
   const stackBar = el(
@@ -150,7 +140,7 @@ export function mountInsight(root: HTMLElement, snapshot: Snapshot): void {
         stackBar,
         legend,
         el('p', { class: 'gap-note' }, [
-          `한치수가 하나씩 확인한 결과예요. 제조사 공식 근거 ${d.manufacturer}개 · 판매처·리뷰 참고 ${d.thirdParty}개 · 확인 못 함 ${d.unverified}개.`,
+          `한치수가 하나씩 확인한 결과예요. 제조사 공식 ${d.official}개 · 판매처 참고 ${d.retailer}개 · 과거 확인 ${d.pastRecord}개 · 확인 못 함 ${d.unconfirmed}개 · 없음 ${d.none}개.`,
         ]),
       ]),
       ]),

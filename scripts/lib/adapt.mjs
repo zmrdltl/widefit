@@ -79,6 +79,29 @@ function okResponsesOf(result) {
 
 const SOURCE_KINDS = new Set(['manufacturer', 'third_party', 'none']);
 const LINK_STATUSES = new Set(['ok', 'closed', 'blocked', 'timeout']);
+const OPTION_TIERS = new Set(['official', 'retailer', 'past_record', 'unconfirmed']);
+
+/**
+ * 옵션·성별별 입증 등급(optionTier)을 정리한다.
+ * wide-options.json의 예) { "2E": { "men": "official" }, "4E": { "men": "retailer", "women": "official" } }
+ * 알 수 없는 등급 값·빈 성별은 버리고, 남은 항목이 없으면 null.
+ */
+function normalizeOptionTier(record) {
+  const raw = record?.optionTier;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  /** @type {Record<string, {men?: string, women?: string}>} */
+  const out = {};
+  for (const [key, value] of Object.entries(raw)) {
+    const name = String(key).trim();
+    if (!name || !value || typeof value !== 'object' || Array.isArray(value)) continue;
+    const entry = {};
+    for (const sex of ['men', 'women']) {
+      if (OPTION_TIERS.has(value[sex])) entry[sex] = value[sex];
+    }
+    if (Object.keys(entry).length > 0) out[name] = entry;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
 
 /**
  * 옵션별 확인 사이즈 범위(optionRanges)를 정리한다.
@@ -115,6 +138,7 @@ function normalizeWideOption(record) {
       note: null,
       linkStatus: null,
       evidenceScope: null,
+      optionTier: null,
     };
   }
   const options = Array.isArray(record.options) ? record.options.map(String).filter((s) => s.trim().length > 0) : [];
@@ -135,6 +159,8 @@ function normalizeWideOption(record) {
     // 근거 링크 접속 상태(없으면 null = 정상 응답 확인)와 링크가 직접 입증하는 범위 메모.
     linkStatus: LINK_STATUSES.has(record.linkStatus) ? record.linkStatus : null,
     evidenceScope: typeof record.evidenceScope === 'string' && record.evidenceScope.trim().length > 0 ? record.evidenceScope.trim() : null,
+    // 옵션·성별별 입증 등급 — 화면·추천 판단이 모델 단일 sourceKind 대신 이 값을 먼저 본다.
+    optionTier: normalizeOptionTier(record),
   };
 }
 

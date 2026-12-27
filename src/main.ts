@@ -4,7 +4,7 @@ import type { RecommendationModel, Snapshot } from './data/types';
 import type { GradeResult, Sex } from './lib/grade';
 import { needsWideOption, suggestShoeSizes } from './lib/grade';
 import type { MeasurementResult } from './lib/measure';
-import { partitionModelsForFoot, pickDefaultStoreCardModel, sortModels, wideSourceTier, wideTierLabel, wideSummary, sizeRangeLabel, type FootFitSpec } from './lib/recommend';
+import { partitionModelsForFoot, pickDefaultStoreCardModel, sortModels, wideSourceTier, wideTierLabel, wideSummary, sizeRangeLabel, optionTierPhrase, absenceValueOf, type FootFitSpec } from './lib/recommend';
 import {
   addCard,
   addMeasurement,
@@ -283,8 +283,8 @@ function renderRoutePanel(): void {
 
   function buildModelPanel(m: RecommendationModel): HTMLElement {
     const wideText = m.wide.options.length > 0
-      ? `발볼 넓은 사이즈: ${m.wide.options.join(' · ')}${sizeRangeLabel(m.wide) ? ` · ${sizeRangeLabel(m.wide)}` : ''} (${wideTierLabel(m.wide, mock)})`
-      : `발볼 넓은 사이즈: ${wideSummary(m.wide, mock)} (${wideTierLabel(m.wide, mock)})`;
+      ? `발볼 넓은 사이즈: ${m.wide.options.join(' · ')}${sizeRangeLabel(m.wide) ? ` · ${sizeRangeLabel(m.wide)}` : ''} (${optionTierPhrase(m.wide, 'men') ?? wideTierLabel(m.wide, mock)})`
+      : `발볼 넓은 사이즈: ${mock ? wideSummary(m.wide, mock) : absenceValueOf(m.wide)}`;
     const tier = wideSourceTier(m.wide);
     const panel = document.createElement('section');
     panel.className = 'route-panel';
@@ -332,7 +332,7 @@ function renderRoutePanel(): void {
     } else {
       evidence.append(document.createTextNode(' · 근거 링크 없음'));
     }
-    if (wideTierOf(m.wide) === 'none') {
+    if (wideTierOf(m.wide) === 'unconfirmed') {
       evidence.append(document.createTextNode(' — 검증 근거가 아니라 참고 링크예요.'));
     }
     panel.append(evidence);

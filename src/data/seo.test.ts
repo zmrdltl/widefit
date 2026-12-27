@@ -101,13 +101,19 @@ describe('스냅샷 와이드 옵션 수치 — 전체 13 · 2E 5 · 4E 2 · 합
     expect(new Set([...literal2E, ...literal4E].map((m) => m.id)).size).toBe(5);
   });
 
-  it('설명 문구는 스냅샷 수치로 만들고 13개=2E·4E라고 잘못 말하지 않는다', () => {
+  it('설명 문구는 스냅샷 수치와 근거 등급으로 만들고 13개=2E·4E라고 잘못 말하지 않는다', () => {
     const desc = buildSiteDescription(live);
     expect(desc).toContain('러닝화 28개 중');
-    expect(desc).toContain('발볼 넓은 사이즈 옵션이 있는 13개 모델(이 중 2E 5개·4E 2개, 중복 포함)');
+    expect(desc).toContain(
+      '발볼 넓은 사이즈 옵션이 있는 13개 모델(제조사 공식 5개·판매처 참고 7개·과거 확인 1개, 이 중 2E 5개·4E 2개 중복 포함)',
+    );
     expect(desc).not.toContain('2E·4E)가 확인된 13개');
     expect(desc).not.toContain('2E 7개');
     expect(desc).not.toContain('와이드 옵션');
+    // 5버킷 합이 28과 같다
+    const stats = wideOptionStats(live);
+    expect(stats.official + stats.retailer + stats.pastRecord + stats.unconfirmed + stats.none + stats.otherGradeWide).toBe(28);
+    expect([stats.official, stats.retailer, stats.pastRecord, stats.unconfirmed, stats.none]).toEqual([5, 7, 1, 10, 5]);
   });
 });
 
@@ -244,6 +250,18 @@ describe('정적 모델·질문 HTML — 고유 제목·canonical·OG·JSON-LD·
     // 아디다스 2건 — 접근 차단(403)
     expect(summaryOf('아디다스-아디오스-프로-4')).toContain('링크 상태: 접근 차단(403)');
     expect(summaryOf('adidas-adizero-evo-sl-2')).toContain('data-link-status="blocked"');
+
+    // 2026-12-28 옵션·성별 입증 등급 — 본디 9는 제조사 공식이 아니라 과거 확인 · 링크 종료
+    expect(bondi).toContain('발볼 넓은 사이즈: 와이드 · 엑스트라 와이드 (과거 확인 · 링크 종료)');
+    expect(bondi).toContain('근거: 과거 확인 · 링크 종료');
+    expect(bondi).toContain('과거 확인 기록 링크 보기');
+    expect(bondi).not.toContain('제조사 공식 근거 보기');
+    // 젤 님버스 28 — 2E는 판매처 참고, 4E는 제조사 공식
+    expect(nimbus).toContain('발볼 넓은 사이즈: 2E · 4E · 2E 250–290mm · 4E 250–295mm (2E 판매처 참고 · 4E 제조사 공식)');
+    // 아디다스 차단 2건은 발볼 넓은 사이즈 없음이 아니라 확인 못 함(링크 차단 403)
+    const adios = summaryOf('아디다스-아디오스-프로-4');
+    expect(adios).toContain('발볼 넓은 사이즈: 확인 못 함 (링크 차단 403)');
+    expect(adios).not.toContain('발볼 넓은 사이즈 없음');
 
     // 레벨 v4 — 응답 시간 초과 + 품번 MFCXCN4·범위 반영
     const level = summaryOf('뉴발란스-퓨어셀-레벨-v4');
