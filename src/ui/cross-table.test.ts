@@ -3,7 +3,7 @@ import html from '../../index.html?raw';
 import liveJson from '../data/snapshot.json';
 import type { Snapshot } from '../data/types';
 import { classifyWidth } from '../lib/grade';
-import { crossSourceNote, filterButtonLabel } from './cross-table';
+import { crossMentionNote, crossSourceNote, filterButtonLabel, modelAiBadgeText } from './cross-table';
 
 const live = liveJson as unknown as Snapshot;
 
@@ -59,5 +59,42 @@ describe('crossSourceNote — 출처 접힘 영역의 선정 기준 문장', () 
     expect(note).toContain('발볼 넓은 사이즈 여부');
     expect(note).not.toContain('와이드 옵션');
     expect(note).not.toContain('물어보니');
+  });
+});
+
+describe('모델 행 배지 — 분모 없는 쉬운 말', () => {
+  it('5/6·4/6 대신 추천 5회·추천 4회로 쓴다', () => {
+    const counts = live.models.map((m) => m.aiCount);
+    expect(counts).toContain(5);
+    expect(counts).toContain(4);
+    expect(modelAiBadgeText(5)).toBe('추천 5회');
+    expect(modelAiBadgeText(4)).toBe('추천 4회');
+    for (const n of counts) {
+      expect(modelAiBadgeText(n)).not.toContain('/');
+      expect(modelAiBadgeText(n)).not.toContain('언급');
+    }
+  });
+
+  it('정확한 n/6 언급 수는 출처 접힘 영역 문장에만 남긴다', () => {
+    const note = crossMentionNote(live);
+    expect(note).toContain('AI 6곳 중 모델별 언급 수');
+    expect(note).toContain('선정 기준 2곳 이상');
+    expect(note).toContain('아식스 노바블라스트5 5/6');
+    expect(note).toContain('나이키 페가수스 41 4/6');
+    for (const m of live.models) {
+      expect(note).toContain(`${m.name} ${m.aiCount}/${m.aiTotal}`);
+    }
+  });
+});
+
+describe('섹션 제목 3곳 — 일상어 라벨', () => {
+  it('02·03 제목과 바로가기가 내 발에 맞는 신발 · 구매 전 꼭 확인할 것', () => {
+    expect(html).toContain('<span>02</span> 내 발에 맞는 신발');
+    expect(html).toContain('<span>03</span> 구매 전 꼭 확인할 것');
+    expect(html).toContain('<h2 id="cross-title">내 발에 맞는 신발</h2>');
+    expect(html).toContain('<h2 id="unspoken-title">구매 전 꼭 확인할 것</h2>');
+    expect(html).not.toContain('AI 추천 × 발볼 교차표');
+    expect(html).not.toContain('AI가 말하지 않은 것');
+    expect(html).not.toContain('AI 언급');
   });
 });

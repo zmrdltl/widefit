@@ -1,5 +1,5 @@
 /**
- * 02 AI 추천 × 발볼 교차표 — 모델 목록 + 내 발볼 필터 + 매장 카드 후보 선택.
+ * 02 내 발에 맞는 신발 — 모델 목록 + 내 발볼 필터 + 매장 카드 후보 선택.
  * 같은 카드 격자 대신 편집 목록(헤어라인 구분)으로 그린다.
  */
 
@@ -76,6 +76,21 @@ export function crossSourceNote(snapshot: Snapshot): string {
   return `러닝화 질문 ${shoeQuestions.length}개·답변 ${shoeAnswers}편에서 AI ${panelCount}곳 중 ${minAi}곳 이상이 언급한 모델 ${snapshot.models.length}개를 골랐어요(${entityClause}). ${checkedText}`;
 }
 
+/** 모델 행 오른쪽 배지의 말 — 분모(6곳) 없이 몇 번 추천됐는지만 짧게 보여 준다. */
+export function modelAiBadgeText(aiCount: number): string {
+  return `추천 ${aiCount}회`;
+}
+
+/** 출처·조사 기준 접힘 영역의 모델별 AI 언급 수 — 화면 배지에서 뺀 정확한 n/6 수치를 여기에만 남긴다. */
+export function crossMentionNote(snapshot: Snapshot): string {
+  const panelCount = snapshot.panel && snapshot.panel.length
+    ? snapshot.panel.length
+    : (snapshot.models[0]?.aiTotal ?? 6);
+  const minAi = snapshot.stats?.minAiCount ?? 2;
+  const list = snapshot.models.map((m) => `${m.name} ${m.aiCount}/${m.aiTotal}`).join(' · ');
+  return `AI ${panelCount}곳 중 모델별 언급 수 (선정 기준 ${minAi}곳 이상): ${list}`;
+}
+
 export function mountCrossTable(
   root: HTMLElement,
   snapshot: Snapshot,
@@ -94,6 +109,7 @@ export function mountCrossTable(
 
   // 출처·조사 기준 설명 — 측정 주와 AI 이름, 어떤 답변을 셌는지·발볼 넓은 사이즈 여부를 언제 확인했는지.
   const sourceNote = crossSourceNote(snapshot);
+  const mentionNote = crossMentionNote(snapshot);
 
   root.innerHTML = `
     <div class="cross-controls">
@@ -103,6 +119,7 @@ export function mountCrossTable(
           <p class="panel-line" data-out="panel"></p>
           <p class="source-meta" data-out="sourceMeta"></p>
           <p class="source-note" data-out="sourceNote"></p>
+          <p class="source-mentions" data-out="mentionNote"></p>
           <div class="width-key" role="note" aria-label="신발 발볼 표기 안내 (남성 기준)">
             <p class="width-key-label">신발 발볼 표기 (남성 기준)</p>
             <ul class="width-key-list">
@@ -138,6 +155,7 @@ export function mountCrossTable(
   const panelEl = qs(root, '[data-out="panel"]');
   const sourceMetaEl = qs(root, '[data-out="sourceMeta"]');
   const sourceNoteEl = qs(root, '[data-out="sourceNote"]');
+  const mentionNoteEl = qs(root, '[data-out="mentionNote"]');
   const btnMine = qs<HTMLButtonElement>(root, '[data-filter="mine"]');
   const btnAll = qs<HTMLButtonElement>(root, '[data-filter="all"]');
   const countEl = qs(root, '[data-out="count"]');
@@ -155,6 +173,7 @@ export function mountCrossTable(
   panelEl.textContent = panelLine;
   sourceMetaEl.textContent = `측정 주: ${snapshot.meta.weekStart}부터 한 주 · 출처: ${snapshot.meta.source}`;
   sourceNoteEl.textContent = sourceNote;
+  mentionNoteEl.textContent = mentionNote;
   qCountEl.textContent = `(${snapshot.questions.length}개)`;
 
   // 측정 질문 목록 — 질문마다 GenRank 공개 페이지 링크
@@ -260,11 +279,7 @@ export function mountCrossTable(
     const top = el('span', { class: 'model-top' }, [
       el('span', { class: 'model-index' }, [String(index + 1).padStart(2, '0')]),
       el('span', { class: 'model-name' }, [model.name]),
-      el('span', { class: 'model-ai' }, [
-        el('b', {}, [String(model.aiCount)]),
-        el('span', { class: 'model-ai-total' }, [`/${model.aiTotal}`]),
-        el('small', {}, ['AI 언급']),
-      ]),
+      el('span', { class: 'model-ai' }, [el('b', {}, [modelAiBadgeText(model.aiCount)])]),
     ]);
 
     const meta = el('span', { class: 'model-meta' }, [metaParts.join(' · ')]);
