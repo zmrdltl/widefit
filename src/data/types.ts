@@ -51,6 +51,15 @@ export interface ModelAppearance {
 
 export type WideSourceKind = 'manufacturer' | 'third_party' | 'none';
 
+/**
+ * 근거 링크 접속 상태 — 2026-12-27 전수 점검 실측.
+ *  - ok      : 정상 응답(HTTP 200). 필드가 없으면 이 상태다
+ *  - closed  : HTTP 200이지만 페이지에 운영 종료 안내가 떠 있다 (예: '현재 운영되고 있지 않습니다.')
+ *  - blocked : 접근 차단(HTTP 403)
+ *  - timeout : 응답 시간 초과
+ */
+export type EvidenceLinkStatus = 'ok' | 'closed' | 'blocked' | 'timeout';
+
 /** 옵션 하나(예: 2E·4E·와이드)의 확인된 신발 사이즈 범위(mm). 모르는 쪽은 null. */
 export interface OptionRangeInfo {
   minMm: number | null;
@@ -74,6 +83,10 @@ export interface WideOptionInfo {
   sourceUrl: string | null;
   checkedAt: string | null;
   note?: string | null;
+  /** 근거 링크 접속 상태. 없거나 null이면 정상 응답(HTTP 200)을 확인한 링크다. */
+  linkStatus?: EvidenceLinkStatus | null;
+  /** 근거 링크 하나가 직접 입증하는 범위 메모 — 예: '남성 4E만'. 성별·폭 제한이 없으면 null. */
+  evidenceScope?: string | null;
 }
 
 export interface RecommendationModel {

@@ -50,6 +50,10 @@ export function classifyMetaCheck(current: EditionInfo, payload: unknown): MetaC
     }
     case 'conflict':
       return { kind: 'conflict' };
+    case 'legacy_missing':
+      // 지금 빌드 스냅샷은 언제나 edition·weekStart가 유효하고, 여기선 새로 받은 쪽(incoming)이 유효해야 통과한다.
+      // 그래서 이 분기는 실제로는 닿지 않지만, 타입상 경우를 남기지 않기 위해 유효하지 않은 응답으로 둔다.
+      return { kind: 'invalid' };
     default:
       return { kind: 'invalid' };
   }

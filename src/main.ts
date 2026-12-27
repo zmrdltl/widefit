@@ -35,7 +35,9 @@ import {
   buildModelDescription,
   buildQuestionDescription,
   buildSiteDescription,
+  evidenceLinkStatusLabel,
   evidenceLinkText,
+  evidenceScopeNote,
   evidenceTierLabel,
   GENRANK_FIXED_SOURCE_NOTE,
   ROOT_TITLE,
@@ -102,7 +104,10 @@ const state: AppState = {
 };
 
 // 지난 방문 기록을 이번 스냅샷으로 갱신해 둔다(다음 방문에서 새 주 변화를 비교할 수 있게).
-// 지금 스냅샷이 저장된 기록보다 분명히 새 주일 때만 덮어쓴다 — 오래된 캐시·충돌·weekStart 누락이면 기존 기록을 보존한다.
+//  - 지금 스냅샷이 저장된 기록보다 분명히 새 주(newer)이거나
+//  - 구버전 저장값(legacy_missing — edition은 유효하고 weekStart만 빠짐)이면 이번 스냅샷을 새 기준선으로 옮긴다.
+//    이때는 seen만 바꾸고 measurements·favorites·cards는 그대로 둔다(이미 본 스냅샷이므로 새 주 알림도 없다).
+//  - 오래된 캐시(older)·충돌(conflict)·형식 손상(invalid)이면 기존 기록을 보존한다.
 if (shouldReplaceSeen(initialStore.seen, currentSeen)) {
   state.store = { ...state.store, seen: currentSeen };
   writeStore(state.store, storage);
@@ -331,6 +336,23 @@ function renderRoutePanel(): void {
       evidence.append(document.createTextNode(' — 검증 근거가 아니라 참고 링크예요.'));
     }
     panel.append(evidence);
+
+    // 링크 하나가 모든 성별·폭 옵션을 다 입증하는 것처럼 보이지 않게 범위와 링크 접속 상태를 따로 적는다.
+    const scopeLine = evidenceScopeNote(m.wide);
+    if (scopeLine) {
+      const scope = document.createElement('p');
+      scope.className = 'route-scope';
+      scope.textContent = scopeLine;
+      panel.append(scope);
+    }
+    const statusLine = evidenceLinkStatusLabel(m.wide);
+    if (statusLine) {
+      const linkStatus = document.createElement('p');
+      linkStatus.className = 'route-link-status';
+      linkStatus.dataset.linkStatus = String(m.wide.linkStatus ?? '');
+      linkStatus.textContent = statusLine;
+      panel.append(linkStatus);
+    }
 
     const actions = document.createElement('div');
     actions.className = 'route-actions';

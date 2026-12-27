@@ -20,6 +20,8 @@ import {
   buildQuestionDescription,
   buildQuestionTitle,
   evidenceLinkText,
+  evidenceLinkStatusLabel,
+  evidenceScopeNote,
   evidenceTierLabel,
   GENRANK_FIXED_SOURCE_NOTE,
   sizeRangeLabel,
@@ -156,6 +158,14 @@ function modelSummaryHtml(model, snapshot) {
   if (wideTierOf(model.wide) === 'none') evidenceHtml += ' — 검증 근거가 아니라 참고 링크예요.';
   evidenceHtml += '</p>';
 
+  // 링크 하나가 모든 성별·폭 옵션을 다 입증하는 것처럼 보이지 않게 범위와 링크 접속 상태를 따로 적는다.
+  const scopeLine = evidenceScopeNote(model.wide);
+  const statusLine = evidenceLinkStatusLabel(model.wide);
+  const scopeHtml = scopeLine ? `<p class="route-scope">${escapeHtml(scopeLine)}</p>` : '';
+  const statusHtml = statusLine
+    ? `<p class="route-link-status" data-link-status="${escapeHtml(model.wide.linkStatus)}">${escapeHtml(statusLine)}</p>`
+    : '';
+
   return (
     `<section class="route-panel" data-route-kind="model" aria-labelledby="route-title">` +
     `<p class="micro">모델 전용 주소</p>` +
@@ -164,6 +174,8 @@ function modelSummaryHtml(model, snapshot) {
     `<p class="route-wide" data-tier="${escapeHtml(tier)}">${escapeHtml(wideText)}</p>` +
     (model.wide.note ? `<p class="route-note">${escapeHtml(model.wide.note)}</p>` : '') +
     evidenceHtml +
+    scopeHtml +
+    statusHtml +
     `<div class="route-actions">` +
     `<a class="model-link" href="${escapeHtml(model.url)}" target="_blank" rel="noopener noreferrer">GenRank.com 모델 페이지 ↗</a>` +
     `<a class="inline-link" href="/widefit/">전체 목록으로</a>` +

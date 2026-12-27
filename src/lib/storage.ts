@@ -302,8 +302,9 @@ export interface SeenDiff {
 /**
  * 지난 방문 때 본 추천 목록과 지금 목록을 비교한다.
  * edition이 다르다는 이유만으로 새 주라고 하지 않고 edition과 weekStart를 함께 본다.
- * older·conflict·invalid(예: weekStart가 빠진 구버전 저장값)이면 신규 주 알림도,
- * 추가·삭제 목록도 만들지 않고 기존 최신 기록을 그대로 둔다.
+ * older·conflict·invalid(형식 손상)이면 신규 주 알림도, 추가·삭제 목록도 만들지 않고 기존 최신 기록을 그대로 둔다.
+ * legacy_missing(구버전 저장값 — edition은 유효하고 weekStart만 누락)이면 지금 스냅샷을 기준선으로 조용히 옮길 수
+ * 있다는 신호만 relation으로 돌려주고(newWeek=false, added/removed 비움), 새 주 알림은 하지 않는다.
  */
 export function diffSeen(prev: SeenSnapshot | null, current: SeenSnapshot): SeenDiff {
   if (!prev) {
@@ -349,12 +350,16 @@ export function diffSeen(prev: SeenSnapshot | null, current: SeenSnapshot): Seen
 
 /**
  * 지금 스냅샷(current)으로 저장된 seen을 덮어써도 되는지.
- * 처음 방문이거나 지금 스냅샷이 저장된 기록보다 분명히 새 주일 때만 true.
- * older·conflict·invalid(weekStart 누락)이면 기존 seen을 보존한다.
+ *  - 처음 방문이면 true
+ *  - 지금 스냅샷이 저장된 기록보다 분명히 새 주(newer)면 true
+ *  - 구버전 저장값(legacy_missing — edition은 유효하고 weekStart만 누락)이면 지금 스냅샷을 새 기준선으로 옮긴다(true).
+ *    이때는 새 주 알림·추가/삭제 목록을 내지 않고 seen만 바꾸며 measurements·favorites·cards는 그대로 둔다.
+ *  - older·conflict·invalid(형식 손상)이면 기존 seen을 보존한다(false).
  */
 export function shouldReplaceSeen(prev: SeenSnapshot | null, current: SeenSnapshot): boolean {
   if (!prev) return true;
-  return classifyEdition(prev, current) === 'newer';
+  const relation = classifyEdition(prev, current);
+  return relation === 'newer' || relation === 'legacy_missing';
 }
 
 /** '지난 측정 대비' 한 줄 — 숫자 변화와 등급 변화. 비교할 이전 기록이 없으면 null. */

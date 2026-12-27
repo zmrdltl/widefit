@@ -22,7 +22,10 @@ import {
 } from '../lib/recommend';
 import { el, qs } from './dom';
 import {
+  evidenceLinkCounts,
+  evidenceLinkStatusLabel,
   evidenceLinkText,
+  evidenceScopeNote,
   evidenceTierLabel,
   GENRANK_FIXED_SOURCE_NOTE,
   wideTierOf,
@@ -117,10 +120,11 @@ export function crossEvidenceCounts(snapshot: Snapshot): { manufacturer: number;
   return counts;
 }
 
-/** 근거 링크 분리 안내 — 미확인(none)은 검증 근거가 아니라 참고 링크라고 밝힌다. */
+/** 근거 링크 분리 안내 — 미확인(none)은 검증 근거가 아니라 참고 링크라고 밝히고, 링크 접속 상태를 따로 센다. */
 export function crossEvidenceNote(snapshot: Snapshot): string {
   const c = crossEvidenceCounts(snapshot);
-  return `발볼 넓은 사이즈 근거: 제조사 공식 ${c.manufacturer}개 · 판매처·리뷰 참고 ${c.thirdParty}개 · 미확인 ${c.none}개. 미확인 ${c.none}개는 검증 근거가 아니라 참고 링크예요.`;
+  const l = evidenceLinkCounts(snapshot);
+  return `발볼 넓은 사이즈 근거: 제조사 공식 ${c.manufacturer}개 · 판매처·리뷰 참고 ${c.thirdParty}개 · 미확인 ${c.none}개. 미확인 ${c.none}개는 검증 근거가 아니라 참고 링크예요. 링크 접속 상태: 정상 ${l.normal}개 · 스토어 운영 종료 안내 ${l.closed}개 · 접근 차단(403) ${l.blocked}개 · 응답 시간 초과 ${l.timeout}개. 링크 하나가 직접 입증하는 범위는 모델마다 따로 적었어요.`;
 }
 
 /** 모델 행 오른쪽 배지의 말 — 분모(6곳) 없이 몇 번 추천됐는지만 짧게 보여 준다. */
@@ -432,6 +436,15 @@ export function mountCrossTable(
       evidenceParts.push(el('span', { class: 'model-evidence', 'data-evidence-tier': evidenceTier }, ['근거 링크 없음']));
     }
     evidenceParts.push(el('span', { class: 'evidence-meta' }, [`${evidenceTierLabel(model.wide)}${model.wide.checkedAt ? ` · 확인일 ${model.wide.checkedAt}` : ''}`]));
+    // 링크 하나가 모든 성별·폭 옵션을 다 입증하는 것처럼 보이지 않게 범위와 링크 접속 상태를 따로 적는다.
+    const scopeLine = evidenceScopeNote(model.wide);
+    if (scopeLine) evidenceParts.push(el('span', { class: 'evidence-scope' }, [scopeLine]));
+    const linkStatusLine = evidenceLinkStatusLabel(model.wide);
+    if (linkStatusLine) {
+      evidenceParts.push(
+        el('span', { class: 'evidence-link-status', 'data-link-status': String(model.wide.linkStatus ?? '') }, [linkStatusLine]),
+      );
+    }
     const evidence = el('span', { class: 'model-evidence-wrap', 'data-evidence-tier': evidenceTier }, evidenceParts);
 
     const link = el('a', {

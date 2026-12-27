@@ -5,15 +5,20 @@
  * ISO 주차로 바꿔 비교하지 않고 edition의 연·주 숫자와 weekStart(실제 달력 날짜)를 그대로 쓴다.
  *
  * 분류
- *  - same     : edition과 weekStart가 모두 같다
- *  - newer    : weekStart와 edition이 모두 뒤다
- *  - older    : weekStart와 edition이 모두 앞이다
- *  - conflict : 같은 edition인데 날짜가 다르거나, 날짜 순서와 edition 순서가 반대다
- *  - invalid  : edition·weekStart가 없거나 weekStart가 실제 달력에 없는 날짜다
- *               (구버전 저장값처럼 weekStart가 빠진 경우도 여기 — 새 주로 추정하지 않는다)
+ *  - same           : edition과 weekStart가 모두 같다
+ *  - newer          : weekStart와 edition이 모두 뒤다
+ *  - older          : weekStart와 edition이 모두 앞이다
+ *  - conflict       : 같은 edition인데 날짜가 다르거나, 날짜 순서와 edition 순서가 반대다
+ *  - invalid        : edition이 없거나 형식이 깨졌거나, weekStart가 비어 있지 않은데 실제 달력에 없는 날짜다
+ *  - legacy_missing : 저장된 쪽(current)의 edition은 유효한 `YYYY-NN주`인데 weekStart만 예전 형식이라 빠져 있고,
+ *                     새로 들어온 쪽(incoming)이 edition·weekStart 모두 유효한 스냅샷이다
+ *
+ * legacy_missing은 손상(invalid)도 충돌(conflict)도 아니다. 지금 스냅샷을 믿을 수 있으니 날짜를 비교하지 않고
+ * 저장된 기준선만 조용히 옮기고(새 주 알림·추가/삭제 목록 없음), 그 다음 주부터 다시 비교한다.
+ * 반대로 새로 들어온 쪽에 weekStart가 빠졌으면 언제나 invalid다(스냅샷 쪽 구버전 누락은 믿지 않는다).
  */
 
-export type EditionRelation = 'older' | 'same' | 'newer' | 'conflict' | 'invalid';
+export type EditionRelation = 'older' | 'same' | 'newer' | 'conflict' | 'invalid' | 'legacy_missing';
 
 export interface EditionInfo {
   edition?: string | null;
@@ -49,6 +54,12 @@ export function parseEdition(edition: unknown): ParsedEdition | null {
   return { year, week };
 }
 
+/** weekStart가 아예 없거나 빈 문자열인지 — 구버전 저장값의 누락을 보는 데만 쓴다. */
+export function isMissingWeekStart(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  return typeof value === 'string' && value.trim() === '';
+}
+
 function compareDates(a: string, b: string): -1 | 0 | 1 {
   if (a === b) return 0;
   // 둘 다 검증된 YYYY-MM-DD라 문자열 비교가 날짜 순서와 같다.
@@ -63,15 +74,25 @@ function compareEditionKeys(a: ParsedEdition, b: ParsedEdition): -1 | 0 | 1 {
 
 /** `incoming`이 `current`보다 이전인지 같은지 최신인지 분류한다. */
 export function classifyEdition(current: EditionInfo, incoming: EditionInfo): EditionRelation {
-  const curEdition = typeof current?.edition === 'string' ? current.edition.trim() : '';
+  // 새로 들어온 쪽은 edition·weekStart가 모두 유효해야 믿는다. 하나라도 빠지거나 깨지면 invalid다.
   const inEdition = typeof incoming?.edition === 'string' ? incoming.edition.trim() : '';
-  const curWeek = typeof current?.weekStart === 'string' ? current.weekStart.trim() : '';
-  const inWeek = typeof incoming?.weekStart === 'string' ? incoming.weekStart.trim() : '';
-  if (!curEdition || !inEdition || !isValidWeekStart(curWeek) || !isValidWeekStart(inWeek)) return 'invalid';
-
-  const curKey = parseEdition(curEdition);
   const inKey = parseEdition(inEdition);
-  if (!curKey || !inKey) return 'invalid';
+  const inWeekRaw = incoming?.weekStart;
+  if (!inKey || !isValidWeekStart(inWeekRaw)) return 'invalid';
+
+  const curEdition = typeof current?.edition === 'string' ? current.edition.trim() : '';
+  const curKey = parseEdition(curEdition);
+  if (!curKey) return 'invalid';
+
+  // 구버전 저장값 — edition은 유효한 YYYY-NN주인데 weekStart만 빠져 있다. 손상·충돌과 구분한다.
+  if (isMissingWeekStart(current?.weekStart)) return 'legacy_missing';
+
+  // weekStart가 빈 값이 아니면 실제 달력에 있는 날짜여야 한다. 아니면 형식이 깨진 기록이다.
+  const curWeekRaw = current?.weekStart;
+  if (!isValidWeekStart(curWeekRaw)) return 'invalid';
+
+  const inWeek = inWeekRaw.trim();
+  const curWeek = curWeekRaw.trim();
 
   const sameEdition = curEdition === inEdition;
   const dateCmp = compareDates(inWeek, curWeek);

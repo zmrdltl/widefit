@@ -219,6 +219,39 @@ describe('정적 모델·질문 HTML — 고유 제목·canonical·OG·JSON-LD·
     expect(summary).toContain('검증 근거가 아니라 참고 링크예요');
   });
 
+  it('첫 HTML에 링크 입증 범위·링크 상태 메모를 분리해 보여 준다 (본디 9·젤 님버스 28·1080 v15·아디오스 프로 4)', () => {
+    const summaryOf = (slug: string) => {
+      const m = live.models.find((x) => x.entitySlug === slug)!;
+      const page = renderModelPage(html, m, live);
+      return page.slice(page.indexOf('<div id="route-root">'), page.indexOf('<div id="cross-table-root">'));
+    };
+
+    // 본디 9 — 200이지만 운영 종료 안내
+    const bondi = summaryOf('호카-본디-9');
+    expect(bondi).toContain('링크 상태: 스토어 운영 종료 안내');
+    expect(bondi).toContain('data-link-status="closed"');
+    expect(bondi).toContain('링크 입증 범위: 남성 와이드(2E)·여성 와이드·남성 엑스트라 와이드(4E) 품번 기준');
+    expect(bondi).toContain('현재 운영되고 있지 않습니다.');
+
+    // 젤 님버스 28 — 남성 4E만 직접 입증, 링크는 정상(상태 줄 없음)
+    const nimbus = summaryOf('아식스-젤-님버스-28');
+    expect(nimbus).toContain('링크 입증 범위: 남성 4E만 직접 입증(2E는 판매처 기준)');
+    expect(nimbus).not.toContain('data-link-status');
+
+    // 1080 v15 — 남성 2E·4E 공식 직접 확인
+    expect(summaryOf('뉴발란스-1080-v15')).toContain('링크 입증 범위: 남성 2E·4E 공식 페이지 직접 확인(여성은 D만)');
+
+    // 아디다스 2건 — 접근 차단(403)
+    expect(summaryOf('아디다스-아디오스-프로-4')).toContain('링크 상태: 접근 차단(403)');
+    expect(summaryOf('adidas-adizero-evo-sl-2')).toContain('data-link-status="blocked"');
+
+    // 레벨 v4 — 응답 시간 초과 + 품번 MFCXCN4·범위 반영
+    const level = summaryOf('뉴발란스-퓨어셀-레벨-v4');
+    expect(level).toContain('링크 상태: 응답 시간 초과');
+    expect(level).toContain('MFCXCN4');
+    expect(level).toContain('링크 입증 범위: 남성 2E만(판매처)');
+  });
+
   it('질문 페이지 — 고유 제목·canonical·OG·JSON-LD·첫 HTML 요약(모델 목록 포함)', () => {
     const page = renderQuestionPage(html, question, live);
     const title = buildQuestionTitle(question);

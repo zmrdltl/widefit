@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyEdition, isValidWeekStart, parseEdition } from './edition';
+import { classifyEdition, isMissingWeekStart, isValidWeekStart, parseEdition } from './edition';
 
 const cur = { edition: '2026-52주', weekStart: '2026-12-20' };
 
@@ -57,9 +57,35 @@ describe('classifyEdition — edition과 weekStart를 함께 비교', () => {
     expect(classifyEdition(cur, { edition: '2026-53주', weekStart: '' })).toBe('invalid');
     expect(classifyEdition(cur, { edition: '', weekStart: '2026-12-27' })).toBe('invalid');
     expect(classifyEdition(cur, { edition: '2026-53', weekStart: '2026-12-27' })).toBe('invalid');
-    // 구버전 저장값처럼 weekStart가 빠진 경우도 invalid
+    // 새로 들어온 쪽에 weekStart가 빠진 경우는 언제나 invalid — 구버전 스냅샷은 믿지 않는다
     expect(classifyEdition(cur, { edition: '2026-51주', weekStart: undefined })).toBe('invalid');
-    expect(classifyEdition({ edition: '2026-52주', weekStart: '' }, cur)).toBe('invalid');
+    expect(classifyEdition(cur, { edition: '2027-01주', weekStart: '' })).toBe('invalid');
+    // weekStart가 빈 값이 아니지만 형식이 깨진 기록도 invalid
+    expect(classifyEdition({ edition: '2026-52주', weekStart: '2026-02-30' }, cur)).toBe('invalid');
+    expect(classifyEdition({ edition: '2026-52주', weekStart: 'abc' }, cur)).toBe('invalid');
+    expect(classifyEdition({ edition: '2026-53', weekStart: '' }, cur)).toBe('invalid');
+  });
+
+  it('구버전 저장값(edition은 유효, weekStart만 없음·빈 문자열)은 legacy_missing — invalid와 구분한다', () => {
+    expect(isMissingWeekStart(undefined)).toBe(true);
+    expect(isMissingWeekStart(null)).toBe(true);
+    expect(isMissingWeekStart('')).toBe(true);
+    expect(isMissingWeekStart('  ')).toBe(true);
+    expect(isMissingWeekStart('2026-12-20')).toBe(false);
+    expect(isMissingWeekStart(20261220)).toBe(false);
+
+    const jan = { edition: '2027-01주', weekStart: '2027-01-03' };
+    expect(classifyEdition({ edition: '2026-52주', weekStart: '' }, jan)).toBe('legacy_missing');
+    expect(classifyEdition({ edition: '2026-52주' }, jan)).toBe('legacy_missing');
+    expect(classifyEdition({ edition: '2026-52주', weekStart: undefined }, jan)).toBe('legacy_missing');
+    expect(classifyEdition({ edition: '2026-52주', weekStart: null }, cur)).toBe('legacy_missing');
+    // 현재 스냅샷이 형식 나빠지면 legacy_missing이 아니라 invalid
+    expect(classifyEdition({ edition: '2026-52주', weekStart: '' }, { edition: '2027-01주', weekStart: '2027-02-30' })).toBe('invalid');
+    expect(classifyEdition({ edition: '2026-52주', weekStart: '' }, { edition: '2027-01', weekStart: '2027-01-03' })).toBe('invalid');
+    // edition 자체가 깨진 저장값은 손상(invalid)
+    expect(classifyEdition({ edition: '2026-53', weekStart: '' }, jan)).toBe('invalid');
+    expect(classifyEdition({ edition: '', weekStart: '' }, jan)).toBe('invalid');
+    expect(classifyEdition({ edition: '2026-52주', weekStart: 20261220 as unknown as string }, jan)).toBe('invalid');
   });
 
   it('충돌 — 같은 edition에 날짜가 다르거나, 날짜와 edition 순서가 반대', () => {

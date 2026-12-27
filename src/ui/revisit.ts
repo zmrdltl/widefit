@@ -80,6 +80,10 @@ export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): Re
       weekLines = [
         '지난 방문 기록과 지금 자료의 측정 주를 맞춰 확인할 수 없어요. 기존에 본 기록은 그대로 두었어요.',
       ];
+    } else if (seenDiff.hasPrevious && seenDiff.relation === 'legacy_missing') {
+      weekLines = [
+        '지난 방문 기록에 측정 주 날짜가 비어 있어서, 이번에 본 측정 주를 새 기준으로 맞춰 두었어요. 찜한 모델·측정 기록·저장한 카드는 그대로 남아 있고, 다음 주 일요일 측정이 나오면 바뀐 모델을 여기서 알려 드려요.',
+      ];
     } else if (seenDiff.hasPrevious) {
       weekLines = [
         '지난 방문과 같은 주 데이터예요. 다음 주 일요일 측정이 나오면 바뀐 모델을 여기서 알려 드려요.',

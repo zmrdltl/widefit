@@ -156,5 +156,36 @@ export function evidenceTierLabel(wide) {
   return WIDE_TIER_LABEL[wideTierOf(wide)];
 }
 
+/** 근거 링크 접속 상태 문구 — closed·blocked·timeout만 표시하고 정상(ok·없음)이면 null. */
+const LINK_STATUS_LABEL = {
+  closed: '스토어 운영 종료 안내',
+  blocked: '접근 차단(403)',
+  timeout: '응답 시간 초과',
+};
+
+export function evidenceLinkStatusLabel(wide) {
+  const s = wide?.linkStatus;
+  if (!s || s === 'ok') return null;
+  const label = LINK_STATUS_LABEL[s];
+  return label ? `링크 상태: ${label}` : null;
+}
+
+/** 근거 링크 하나가 직접 입증하는 범위 메모 — 예: '링크 입증 범위: 남성 4E만'. 없으면 null. */
+export function evidenceScopeNote(wide) {
+  const scope = typeof wide?.evidenceScope === 'string' ? wide.evidenceScope.trim() : '';
+  return scope ? `링크 입증 범위: ${scope}` : null;
+}
+
+/** 링크 접속 상태별 모델 수 — normal(상태 표기 없음·정상 200) · closed · blocked · timeout */
+export function evidenceLinkCounts(snapshot) {
+  const out = { normal: 0, closed: 0, blocked: 0, timeout: 0 };
+  for (const m of Array.isArray(snapshot?.models) ? snapshot.models : []) {
+    const s = m?.wide?.linkStatus;
+    if (s === 'closed' || s === 'blocked' || s === 'timeout') out[s] += 1;
+    else out.normal += 1;
+  }
+  return out;
+}
+
 /** GenRank 모델·질문 링크가 최신 공개 페이지라는 것과 2026-52 고정 원문 링크가 없다는 안내. */
 export const GENRANK_FIXED_SOURCE_NOTE = 'GenRank.com 링크는 현재 공개 페이지예요. 당시 스냅샷 기준 · 고정 원문 링크 미확보';

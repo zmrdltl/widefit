@@ -277,6 +277,27 @@ describe('adaptToSnapshot', () => {
     expect(pegasus.wide.optionRanges).toBeNull();
   });
 
+  it('근거 링크 접속 상태(linkStatus)와 입증 범위(evidenceScope)를 스냅샷으로 넘기고, 모르는 값은 null이다', () => {
+    const input = makeInput();
+    input.wideOptions[NOVA.slug] = {
+      ...input.wideOptions[NOVA.slug],
+      linkStatus: 'closed',
+      evidenceScope: '남성 2E만',
+    };
+    const snap = adaptToSnapshot(input);
+    const nova = snap.models.find((m) => m.name === '아식스 노바블라스트5');
+    expect(nova.wide.linkStatus).toBe('closed');
+    expect(nova.wide.evidenceScope).toBe('남성 2E만');
+    // 적지 않은 모델은 null (정상 응답·범위 제한 없음)
+    expect(snap.models.find((m) => m.name === '나이키 페가수스 41').wide.linkStatus).toBeNull();
+    expect(snap.models.find((m) => m.name === '나이키 페가수스 41').wide.evidenceScope).toBeNull();
+    // 모르는 상태 값·빈 범위는 버린다
+    input.wideOptions[NOVA.slug] = { ...input.wideOptions[NOVA.slug], linkStatus: 'unknown', evidenceScope: '   ' };
+    const again = adaptToSnapshot(input).models.find((m) => m.name === '아식스 노바블라스트5');
+    expect(again.wide.linkStatus).toBeNull();
+    expect(again.wide.evidenceScope).toBeNull();
+  });
+
   it('발견 문장은 서술어로 끝나는 완성 문장이다', () => {
     const snap = adaptToSnapshot(makeInput());
     for (const fact of snap.unspoken) {

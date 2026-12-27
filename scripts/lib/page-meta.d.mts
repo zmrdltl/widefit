@@ -25,4 +25,7 @@ export declare function buildQuestionDescription(question: {
 }): string;
 export declare function evidenceLinkText(wide: unknown): string;
 export declare function evidenceTierLabel(wide: unknown): string;
+export declare function evidenceLinkStatusLabel(wide: unknown): string | null;
+export declare function evidenceScopeNote(wide: unknown): string | null;
+export declare function evidenceLinkCounts(snapshot: unknown): { normal: number; closed: number; blocked: number; timeout: number };
 export declare const GENRANK_FIXED_SOURCE_NOTE: string;

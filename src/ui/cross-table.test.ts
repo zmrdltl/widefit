@@ -4,6 +4,7 @@ import liveJson from '../data/snapshot.json';
 import type { Snapshot } from '../data/types';
 import { classifyWidth } from '../lib/grade';
 import { crossEvidenceCounts, crossEvidenceNote, crossMentionNote, crossSourceNote, filterButtonLabel, modelAiBadgeText } from './cross-table';
+import { evidenceLinkCounts, evidenceLinkStatusLabel, evidenceScopeNote } from '../../scripts/lib/page-meta.mjs';
 
 const live = liveJson as unknown as Snapshot;
 
@@ -125,5 +126,48 @@ describe('근거 링크 — 제조사 공식 16 / 판매처·리뷰 참고 4 / �
         expect(m.wide.verified).toBe(true);
       }
     }
+  });
+});
+
+describe('근거 링크 상태·입증 범위 — 링크 하나가 모든 성별·폭 옵션을 입증하는 것처럼 보이지 않게 분리', () => {
+  const bySlug = (slug: string) => live.models.find((m) => m.entitySlug === slug)!;
+
+  it('링크 응답 상태: 정상 24 · 스토어 운영 종료 안내 1(본디 9) · 접근 차단(403) 2(아디다스) · 응답 시간 초과 1(레벨 v4)', () => {
+    expect(evidenceLinkCounts(live)).toEqual({ normal: 24, closed: 1, blocked: 2, timeout: 1 });
+    expect(bySlug('호카-본디-9').wide.linkStatus).toBe('closed');
+    expect(evidenceLinkStatusLabel(bySlug('호카-본디-9').wide)).toBe('링크 상태: 스토어 운영 종료 안내');
+    expect(bySlug('호카-본디-9').wide.note).toContain('현재 운영되고 있지 않습니다.');
+    expect(bySlug('아디다스-아디오스-프로-4').wide.linkStatus).toBe('blocked');
+    expect(evidenceLinkStatusLabel(bySlug('아디다스-아디오스-프로-4').wide)).toBe('링크 상태: 접근 차단(403)');
+    expect(bySlug('adidas-adizero-evo-sl-2').wide.linkStatus).toBe('blocked');
+    expect(evidenceLinkStatusLabel(bySlug('adidas-adizero-evo-sl-2').wide)).toBe('링크 상태: 접근 차단(403)');
+    expect(bySlug('뉴발란스-퓨어셀-레벨-v4').wide.linkStatus).toBe('timeout');
+    expect(evidenceLinkStatusLabel(bySlug('뉴발란스-퓨어셀-레벨-v4').wide)).toBe('링크 상태: 응답 시간 초과');
+    expect(bySlug('뉴발란스-퓨어셀-레벨-v4').wide.note).toContain('MFCXCN4');
+    // 상태가 없는 나머지 24개는 정상 응답(HTTP 200) 확인 — 상태 문구를 띄지 않는다
+    expect(evidenceLinkStatusLabel(bySlug('아식스-노바블라스트5').wide)).toBeNull();
+  });
+
+  it('링크 입증 범위를 짧은 메모로 붙인다 — 부분 입증 5개 모델을 포함해 옵션이 있는 13개 모델 모두', () => {
+    expect(evidenceScopeNote(bySlug('아식스-젤-님버스-28').wide)).toBe('링크 입증 범위: 남성 4E만 직접 입증(2E는 판매처 기준)');
+    expect(evidenceScopeNote(bySlug('나이키-페가수스-41').wide)).toContain('일반·엑스트라 와이드만');
+    expect(evidenceScopeNote(bySlug('나이키-레볼루션-시리즈-8').wide)).toContain('여성 와이드만');
+    expect(evidenceScopeNote(bySlug('호카-클리프턴').wide)).toContain('남성 11 와이드만');
+    expect(evidenceScopeNote(bySlug('뉴발란스-1080-v15').wide)).toBe('링크 입증 범위: 남성 2E·4E 공식 페이지 직접 확인(여성은 D만)');
+    const wideModels = live.models.filter((m) => m.wide.options.some((o) => o.trim().length > 0));
+    expect(wideModels.length).toBe(13);
+    for (const m of wideModels) {
+      expect(evidenceScopeNote(m.wide)).not.toBeNull();
+    }
+    // 옵션이 없는 모델에는 범위 메모가 없다
+    for (const m of live.models.filter((mm) => mm.wide.options.length === 0)) {
+      expect(evidenceScopeNote(m.wide)).toBeNull();
+    }
+  });
+
+  it('출처 접힘 문구에 링크 접속 상태 4가지를 함께 센다', () => {
+    const note = crossEvidenceNote(live);
+    expect(note).toContain('링크 접속 상태: 정상 24개 · 스토어 운영 종료 안내 1개 · 접근 차단(403) 2개 · 응답 시간 초과 1개');
+    expect(note).toContain('링크 하나가 직접 입증하는 범위는 모델마다 따로 적었어요');
   });
 });

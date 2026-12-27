@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import liveJson from './snapshot.json';
 import mockJson from './snapshot.mock.json';
@@ -71,6 +74,43 @@ describe('실제 응답 스냅샷 (snapshot.json, LIVE)', () => {
     expect(verified.some((m) => m.wide.options.length > 0)).toBe(true);
     expect(verified.some((m) => m.wide.options.length === 0)).toBe(true);
     expect(live.models.some((m) => !m.wide.verified && m.wide.options.length === 0)).toBe(true);
+  });
+
+  it('근거 링크 상태·입증 범위 — 운영 종료 안내 1 · 접근 차단 2 · 응답 시간 초과 1, 옵션이 있는 13개에 범위 메모, 16/4/8 집계는 그대로', () => {
+    const known = new Set(['ok', 'closed', 'blocked', 'timeout']);
+    for (const m of live.models) {
+      if (m.wide.linkStatus != null) {
+        expect(known.has(m.wide.linkStatus)).toBe(true);
+        expect(m.wide.linkStatus).not.toBe('ok');
+        expect(m.wide.sourceUrl).toMatch(/^https:\/\//);
+      }
+    }
+    expect(live.models.filter((m) => m.wide.linkStatus === 'closed').map((m) => m.entitySlug)).toEqual(['호카-본디-9']);
+    expect(live.models.filter((m) => m.wide.linkStatus === 'blocked').map((m) => m.entitySlug).sort()).toEqual(
+      ['adidas-adizero-evo-sl-2', '아디다스-아디오스-프로-4'].sort(),
+    );
+    expect(live.models.filter((m) => m.wide.linkStatus === 'timeout').map((m) => m.entitySlug)).toEqual(['뉴발란스-퓨어셀-레벨-v4']);
+    // 주석 보강 뒤에도 출처 등급 집계는 바꾸지 않는다
+    expect(live.models.filter((m) => m.wide.verified && m.wide.sourceKind === 'manufacturer').length).toBe(16);
+    expect(live.models.filter((m) => m.wide.verified && m.wide.sourceKind === 'third_party').length).toBe(4);
+    expect(live.models.filter((m) => !m.wide.verified).length).toBe(8);
+    // 옵션이 있는 모델에는 범위 메모가 있고, 옵션이 없으면 범위 메모도 없다
+    for (const m of live.models) {
+      const hasScope = typeof m.wide.evidenceScope === 'string' && m.wide.evidenceScope.length > 0;
+      expect(hasScope).toBe(m.wide.options.some((o) => o.trim().length > 0));
+    }
+    // 원본 확인표(data/wide-options.json)와 스냅샷의 링크 상태·범위·메모가 같다
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const audit = JSON.parse(readFileSync(path.join(root, 'data', 'wide-options.json'), 'utf8')) as {
+      models: Record<string, { linkStatus?: string; evidenceScope?: string; note?: string }>;
+    };
+    for (const m of live.models) {
+      const rec = audit.models[m.entitySlug as string];
+      expect(rec).toBeDefined();
+      expect(rec?.linkStatus ?? null).toBe(m.wide.linkStatus ?? null);
+      expect(rec?.evidenceScope ?? null).toBe(m.wide.evidenceScope ?? null);
+      expect(rec?.note ?? null).toBe(m.wide.note ?? null);
+    }
   });
 
   it('2026-12-26 전수 검증·출처 3단계: 제조사 공식 16 · 제3자 참고 4 · 확인 못 함 8 (별칭 1건 제외 28개)', () => {

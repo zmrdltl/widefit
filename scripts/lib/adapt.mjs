@@ -78,6 +78,7 @@ function okResponsesOf(result) {
 }
 
 const SOURCE_KINDS = new Set(['manufacturer', 'third_party', 'none']);
+const LINK_STATUSES = new Set(['ok', 'closed', 'blocked', 'timeout']);
 
 /**
  * 옵션별 확인 사이즈 범위(optionRanges)를 정리한다.
@@ -112,6 +113,8 @@ function normalizeWideOption(record) {
       sourceUrl: null,
       checkedAt: null,
       note: null,
+      linkStatus: null,
+      evidenceScope: null,
     };
   }
   const options = Array.isArray(record.options) ? record.options.map(String).filter((s) => s.trim().length > 0) : [];
@@ -129,6 +132,9 @@ function normalizeWideOption(record) {
     sourceUrl: typeof record.sourceUrl === 'string' && record.sourceUrl.length > 0 ? record.sourceUrl : null,
     checkedAt: typeof record.checkedAt === 'string' && record.checkedAt.length > 0 ? record.checkedAt : null,
     note: typeof record.note === 'string' && record.note.length > 0 ? record.note : null,
+    // 근거 링크 접속 상태(없으면 null = 정상 응답 확인)와 링크가 직접 입증하는 범위 메모.
+    linkStatus: LINK_STATUSES.has(record.linkStatus) ? record.linkStatus : null,
+    evidenceScope: typeof record.evidenceScope === 'string' && record.evidenceScope.trim().length > 0 ? record.evidenceScope.trim() : null,
   };
 }
 
