@@ -65,9 +65,28 @@ export function fitsFoot(model: Pick<RecommendationModel, 'wide'>, spec: FootFit
   if (spec === null) return true;
   if (isWomenWideUnverified(spec)) return false;
   if (isAllWidthBasis(spec)) return true;
-  const flags = wideFlagsOf(model);
-  if (spec.grade === 'extraWide') return flags.has4E;
+  return hasWideOptionForGrade(model.wide, spec.grade);
+}
+
+/**
+ * 요청 등급에 맞는 와이드 옵션이 이 모델에 확인돼 있는지.
+ * - 아주 넓음(4E): 4E·엑스트라 와이드 옵션이 있어야 한다 — 2E·와이드로 좁혀 대체하지 않는다.
+ * - 넓음(2E): 2E·와이드·4E 중 하나라도 있으면 된다(4E는 더 넓은 쪽이라 그대로 묻는다).
+ * - 좁음·보통: 와이드 옵션 요구가 아니므로 true.
+ */
+export function hasWideOptionForGrade(
+  wide: { options?: readonly string[] | null },
+  grade: WidthGrade,
+): boolean {
+  if (!needsWideOption(grade)) return true;
+  const flags = parseWideOptions(wide.options);
+  if (grade === 'extraWide') return flags.has4E;
   return flags.has2E || flags.has4E || flags.hasWide;
+}
+
+/** 남성 기준 요청 와이드 등급 표기 — 배지·카드 문구용 ('4E' / '2E'). */
+export function wideRequestCode(grade: WidthGrade): string {
+  return grade === 'extraWide' ? '4E' : '2E';
 }
 
 export function sortModels(models: readonly RecommendationModel[]): RecommendationModel[] {
@@ -80,8 +99,12 @@ export function sortModels(models: readonly RecommendationModel[]): Recommendati
   });
 }
 
-/** 확인된 와이드 사이즈 범위와 요청 발 사이즈 비교 결과. */
-export type SizeRangeStatus = 'ok' | 'above' | 'below' | 'unknown';
+/**
+ * 확인된 와이드 사이즈 범위와 요청 발 사이즈 비교 결과.
+ * - optionUnconfirmed: 요청 등급의 와이드 옵션(예: 4E) 자체가 이 모델에 확인되지 않음.
+ *   다른 폭(2E)의 확인 범위로 대신 판정하지 않는다.
+ */
+export type SizeRangeStatus = 'ok' | 'above' | 'below' | 'unknown' | 'optionUnconfirmed';
 
 /** mm 범위 하나(min~max). 한쪽만 알면 나머지는 null. */
 export interface SizeRange {
@@ -117,6 +140,10 @@ function optionCandidates(options: readonly string[], grade: WidthGrade): string
  * 예) 뉴발란스 1080 v15는 2E 250~300mm·4E 255~300mm 라서 4E 요청 250mm는 범위 밖이다.
  */
 export function effectiveSizeRange(wide: RangeSource, grade?: WidthGrade | null): SizeRange {
+  // 요청 등급의 와이드 옵션이 이 모델에 없으면 다른 폭(예: 2E)의 확인 범위를 빌려 오지 않는다.
+  if (grade && needsWideOption(grade) && !hasWideOptionForGrade({ options: wide.options ?? [] }, grade)) {
+    return { minMm: null, maxMm: null };
+  }
   const optionRanges = wide.optionRanges ?? null;
   if (optionRanges && grade) {
     for (const opt of optionCandidates(wide.options ?? [], grade)) {
@@ -133,6 +160,9 @@ export function sizeRangeStatus(
   grade?: WidthGrade | null,
 ): SizeRangeStatus {
   if (requestedSizeMm == null || !Number.isFinite(requestedSizeMm)) return 'unknown';
+  if (grade && needsWideOption(grade) && !hasWideOptionForGrade({ options: wide.options ?? [] }, grade)) {
+    return 'optionUnconfirmed';
+  }
   const range = effectiveSizeRange(wide, grade);
   if (range.minMm == null && range.maxMm == null) return 'unknown';
   if (range.maxMm != null && requestedSizeMm > range.maxMm) return 'above';
@@ -148,6 +178,10 @@ export function sizeRangeBadge(
 ): string | null {
   if (requestedSizeMm == null) return null;
   const status = sizeRangeStatus(wide, requestedSizeMm, grade);
+  if (status === 'optionUnconfirmed') {
+    const code = grade ? wideRequestCode(grade) : '와이드';
+    return `${code} 옵션이 확인되지 않았어요.`;
+  }
   if (status === 'unknown') return '사이즈 범위 확인 못 함';
   const range = effectiveSizeRange(wide, grade);
   if (status === 'above') return `확인 범위 최대 ${range.maxMm}mm보다 요청 ${requestedSizeMm}mm가 커요.`;
@@ -305,7 +339,7 @@ export function footFilterSummary({ total, label, grade, result }: FootFilterSum
   for (const m of result.recommended) {
     const status = sizeRangeStatus(m.wide, req, grade);
     if (status === 'ok') inRange += 1;
-    else if (status === 'unknown') unknown += 1;
+    else if (status === 'unknown' || status === 'optionUnconfirmed') unknown += 1;
   }
 
   if (unknown === 0) {

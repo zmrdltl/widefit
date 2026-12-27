@@ -330,6 +330,103 @@ describe('buildStoreCard', () => {
     expect(card.checks[0]).toBe('ASICS Novablast 6에 여성 와이드(D)·2E 옵션이 있나요?');
     expect(card.checks.some((c) => c.startsWith('매장에 2E'))).toBe(false);
   });
+
+  const levelV4: RecommendationModel = {
+    ...model('뉴발란스 퓨어셀 레벨 v4', ['2E'], { min: 250, max: 300 }),
+    wide: {
+      options: ['2E'],
+      sizesMinMm: 250,
+      sizesMaxMm: 300,
+      optionRanges: { '2E': { minMm: 250, maxMm: 300 } },
+      verified: true,
+      sourceKind: 'third_party',
+      sourceUrl: 'https://kream.co.kr/products/416390',
+      checkedAt: '2026-12-26',
+      note: '국내 2E 남성 … 250~300. 4E 미확인.',
+    },
+  };
+  const nb1080v15: RecommendationModel = {
+    ...model('뉴발란스 1080 v15', ['2E', '4E'], { min: 250, max: 300 }),
+    wide: {
+      options: ['2E', '4E'],
+      sizesMinMm: 250,
+      sizesMaxMm: 300,
+      optionRanges: { '2E': { minMm: 250, maxMm: 300 }, '4E': { minMm: 255, maxMm: 300 } },
+      verified: true,
+      sourceKind: 'manufacturer',
+      sourceUrl: null,
+      checkedAt: '2026-12-26',
+    },
+  };
+
+  it('회귀: 270/118(4E)에서 레벨 v4는 4E 옵션 미확인을 밝히고 2E로 대체하지 않는다', () => {
+    const grade = classifyWidth(270, 118, 'men');
+    expect(grade.gradeCode).toBe('4E');
+    const card = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 270, widthMm: 118 }),
+      grade,
+      model: levelV4,
+      alternate: nb1080v15,
+      mock: false,
+    });
+    expect(card.say).toBe('"뉴발란스 퓨어셀 레벨 v4, 4E 270mm 있나요?"');
+    expect(card.fallback).toBe('없으면 "뉴발란스 1080 v15 4E 270mm도 보여주세요."');
+    expect(card.checks[0]).toBe(
+      '이 모델은 4E 옵션이 확인되지 않았어요. 확인된 옵션은 2E예요. 매장에 4E 270mm 재고가 있는지 물어보세요.',
+    );
+    expect(card.checks.some((c) => c.includes('매장에 2E'))).toBe(false);
+    expect(card.plainText).toContain('말해 보세요: "뉴발란스 퓨어셀 레벨 v4, 4E 270mm 있나요?"');
+    expect(card.plainText).toContain(
+      '1. 이 모델은 4E 옵션이 확인되지 않았어요. 확인된 옵션은 2E예요. 매장에 4E 270mm 재고가 있는지 물어보세요.',
+    );
+    expect(card.plainText).not.toContain('2E 270mm');
+  });
+
+  it('대조군: 270/118(4E)에서 4E가 확인된 1080 v15는 기존처럼 4E 270mm 재고를 묻는다', () => {
+    const grade = classifyWidth(270, 118, 'men');
+    const card = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 270, widthMm: 118 }),
+      grade,
+      model: nb1080v15,
+      alternate: null,
+      mock: false,
+    });
+    expect(card.say).toBe('"뉴발란스 1080 v15, 4E 270mm 있나요?"');
+    expect(card.checks[0]).toBe('매장에 4E 270mm 재고가 있나요?');
+    expect(card.plainText).toContain('1. 매장에 4E 270mm 재고가 있나요?');
+    expect(card.plainText).not.toContain('4E 옵션이 확인되지 않았어요');
+  });
+
+  it('2E 요청(268/107)에서는 레벨 v4를 기존처럼 2E 270mm로 안내한다', () => {
+    const grade = classifyWidth(268, 107, 'men');
+    expect(grade.gradeCode).toBe('2E');
+    const card = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 268, widthMm: 107 }),
+      grade,
+      model: levelV4,
+      alternate: null,
+      mock: false,
+    });
+    expect(card.say).toBe('"뉴발란스 퓨어셀 레벨 v4, 2E 270mm 있나요?"');
+    expect(card.checks[0]).toBe('매장에 2E 270mm 재고가 있나요?');
+    expect(card.plainText).toContain('말해 보세요: "뉴발란스 퓨어셀 레벨 v4, 2E 270mm 있나요?"');
+    expect(card.plainText).not.toContain('4E 옵션이 확인되지 않았어요');
+  });
+
+  it('4E 요청인데 와이드 옵션 자체가 미확인인 모델은 4E 옵션 미확인만 알린다', () => {
+    const grade = classifyWidth(270, 118, 'men');
+    const card = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 270, widthMm: 118 }),
+      grade,
+      model: model('뉴발란스 480', [], {}),
+      alternate: null,
+      mock: false,
+    });
+    expect(card.say).toBe('"뉴발란스 480, 4E 270mm 있나요?"');
+    expect(card.checks[0]).toBe('이 모델은 4E 옵션이 확인되지 않았어요. 매장에 4E 270mm 재고가 있는지 물어보세요.');
+    expect(card.plainText).not.toContain('확인된 옵션은');
+    expect(card.plainText).not.toContain('2E');
+  });
 });
 
 describe('footWidthLegend — 선택한 성별 발볼 표기 안내', () => {

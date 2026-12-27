@@ -1171,6 +1171,13 @@ a {
   color: var(--ink-soft);
 }
 
+.size-check[data-size-status='optionUnconfirmed'] {
+  border-style: dashed;
+  border-color: var(--alert);
+  color: var(--alert);
+  background: var(--alert-soft);
+}
+
 .size-check[data-size-status='above'],
 .size-check[data-size-status='below'] {
   border-color: var(--alert);

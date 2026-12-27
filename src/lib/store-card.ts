@@ -13,7 +13,7 @@ import {
   suggestShoeSizes,
 } from './grade';
 import type { MeasurementResult } from './measure';
-import { effectiveSizeRange, sizeRangeStatus, wideFlagsOf } from './recommend';
+import { effectiveSizeRange, sizeRangeStatus, wideFlagsOf, wideRequestCode } from './recommend';
 
 export interface StoreCardInput {
   measurement: MeasurementResult | null;
@@ -56,7 +56,8 @@ function wideWord(grade: GradeResult, model: RecommendationModel): string {
     return grade.grade === 'extraWide' ? '여성 2E' : '여성 D(와이드)';
   }
   const flags = wideFlagsOf(model);
-  if (grade.grade === 'extraWide') return flags.has4E ? '4E' : flags.has2E ? '2E' : '와이드';
+  // 아주 넓음(4E): 이 모델에 4E 옵션이 없어도 2E·와이드로 좁혀 대체하지 않고 4E를 그대로 묻는다.
+  if (grade.grade === 'extraWide') return '4E';
   if (grade.grade === 'wide') {
     if (flags.has2E) return '2E';
     if (flags.hasWide) return '와이드';
@@ -133,10 +134,18 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
     confirmedInRange = okModel !== null;
     if (okModel) {
       checks.push(`매장에 ${wideWord(grade, okModel)} ${sizeA}mm 재고가 있나요?`);
+    } else if (model && wideGrade && status === 'optionUnconfirmed') {
+      const code = wideRequestCode(grade.grade);
+      const confirmed = model.wide.options.filter((o) => o.trim().length > 0).join(' · ');
+      const confirmedNote = confirmed ? ` 확인된 옵션은 ${confirmed}예요.` : '';
+      checks.push(
+        `이 모델은 ${code} 옵션이 확인되지 않았어요.${confirmedNote} 매장에 ${code} ${sizeA}mm 재고가 있는지 물어보세요.`,
+      );
     } else {
       checks.push(model ? `${model.name}에 2E/4E 와이드 옵션이 있나요?` : '이 모델에 2E/4E 와이드 옵션이 있나요?');
     }
     if (model && wideGrade) {
+      // optionUnconfirmed는 다른 폭의 확인 범위를 빌리지 않으므로 위 첫 항목에서 안내를 마친다.
       const range = effectiveSizeRange(model.wide, grade.grade);
       if (status === 'above') {
         checks.push(`확인 범위 최대 ${range.maxMm}mm보다 요청 ${sizeA}mm가 커요. 다른 모델을 고르세요.`);

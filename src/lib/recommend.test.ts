@@ -5,6 +5,7 @@ import {
   filterModelsForFoot,
   fitsFoot,
   footFilterSummary,
+  hasWideOptionForGrade,
   parseWideOptions,
   partitionModelsForFoot,
   pickDefaultStoreCardModel,
@@ -132,6 +133,52 @@ describe('sizeRangeStatus / sizeRangeBadge — 확인 범위 비교', () => {
     // 옵션별 범위가 없으면 모델 공통 범위 그대로
     expect(sizeRangeLabel({ options: ['2E', '4E'], sizesMinMm: 250, sizesMaxMm: 300 })).toBe('250–300mm');
     expect(sizeRangeLabel({ options: ['2E'], sizesMinMm: null, sizesMaxMm: null })).toBeNull();
+  });
+
+  it('4E 요청인데 모델에 4E 옵션이 없으면 2E 범위로 판정하지 않고 optionUnconfirmed로 표시한다', () => {
+    // 뉴발란스 퓨어셀 레벨 v4: 2E 250–300mm(제3자 참고), 4E는 미확인
+    const levelV4 = {
+      options: ['2E'],
+      sizesMinMm: 250,
+      sizesMaxMm: 300,
+      optionRanges: { '2E': { minMm: 250, maxMm: 300 } },
+    };
+    expect(hasWideOptionForGrade(levelV4, 'extraWide')).toBe(false);
+    expect(effectiveSizeRange(levelV4, 'extraWide')).toEqual({ minMm: null, maxMm: null });
+    expect(sizeRangeStatus(levelV4, 270, 'extraWide')).toBe('optionUnconfirmed');
+    expect(sizeRangeBadge(levelV4, 270, 'extraWide')).toBe('4E 옵션이 확인되지 않았어요.');
+
+    // 같은 모델이라도 2E(넓음) 요청은 기존처럼 2E 범위로 판정한다
+    expect(hasWideOptionForGrade(levelV4, 'wide')).toBe(true);
+    expect(effectiveSizeRange(levelV4, 'wide')).toEqual({ minMm: 250, maxMm: 300 });
+    expect(sizeRangeStatus(levelV4, 270, 'wide')).toBe('ok');
+    expect(sizeRangeBadge(levelV4, 270, 'wide')).toBe('요청 270mm는 확인 범위 안에 있어요.');
+
+    // 대조군 1080 v15: 2E 250–300mm · 4E 255–300mm — 4E 요청은 4E 범위로 판정한다
+    const nb1080 = {
+      options: ['2E', '4E'],
+      sizesMinMm: 250,
+      sizesMaxMm: 300,
+      optionRanges: { '2E': { minMm: 250, maxMm: 300 }, '4E': { minMm: 255, maxMm: 300 } },
+    };
+    expect(hasWideOptionForGrade(nb1080, 'extraWide')).toBe(true);
+    expect(sizeRangeStatus(nb1080, 270, 'extraWide')).toBe('ok');
+    expect(sizeRangeBadge(nb1080, 270, 'extraWide')).toBe('요청 270mm는 확인 범위 안에 있어요.');
+    expect(sizeRangeStatus(nb1080, 250, 'extraWide')).toBe('below');
+    expect(sizeRangeBadge(nb1080, 250, 'extraWide')).toBe('확인 범위 최소 255mm보다 요청 250mm가 작아요.');
+  });
+
+  it("'와이드'만 있는 모델은 4E 요청을 미확인으로 보고, 2E 요청은 기존처럼 와이드로 판정한다", () => {
+    const wideOnly = {
+      options: ['와이드'],
+      sizesMinMm: 245,
+      sizesMaxMm: 280,
+      optionRanges: { '와이드': { minMm: 245, maxMm: 280 } },
+    };
+    expect(sizeRangeStatus(wideOnly, 270, 'extraWide')).toBe('optionUnconfirmed');
+    expect(sizeRangeBadge(wideOnly, 270, 'extraWide')).toBe('4E 옵션이 확인되지 않았어요.');
+    expect(sizeRangeStatus(wideOnly, 270, 'wide')).toBe('ok');
+    expect(sizeRangeBadge(wideOnly, 270, 'wide')).toBe('요청 270mm는 확인 범위 안에 있어요.');
   });
 });
 
@@ -336,6 +383,39 @@ describe('pickDefaultStoreCardModel — 매장 카드 기본 선택은 확인 �
     const list = [unknown4E('u1', '미확인1', 4), unknown4E('u2', '미확인2', 3), range4E('r1', '범위1', 2, 250, 295)];
     expect(pickDefaultStoreCardModel(list, 320, 'extraWide')?.id).toBe('u1');
     expect(pickDefaultStoreCardModel(list, null, 'extraWide')?.id).toBe('u1');
+  });
+
+  it('4E 요청에서 4E 옵션이 미확인인 모델은 2E 범위가 있어도 확인 범위 안(ok) 기본 선택으로 고르지 않는다', () => {
+    const levelV4 = makeModel({
+      id: 'levelv4',
+      name: '뉴발란스 퓨어셀 레벨 v4',
+      aiCount: 9,
+      wide: {
+        options: ['2E'],
+        sizesMinMm: 250,
+        sizesMaxMm: 300,
+        optionRanges: { '2E': { minMm: 250, maxMm: 300 } },
+        verified: true,
+        sourceUrl: null,
+        checkedAt: null,
+      },
+    });
+    const nb1080 = makeModel({
+      id: 'nb1080',
+      name: '뉴발란스 1080 v15',
+      aiCount: 2,
+      wide: {
+        options: ['2E', '4E'],
+        sizesMinMm: 250,
+        sizesMaxMm: 300,
+        optionRanges: { '2E': { minMm: 250, maxMm: 300 }, '4E': { minMm: 255, maxMm: 300 } },
+        verified: true,
+        sourceUrl: null,
+        checkedAt: null,
+      },
+    });
+    expect(pickDefaultStoreCardModel([levelV4, nb1080], 270, 'extraWide')?.id).toBe('nb1080');
+    expect(pickDefaultStoreCardModel([levelV4, nb1080], 270, 'wide')?.id).toBe('levelv4');
   });
 
   it('좁음·보통 등급은 범위 배지를 쓰지 않으므로 첫 후보를 고르고, 빈 목록은 null 이다', () => {

@@ -3,14 +3,18 @@ import liveJson from './snapshot.json';
 import mockJson from './snapshot.mock.json';
 import type { Snapshot } from './types';
 import { classifyWidth } from '../lib/grade';
+import { measureFromManual } from '../lib/measure';
 import {
   filterModelsForFoot,
   footFilterSummary,
   partitionModelsForFoot,
   pickDefaultStoreCardModel,
+  sizeRangeBadge,
+  sizeRangeStatus,
   wideOptionCounts,
   wideOptionSummary,
 } from '../lib/recommend';
+import { buildStoreCard } from '../lib/store-card';
 
 const live = liveJson as unknown as Snapshot;
 const mock = mockJson as unknown as Snapshot;
@@ -305,6 +309,66 @@ describe('실측 스냅샷 (snapshot.json, LIVE)', () => {
     expect(c.distinctDomains).toBeGreaterThan(50);
     expect(c.topDomains[0]?.domain).toBe('product.shopping.naver.com');
     expect(c.types.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('카드 폭 대체 결함 회귀: 270/118(4E) 레벨 v4는 행 배지·말하기·첫 체크·복사문 모두 4E 미확인, 1080 v15는 4E 확인, 2E 요청은 기존 유지', () => {
+    const levelV4 = live.models.find((m) => m.entitySlug === '뉴발란스-퓨어셀-레벨-v4')!;
+    const nb1080 = live.models.find((m) => m.entitySlug === '뉴발란스-1080-v15')!;
+    expect(levelV4).toBeDefined();
+    expect(nb1080).toBeDefined();
+
+    const at270 = classifyWidth(270, 118, 'men');
+    expect(at270.gradeCode).toBe('4E');
+
+    // 행 배지 — 레벨 v4는 4E 옵션 미확인, 1080 v15는 4E 확인 범위 안
+    expect(sizeRangeStatus(levelV4.wide, 270, 'extraWide')).toBe('optionUnconfirmed');
+    expect(sizeRangeBadge(levelV4.wide, 270, 'extraWide')).toBe('4E 옵션이 확인되지 않았어요.');
+    expect(sizeRangeStatus(nb1080.wide, 270, 'extraWide')).toBe('ok');
+    expect(sizeRangeBadge(nb1080.wide, 270, 'extraWide')).toBe('요청 270mm는 확인 범위 안에 있어요.');
+
+    // 말하기·첫 체크·복사문 — 레벨 v4는 4E로 묻고 4E 미확인을 밝힌다
+    const levelCard = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 270, widthMm: 118 }),
+      grade: at270,
+      model: levelV4,
+      alternate: nb1080,
+      mock: false,
+    });
+    expect(levelCard.say).toBe('"뉴발란스 퓨어셀 레벨 v4, 4E 270mm 있나요?"');
+    expect(levelCard.checks[0]).toBe(
+      '이 모델은 4E 옵션이 확인되지 않았어요. 확인된 옵션은 2E예요. 매장에 4E 270mm 재고가 있는지 물어보세요.',
+    );
+    expect(levelCard.plainText).toContain('4E 옵션이 확인되지 않았어요. 확인된 옵션은 2E예요.');
+    expect(levelCard.plainText).not.toContain('2E 270mm');
+
+    // 대조군 1080 v15 — 기존처럼 4E 270mm 재고를 묻는다
+    const nbCard = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 270, widthMm: 118 }),
+      grade: at270,
+      model: nb1080,
+      alternate: null,
+      mock: false,
+    });
+    expect(nbCard.say).toBe('"뉴발란스 1080 v15, 4E 270mm 있나요?"');
+    expect(nbCard.checks[0]).toBe('매장에 4E 270mm 재고가 있나요?');
+    expect(nbCard.plainText).not.toContain('4E 옵션이 확인되지 않았어요');
+
+    // 2E 요청(268/107)에서는 레벨 v4를 기존처럼 2E 270mm로 안내한다
+    const at268 = classifyWidth(268, 107, 'men');
+    expect(at268.gradeCode).toBe('2E');
+    const twoECard = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 268, widthMm: 107 }),
+      grade: at268,
+      model: levelV4,
+      alternate: null,
+      mock: false,
+    });
+    expect(twoECard.say).toBe('"뉴발란스 퓨어셀 레벨 v4, 2E 270mm 있나요?"');
+    expect(twoECard.checks[0]).toBe('매장에 2E 270mm 재고가 있나요?');
+    expect(twoECard.plainText).toContain('매장에 2E 270mm 재고가 있나요?');
+
+    // '전체' 탭 기본 선택도 4E 미확인 레벨 v4가 아니라 확인된 1080 v15를 고른다
+    expect(pickDefaultStoreCardModel(live.models, 270, 'extraWide')?.entitySlug).toBe('뉴발란스-1080-v15');
   });
 
   it('패널·출처 링크가 있다', () => {
