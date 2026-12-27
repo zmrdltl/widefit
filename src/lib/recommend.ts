@@ -333,7 +333,7 @@ export const WIDE_TIER_LABEL: Record<WideSourceTier, string> = {
  * 와이드 옵션 근거의 출처 등급.
  * - verified=false → none(확인 못 함)
  * - verified=true + sourceKind='third_party' → third_party(제3자 참고)
- * - 그 외(제조사 공식몰·공식 폭표 등) → manufacturer(제조사 공식)
+ * - 그 외(제조사 공식몰·공식 사이즈표 등) → manufacturer(제조사 공식)
  */
 export function wideSourceTier(wide: WideOptionInfo): WideSourceTier {
   if (!wide.verified) return 'none';

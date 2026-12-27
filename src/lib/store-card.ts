@@ -5,7 +5,13 @@
 
 import type { RecommendationModel } from '../data/types';
 import type { GradeResult, Sex } from './grade';
-import { needsWideOption, suggestShoeSizes } from './grade';
+import {
+  DEFAULT_WIDTH_TOLERANCE_MM,
+  GRADE_BOUNDARY_HINT,
+  gradeBoundary,
+  needsWideOption,
+  suggestShoeSizes,
+} from './grade';
 import type { MeasurementResult } from './measure';
 import { effectiveSizeRange, sizeRangeStatus, wideFlagsOf } from './recommend';
 
@@ -29,6 +35,14 @@ export interface StoreCardContent {
   checks: string[];
   plainText: string;
   mockNote: string | null;
+  /** 등급 경계가 측정 오차(±) 안에 걸칠 때 한 줄 — 아니면 null */
+  boundaryNote: string | null;
+}
+
+/** 측정값의 발볼 오차(±) — 사진 측정은 계산한 불확실성, 줄자 입력은 참고 오차 5mm를 쓴다. */
+export function widthToleranceMm(measurement: Pick<MeasurementResult, 'uncertaintyWidthMm'>): number {
+  const u = measurement.uncertaintyWidthMm;
+  return Number.isFinite(u) && u > 0 ? u : DEFAULT_WIDTH_TOLERANCE_MM;
 }
 
 /**
@@ -86,12 +100,15 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
       checks,
       plainText: lines.join('\n'),
       mockNote,
+      boundaryNote: null,
     };
   }
 
   const measurementLine = `발 ${Math.round(measurement.lengthMm)}mm · 발볼 ${Math.round(measurement.widthMm)}mm · ${grade.label}`;
   const [sizeA, sizeB] = suggestShoeSizes(measurement.lengthMm);
   const sizeLine = `신발 사이즈 후보 ${sizeA} / ${sizeB}mm`;
+  const boundary = gradeBoundary(measurement.lengthMm, measurement.widthMm, grade.sex, widthToleranceMm(measurement));
+  const boundaryNote = boundary.near ? GRADE_BOUNDARY_HINT : null;
 
   let say = '';
   let fallback: string | null = null;
@@ -107,15 +124,24 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
   const women = grade.sex === 'women';
   const wideGrade = needsWideOption(grade.grade);
   const checks: string[] = [];
+  // 와이드 옵션이 제조사 근거로 확인되고 요청 사이즈가 확인 범위 안(ok)인 모델은
+  // '와이드 옵션이 있나요?' 대신 매장 재고를 묻는다.
+  let confirmedInRange = false;
   if (women) {
     checks.push(model ? `${model.name}에 여성 와이드(D)·2E 옵션이 있나요?` : '이 모델에 여성 와이드(D)·2E 옵션이 있나요?');
     if (wideGrade) {
       checks.push(`확인된 와이드 옵션은 남성 기준 표기라서, 제조사에 여성 와이드·${grade.gradeCode} 표기가 있는지 확인해야 해요.`);
     }
   } else {
-    checks.push(model ? `${model.name}에 2E/4E 와이드 옵션이 있나요?` : '이 모델에 2E/4E 와이드 옵션이 있나요?');
+    const status = model && wideGrade ? sizeRangeStatus(model.wide, sizeA, grade.grade) : null;
+    const okModel = model && wideGrade && status === 'ok' ? model : null;
+    confirmedInRange = okModel !== null;
+    if (okModel) {
+      checks.push(`매장에 ${wideWord(grade, okModel)} ${sizeA}mm 재고가 있나요?`);
+    } else {
+      checks.push(model ? `${model.name}에 2E/4E 와이드 옵션이 있나요?` : '이 모델에 2E/4E 와이드 옵션이 있나요?');
+    }
     if (model && wideGrade) {
-      const status = sizeRangeStatus(model.wide, sizeA, grade.grade);
       const range = effectiveSizeRange(model.wide, grade.grade);
       if (status === 'above') {
         checks.push(`확인 범위 최대 ${range.maxMm}mm보다 요청 ${sizeA}mm가 커요. 다른 모델을 고르세요.`);
@@ -127,13 +153,18 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
     }
   }
   checks.push(`${sizeA}mm와 ${sizeB}mm 중 발볼이 편한 쪽으로 신어볼 수 있나요?`);
-  checks.push('와이드 옵션이 없으면, 와이드 재고가 있는 다른 모델을 보여주실 수 있나요?');
+  checks.push(
+    confirmedInRange
+      ? '재고가 없으면, 와이드 재고가 있는 다른 모델을 보여주실 수 있나요?'
+      : '와이드 옵션이 없으면, 와이드 재고가 있는 다른 모델을 보여주실 수 있나요?',
+  );
 
   const lines: string[] = ['[한치수 · 매장 말하기 카드]', `내 발 ${measurementLine}`, sizeLine];
   if (say) lines.push(`말해 보세요: ${say}`);
   if (fallback) lines.push(fallback);
   lines.push('매장에서 확인할 것');
   lines.push(...checks.map((c, i) => `${i + 1}. ${c}`));
+  if (boundaryNote) lines.push(boundaryNote);
   if (mock) lines.push(`(${mockNote})`);
 
   return {
@@ -145,5 +176,6 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
     checks,
     plainText: lines.join('\n'),
     mockNote,
+    boundaryNote,
   };
 }

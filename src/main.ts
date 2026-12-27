@@ -38,7 +38,7 @@ const mock = snapshot.meta.mode === 'MOCK';
 document.documentElement.dataset.dataMode = snapshot.meta.mode;
 
 for (const el of qsa(document, '[data-meta="weekLabel"]')) {
-  el.textContent = `${snapshot.meta.weekLabel} 측정`;
+  el.textContent = `${snapshot.meta.weekLabel.replace(/ 주$/, '')}부터 한 주 측정`;
 }
 for (const el of qsa(document, '[data-meta="edition"]')) {
   el.textContent = `${snapshot.meta.edition} · 방법론 ${snapshot.meta.methodologyVersion}`;

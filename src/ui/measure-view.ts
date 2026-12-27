@@ -4,7 +4,14 @@
  */
 
 import { createDemoScene } from '../lib/demo-scene';
-import { classifyWidth, type GradeResult, type Sex } from '../lib/grade';
+import {
+  classifyWidth,
+  DEFAULT_WIDTH_TOLERANCE_MM,
+  GRADE_BOUNDARY_HINT,
+  gradeBoundary,
+  type GradeResult,
+  type Sex,
+} from '../lib/grade';
 import { GeometryError, type Pt } from '../lib/homography';
 import {
   applyFineAdjust,
@@ -81,7 +88,7 @@ const TEMPLATE = `
     <ol class="stage-steps">
       <li>평평한 바닥에 발을 올리고, 발 옆에 <strong>신용카드</strong>를 바짝 붙여 나란히 둬요. 카드와 발은 같은 바닥면에 놓아야 해요.</li>
       <li>카드 네 모서리가 모두 보이게 위에서 한 장 찍어요.</li>
-      <li>카드 모서리 <strong>A–D</strong>와 <strong>발점 4개</strong>를 사진에 맞춰요.</li>
+      <li>카드 모서리 <strong>A–D</strong>와 <strong>발 위 점 4개</strong>를 사진에 맞춰요.</li>
     </ol>
   </div>
   <canvas class="stage-canvas" aria-label="발과 신용카드 사진 위에서 기준점을 끌어 맞추는 영역" hidden></canvas>
@@ -123,6 +130,7 @@ const TEMPLATE = `
     <span class="grade-detail" data-out="gradeDetail"></span>
   </p>
   <p class="uncertainty" data-out="uncertainty" hidden></p>
+  <p class="boundary-hint" data-out="boundary" hidden></p>
   <ul class="warnings" data-out="warnings" hidden></ul>
   <p class="readout-hint" data-out="hint">사진을 넣으면 측정이 바로 시작돼요. 카메라 권한이 없거나 줄자로 잰 값이 있으면 아래 <strong>직접 입력</strong>으로도 계산할 수 있어요.</p>
 
@@ -210,6 +218,7 @@ export function mountMeasureView(
     gradeChip: qs(root, '[data-out="gradeChip"]'),
     gradeDetail: qs(root, '[data-out="gradeDetail"]'),
     uncertainty: qs(root, '[data-out="uncertainty"]'),
+    boundary: qs(root, '[data-out="boundary"]'),
     warnings: qs(root, '[data-out="warnings"]'),
     hint: qs(root, '[data-out="hint"]'),
     lenDelta: qs(root, '[data-out="lenDelta"]'),
@@ -455,6 +464,12 @@ export function mountMeasureView(
     }
   }
 
+  /** 기준 발볼 값 표시 — 정수면 그대로, 소수면 첫째 자리까지 (예: 103.2mm). */
+  function basisMmText(value: number): string {
+    const r = Math.round(value * 10) / 10;
+    return Number.isInteger(r) ? String(r) : r.toFixed(1);
+  }
+
   function gradeDetailText(measurement: MeasurementResult, grade: GradeResult, codes: string[]): string {
     const t = grade.thresholds;
     const len = Math.round(measurement.lengthMm);
@@ -465,8 +480,8 @@ export function mountMeasureView(
           ? `${len}mm는 차트 하한 ${grade.chartMinLengthMm}mm보다 짧아 ${grade.chartMinLengthMm}mm 기준값으로 계산했어요. `
           : '';
     const ref =
-      `${prefix}${len}mm 기준 폭 기준값은 ` +
-      `보통(${codes[1]}) ${Math.round(t.standard)}mm, 넓음(${codes[2]}) ${Math.round(t.wide)}mm, 아주 넓음(${codes[3]}) ${Math.round(t.extraWide)}mm이고, `;
+      `${prefix}${len}mm 기준 발볼 값은 ` +
+      `보통(${codes[1]}) ${basisMmText(t.standard)}mm, 넓음(${codes[2]}) ${basisMmText(t.wide)}mm, 아주 넓음(${codes[3]}) ${basisMmText(t.extraWide)}mm이고, `;
     const delta = Math.round(grade.deltaFromStandardMm * 10) / 10;
     const compare =
       delta > 0
@@ -497,13 +512,24 @@ export function mountMeasureView(
 
     if (measurement && (mode === 'photo' || mode === 'demo')) {
       out.uncertainty.hidden = false;
-      out.uncertainty.textContent = `길이는 ±${roundUpMm(measurement.uncertaintyLengthMm)}mm, 발볼은 ±${roundUpMm(measurement.uncertaintyWidthMm)}mm 정도 차이가 날 수 있어요. 손가락으로 찍은 점 위치를 기준으로 계산했으니 매장 실측이 우선이에요.`;
+      out.uncertainty.textContent = `발 길이 ±${roundUpMm(measurement.uncertaintyLengthMm)}mm · 발볼 ±${roundUpMm(measurement.uncertaintyWidthMm)}mm 참고값이에요. 손가락으로 찍은 점 위치를 기준으로 계산했으니 매장 실측이 우선이에요.`;
     } else if (measurement && mode === 'manual') {
       out.uncertainty.hidden = false;
       out.uncertainty.textContent = '줄자로 직접 잰 값을 그대로 계산했어요.';
     } else {
       out.uncertainty.hidden = true;
       out.uncertainty.textContent = '';
+    }
+
+    // 발볼 등급이 경계와 가까워 오차(±) 안에서 등급이 뒤집힐 수 있으면 한 줄로 알려 준다.
+    if (measurement && grade) {
+      const tol = measurement.uncertaintyWidthMm > 0 ? measurement.uncertaintyWidthMm : DEFAULT_WIDTH_TOLERANCE_MM;
+      const boundary = gradeBoundary(measurement.lengthMm, measurement.widthMm, grade.sex, tol);
+      out.boundary.hidden = !boundary.near;
+      out.boundary.textContent = boundary.near ? GRADE_BOUNDARY_HINT : '';
+    } else {
+      out.boundary.hidden = true;
+      out.boundary.textContent = '';
     }
 
     const warnings = measurement ? plausibilityWarnings(measurement.lengthMm, measurement.widthMm) : [];
@@ -608,7 +634,7 @@ export function mountMeasureView(
       sliderWidth.value = '0';
       canvas.width = off.width;
       canvas.height = off.height;
-      caption.textContent = '카드 모서리 A–D와 발점 4개(발끝·뒤꿈치·발볼 안/밖)를 끌어서 맞춰 주세요.';
+      caption.textContent = '카드 모서리 A–D와 발 위 점 4개(발끝·뒤꿈치·발볼 안/밖)를 끌어서 맞춰 주세요.';
       showCanvas();
       recompute();
     };

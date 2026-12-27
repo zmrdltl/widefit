@@ -179,6 +179,63 @@ export function needsWideOption(grade: WidthGrade): boolean {
   return grade === 'wide' || grade === 'extraWide';
 }
 
+/** 줄자 직접 입력처럼 오차 추정값이 없을 때 등급 경계를 살필 때 쓰는 참고 발볼 오차(mm). */
+export const DEFAULT_WIDTH_TOLERANCE_MM = 5;
+
+/** 등급 경계가 측정 오차 안에 걸칠 때 화면·카드에 보여 주는 한 줄. */
+export const GRADE_BOUNDARY_HINT = '측정값과 등급 경계가 가까워 매장 실측을 먼저 확인해 주세요.';
+
+export interface GradeBoundaryResult {
+  /** 등급이 바뀌는 경계(인접 두 등급 기준값의 중간값)까지 가장 가까운 거리(mm) */
+  gapMm: number;
+  /** 경계 반대편 인접 등급 이름 (예: '보통', '아주 넓음') */
+  neighborLabel: string;
+  /** 경계 반대편 인접 등급 코드 (예: 'D', '4E') */
+  neighborCode: string;
+  /** 측정 오차(± toleranceMm) 안에서 등급이 뒤집힐 수 있는지 */
+  near: boolean;
+}
+
+/**
+ * 지금 등급과 인접 등급의 경계까지 거리를 잰다.
+ * classifyWidth는 '가장 가까운 기준값'을 고르므로, 등급이 바뀌는 경계는 인접 두 기준값의 중간값이다.
+ * 예) 남성 268mm 기준 보통(D) 103.2mm · 넓음(2E) 106.6mm · 아주 넓음(4E) 109.6mm →
+ *     107mm는 넓음(2E)이지만 아주 넓음(4E) 경계 108.1mm까지 1.1mm, 보통(D) 경계 104.9mm까지 2.1mm라서
+ *     발볼 오차 ±5mm 안에서 등급이 바뀔 수 있다.
+ */
+export function gradeBoundary(
+  lengthMm: number,
+  widthMm: number,
+  sex: Sex,
+  toleranceMm: number,
+): GradeBoundaryResult {
+  const chart = WIDTH_CHARTS[sex];
+  const thresholds = interpolateThresholds(lengthMm, sex);
+  const order: Array<[WidthGrade, number]> = [
+    ['narrow', thresholds.narrow],
+    ['standard', thresholds.standard],
+    ['wide', thresholds.wide],
+    ['extraWide', thresholds.extraWide],
+  ];
+  const grade = classifyWidth(lengthMm, widthMm, sex).grade;
+  const idx = order.findIndex(([g]) => g === grade);
+  const boundaries: Array<{ at: number; neighborIdx: number }> = [];
+  if (idx > 0) boundaries.push({ at: (order[idx - 1]![1] + order[idx]![1]) / 2, neighborIdx: idx - 1 });
+  if (idx < order.length - 1) boundaries.push({ at: (order[idx]![1] + order[idx + 1]![1]) / 2, neighborIdx: idx + 1 });
+  let best = boundaries[0]!;
+  for (const c of boundaries.slice(1)) {
+    if (Math.abs(widthMm - c.at) < Math.abs(widthMm - best.at)) best = c;
+  }
+  const gapMm = Math.round(Math.abs(widthMm - best.at) * 10) / 10;
+  const tol = Number.isFinite(toleranceMm) && toleranceMm > 0 ? toleranceMm : 0;
+  return {
+    gapMm,
+    neighborCode: chart.codes[best.neighborIdx]!,
+    neighborLabel: GRADE_KO[order[best.neighborIdx]![0]],
+    near: gapMm <= tol + 1e-9,
+  };
+}
+
 /**
  * 발 길이(mm)로 매장에서 물어볼 신발 사이즈 후보 2개(KR mm 표기).
  * 5mm 단위로 올림한 값과 그 +5mm. 예) 268 → [270, 275], 270 → [270, 275], 340 → [340, 345].

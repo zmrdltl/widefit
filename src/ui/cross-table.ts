@@ -70,10 +70,10 @@ export function mountCrossTable(
     snapshot.models.map((m) => m.wide.checkedAt).filter((d): d is string => Boolean(d)),
   )].sort();
   const checkedText = checkedDates.length > 0
-    ? `모델별 와이드 옵션은 ${checkedDates[checkedDates.length - 1]}에 제조사 공식몰·공식 폭표·판매처에서 확인했어요.`
-    : '모델별 와이드 옵션은 제조사 공식몰·공식 폭표·판매처에서 확인했어요.';
+    ? `모델별 와이드 옵션은 ${checkedDates[checkedDates.length - 1]}에 제조사 공식몰·공식 사이즈표·판매처에서 확인했어요.`
+    : '모델별 와이드 옵션은 제조사 공식몰·공식 사이즈표·판매처에서 확인했어요.';
   const sourceNote =
-    `러닝화 질문 ${shoeQuestions.length}개·답변 ${shoeAnswers}편에서 AI ${panelCount}곳 중 몇 곳이 그 모델을 불렀는지 세었어요. ${checkedText}`;
+    `러닝화 질문 ${shoeQuestions.length}개·답변 ${shoeAnswers}편에서 AI ${panelCount}곳 중 몇 곳이 그 모델을 언급했는지 세었어요. ${checkedText}`;
 
   root.innerHTML = `
     <div class="cross-controls">
@@ -124,7 +124,7 @@ export function mountCrossTable(
   const qCountEl = qs(root, '[data-out="qcount"]');
 
   panelEl.textContent = panelLine;
-  sourceMetaEl.textContent = `측정 주: ${snapshot.meta.weekStart} 주 · 출처: ${snapshot.meta.source}`;
+  sourceMetaEl.textContent = `측정 주: ${snapshot.meta.weekStart}부터 한 주 · 출처: ${snapshot.meta.source}`;
   sourceNoteEl.textContent = sourceNote;
   qCountEl.textContent = `(${snapshot.questions.length}개)`;
 
@@ -325,12 +325,12 @@ export function mountCrossTable(
         });
       }
     } else if (!gradeInfo) {
-      countEl.textContent = `러닝화 질문에서 AI 2곳 이상이 부른 모델은 ${total}개예요. 발을 재면 '발볼 기준 후보'로 좁혀 드려요.`;
+      countEl.textContent = `러닝화 질문에서 AI 2곳 이상이 추천한 모델은 ${total}개예요. 발을 재면 '발볼 기준 후보'로 좁혀 드려요.`;
     } else {
       const req = result && result.requestedSizeMm != null && needsWideOption(gradeInfo.grade)
         ? `이고, 요청 ${result.requestedSizeMm}mm와 맞춰 봤어요.`
         : '이에요.';
-      countEl.textContent = `러닝화 질문에서 AI 2곳 이상이 부른 모델은 ${total}개예요. 내 발볼 등급은 ${gradeInfo.label}${req}`;
+      countEl.textContent = `러닝화 질문에서 AI 2곳 이상이 추천한 모델은 ${total}개예요. 내 발볼 등급은 ${gradeInfo.label}${req}`;
     }
 
     // '전체' 탭에서는 와이드 옵션 확인 현황을 한 줄로 따로 보여 준다.

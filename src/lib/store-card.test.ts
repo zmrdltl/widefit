@@ -224,6 +224,84 @@ describe('buildStoreCard', () => {
     });
     expect(card255.checks.some((c) => c.includes('확인 범위 최대') || c.includes('확인 범위 최소'))).toBe(false);
   });
+  it('와이드 옵션·사이즈 범위가 확인된 모델(ok)은 옵션 질문 대신 매장 재고를 묻는다', () => {
+    const grade = classifyWidth(268, 107, 'men');
+    const card = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 268, widthMm: 107 }),
+      grade,
+      model: {
+        ...model('ASICS Novablast 6', ['2E'], { min: 250, max: 290 }),
+        wide: {
+          options: ['2E'],
+          sizesMinMm: 250,
+          sizesMaxMm: 290,
+          optionRanges: { '2E': { minMm: 250, maxMm: 290 } },
+          verified: true,
+          sourceUrl: null,
+          checkedAt: null,
+        },
+      },
+      alternate: null,
+      mock: false,
+    });
+    expect(grade.gradeCode).toBe('2E');
+    expect(card.say).toBe('"ASICS Novablast 6, 2E 270mm 있나요?"');
+    expect(card.checks[0]).toBe('매장에 2E 270mm 재고가 있나요?');
+    expect(card.checks.some((c) => c.includes('와이드 옵션이 있나요'))).toBe(false);
+    expect(card.checks[card.checks.length - 1]).toBe('재고가 없으면, 와이드 재고가 있는 다른 모델을 보여주실 수 있나요?');
+    expect(card.boundaryNote).toBe('측정값과 등급 경계가 가까워 매장 실측을 먼저 확인해 주세요.');
+    expect(card.plainText).toContain('1. 매장에 2E 270mm 재고가 있나요?');
+    expect(card.plainText).toContain('측정값과 등급 경계가 가까워');
+  });
+
+  it('아주 넓음(4E) 확인 모델(ok)은 4E 재고를 묻고, 경계에서 먼 270/118은 경계 힌트가 없다', () => {
+    const grade = classifyWidth(270, 118, 'men');
+    const card = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 270, widthMm: 118 }),
+      grade,
+      model: {
+        ...model('뉴발란스 1080 v15', ['2E', '4E'], { min: 250, max: 300 }),
+        wide: {
+          options: ['2E', '4E'],
+          sizesMinMm: 250,
+          sizesMaxMm: 300,
+          optionRanges: { '2E': { minMm: 250, maxMm: 300 }, '4E': { minMm: 255, maxMm: 300 } },
+          verified: true,
+          sourceUrl: null,
+          checkedAt: null,
+        },
+      },
+      alternate: null,
+      mock: false,
+    });
+    expect(card.checks[0]).toBe('매장에 4E 270mm 재고가 있나요?');
+    expect(card.boundaryNote).toBeNull();
+    expect(card.plainText).not.toContain('등급 경계');
+  });
+
+  it('여성 와이드 등급은 모델 범위가 확인돼도 여성 와이드 옵션 질문을 유지한다', () => {
+    const gradeWomen = classifyWidth(250, 95, 'women');
+    const card = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 250, widthMm: 95 }),
+      grade: gradeWomen,
+      model: {
+        ...model('ASICS Novablast 6', ['2E'], { min: 250, max: 290 }),
+        wide: {
+          options: ['2E'],
+          sizesMinMm: 250,
+          sizesMaxMm: 290,
+          optionRanges: { '2E': { minMm: 250, maxMm: 290 } },
+          verified: true,
+          sourceUrl: null,
+          checkedAt: null,
+        },
+      },
+      alternate: null,
+      mock: false,
+    });
+    expect(card.checks[0]).toBe('ASICS Novablast 6에 여성 와이드(D)·2E 옵션이 있나요?');
+    expect(card.checks.some((c) => c.startsWith('매장에 2E'))).toBe(false);
+  });
 });
 
 describe('footWidthLegend — 선택한 성별 발볼 표기 안내', () => {

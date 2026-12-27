@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   classifyWidth,
+  DEFAULT_WIDTH_TOLERANCE_MM,
+  GRADE_BOUNDARY_HINT,
+  gradeBoundary,
   interpolateThresholds,
   needsWideOption,
   suggestShoeSizes,
@@ -71,6 +74,41 @@ describe('classifyWidth — 뉴발란스 폭 차트 기준', () => {
     expect(g.deltaFromStandardMm).toBeCloseTo(3, 6);
     expect(g.ratioPct).toBeCloseTo((107 / 270) * 100, 6);
     expect(g.sourceUrl).toBe(WIDTH_CHARTS.men.sourceUrl);
+  });
+});
+
+describe('gradeBoundary — 등급 경계와 측정 오차', () => {
+  it('남성 268/107(2E)은 ±5mm 오차 안에 인접 등급 경계가 걸친다 (아주 넓음 경계 108.1mm까지 1.1mm)', () => {
+    const b = gradeBoundary(268, 107, 'men', DEFAULT_WIDTH_TOLERANCE_MM);
+    expect(b.near).toBe(true);
+    expect(b.gapMm).toBe(1.1);
+    expect(b.neighborCode).toBe('4E');
+    expect(b.neighborLabel).toBe('아주 넓음');
+  });
+
+  it('남성 270/118(4E)은 경계(108.5mm)까지 9.5mm라 경계 힌트가 붙지 않는다', () => {
+    const b = gradeBoundary(270, 118, 'men', DEFAULT_WIDTH_TOLERANCE_MM);
+    expect(b.near).toBe(false);
+    expect(b.gapMm).toBe(9.5);
+    expect(b.neighborCode).toBe('2E');
+  });
+
+  it('여성 250/95(2E)는 넓음(D) 경계 93.5mm까지 1.5mm라 near', () => {
+    const b = gradeBoundary(250, 95, 'women', DEFAULT_WIDTH_TOLERANCE_MM);
+    expect(b.near).toBe(true);
+    expect(b.gapMm).toBe(1.5);
+    expect(b.neighborCode).toBe('D');
+  });
+
+  it('오차를 0으로 두면 경계에서 떨어진 값(gap 1.1mm)은 near가 아니다', () => {
+    const b = gradeBoundary(268, 107, 'men', 0);
+    expect(b.gapMm).toBe(1.1);
+    expect(b.near).toBe(false);
+    expect(gradeBoundary(268, 107, 'men', 1.2).near).toBe(true);
+  });
+
+  it('경계 힌트 문구는 한 줄로 고정돼 있다', () => {
+    expect(GRADE_BOUNDARY_HINT).toBe('측정값과 등급 경계가 가까워 매장 실측을 먼저 확인해 주세요.');
   });
 });
 
