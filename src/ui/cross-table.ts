@@ -57,6 +57,25 @@ const ROLE_LABEL: Record<string, string> = {
   wide: '발볼 질문',
 };
 
+/** 출처·조사 기준 접힘 영역의 조사 기준 문장 — 선정 기준(2곳 이상)과 모집단(전체 엔티티 150개 · 별칭 제외)을 밝힌다. */
+export function crossSourceNote(snapshot: Snapshot): string {
+  const shoeQuestions = snapshot.questions.filter((q) => (q.role ?? 'shoe') === 'shoe');
+  const shoeAnswers = shoeQuestions.reduce((sum, q) => sum + q.responsesTotal, 0);
+  const panelCount = snapshot.panel && snapshot.panel.length
+    ? snapshot.panel.length
+    : (snapshot.models[0]?.aiTotal ?? 6);
+  const minAi = snapshot.stats?.minAiCount ?? 2;
+  const entities = snapshot.stats?.shoeEntityCount;
+  const entityClause = entities ? `전체 엔티티 ${entities}개 · 별칭 제외` : '별칭 제외';
+  const checkedDates = [...new Set(
+    snapshot.models.map((m) => m.wide.checkedAt).filter((d): d is string => Boolean(d)),
+  )].sort();
+  const checkedText = checkedDates.length > 0
+    ? `모델별 와이드 옵션은 ${checkedDates[checkedDates.length - 1]}에 제조사 공식몰·공식 사이즈표·판매처에서 확인했어요.`
+    : '모델별 와이드 옵션은 제조사 공식몰·공식 사이즈표·판매처에서 확인했어요.';
+  return `러닝화 질문 ${shoeQuestions.length}개·답변 ${shoeAnswers}편에서 AI ${panelCount}곳 중 ${minAi}곳 이상이 언급한 모델 ${snapshot.models.length}개를 골랐어요(${entityClause}). ${checkedText}`;
+}
+
 export function mountCrossTable(
   root: HTMLElement,
   snapshot: Snapshot,
@@ -69,21 +88,13 @@ export function mountCrossTable(
   const panelCount = snapshot.panel && snapshot.panel.length
     ? snapshot.panel.length
     : (snapshot.models[0]?.aiTotal ?? 6);
+  const minAiCount = snapshot.stats?.minAiCount ?? 2;
   const panelLine = snapshot.panel && snapshot.panel.length
     ? `GenRank 답변 AI ${snapshot.panel.length}곳: ${snapshot.panel.map((p) => (p.provider ? `${p.name}(${p.provider})` : p.name)).join(' · ')}`
     : `GenRank 답변 AI ${panelCount}곳`;
 
   // 출처·조사 기준 설명 — 측정 주와 AI 이름, 어떤 답변을 셌는지·와이드 옵션을 언제 확인했는지.
-  const shoeQuestions = snapshot.questions.filter((q) => (q.role ?? 'shoe') === 'shoe');
-  const shoeAnswers = shoeQuestions.reduce((sum, q) => sum + q.responsesTotal, 0);
-  const checkedDates = [...new Set(
-    snapshot.models.map((m) => m.wide.checkedAt).filter((d): d is string => Boolean(d)),
-  )].sort();
-  const checkedText = checkedDates.length > 0
-    ? `모델별 와이드 옵션은 ${checkedDates[checkedDates.length - 1]}에 제조사 공식몰·공식 사이즈표·판매처에서 확인했어요.`
-    : '모델별 와이드 옵션은 제조사 공식몰·공식 사이즈표·판매처에서 확인했어요.';
-  const sourceNote =
-    `러닝화 질문 ${shoeQuestions.length}개·답변 ${shoeAnswers}편에서 AI ${panelCount}곳 중 몇 곳이 그 모델을 언급했는지 세었어요. ${checkedText}`;
+  const sourceNote = crossSourceNote(snapshot);
 
   root.innerHTML = `
     <div class="cross-controls">
@@ -336,12 +347,12 @@ export function mountCrossTable(
         });
       }
     } else if (!gradeInfo) {
-      countEl.textContent = `러닝화 질문에서 AI 2곳 이상이 추천한 모델은 ${total}개예요. 발을 재면 발볼 넓은 버전이 나오는 신발만 골라 드려요.`;
+      countEl.textContent = `러닝화 질문에서 AI ${minAiCount}곳 이상이 언급한 모델은 ${total}개예요. 발을 재면 발볼 넓은 버전이 나오는 신발만 골라 드려요.`;
     } else {
       const req = result && result.requestedSizeMm != null && needsWideOption(gradeInfo.grade)
         ? `이고, 요청 ${result.requestedSizeMm}mm와 맞춰 봤어요.`
         : '이에요.';
-      countEl.textContent = `러닝화 질문에서 AI 2곳 이상이 추천한 모델은 ${total}개예요. 내 발볼 등급은 ${gradeInfo.label}${req}`;
+      countEl.textContent = `러닝화 질문에서 AI ${minAiCount}곳 이상이 언급한 모델은 ${total}개예요. 내 발볼 등급은 ${gradeInfo.label}${req}`;
     }
 
     // '전체' 탭에서는 와이드 옵션 확인 현황을 한 줄로 따로 보여 준다.

@@ -285,6 +285,8 @@ describe('실제 응답 스냅샷 (snapshot.json, LIVE)', () => {
     expect(s.wideAnswers).toBe(6);
     expect(s.wideGradeMentions).toBe(6);
     expect(s.intersectionCount).toBe(8);
+    expect(s.minAiCount).toBe(2);
+    expect(s.shoeEntityCount).toBe(150);
     expect(live.unspoken.length).toBe(6);
     expect(live.unspoken.every((f) => f.kind === 'confirmed')).toBe(true);
     expect(live.unspoken.some((f) => /발볼.*질문/.test(f.statement))).toBe(true);

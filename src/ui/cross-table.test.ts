@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import liveJson from '../data/snapshot.json';
+import type { Snapshot } from '../data/types';
 import { classifyWidth } from '../lib/grade';
-import { filterButtonLabel } from './cross-table';
+import { crossSourceNote, filterButtonLabel } from './cross-table';
+
+const live = liveJson as unknown as Snapshot;
 
 describe('filterButtonLabel — 발볼 필터 버튼 문구', () => {
   it('측정 전에는 발볼 넓은 버전 있는 신발을 안내한다', () => {
@@ -22,5 +26,16 @@ describe('filterButtonLabel — 발볼 필터 버튼 문구', () => {
   it('남성 보통·좁음은 폭 기준으로 보기라고 말한다', () => {
     expect(filterButtonLabel(classifyWidth(270, 104, 'men'))).toBe('보통(D) 폭 기준으로 보기');
     expect(filterButtonLabel(classifyWidth(270, 96, 'men'))).toBe('좁음(B) 폭 기준으로 보기');
+  });
+});
+
+describe('crossSourceNote — 출처 접힘 영역의 선정 기준 문장', () => {
+  it('2곳 이상 선정 기준과 전체 엔티티 150개 · 별칭 제외를 밝힌다', () => {
+    const note = crossSourceNote(live);
+    expect(live.stats?.minAiCount).toBe(2);
+    expect(live.stats?.shoeEntityCount).toBe(150);
+    expect(note).toContain('러닝화 질문 6개·답변 36편에서 AI 6곳 중 2곳 이상이 언급한 모델 28개를 골랐어요');
+    expect(note).toContain('전체 엔티티 150개 · 별칭 제외');
+    expect(note).not.toContain('물어보니');
   });
 });
