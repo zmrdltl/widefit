@@ -42,6 +42,19 @@ export function wideFlagsOf(model: Pick<RecommendationModel, 'wide'>): WideFlags
   return parseWideOptions(model.wide.options);
 }
 
+/**
+ * 매장에서 말할 때 쓰는 평범한 한국어 폭 이름.
+ * 공식 옵션 표기 '와이드'/'엑스트라 와이드'를 풀어 '발볼 넓은 사이즈'/'아주 넓은 사이즈'로 말한다.
+ * 2E·4E처럼 코드로 적힌 옵션은 그대로 둔다.
+ */
+export function plainWideOptionLabel(option: string): string {
+  const s = option.trim();
+  if (!s) return '발볼 넓은 사이즈';
+  if (RE_EXTRA.test(s)) return '아주 넓은 사이즈';
+  if (RE_WIDE.test(s)) return '발볼 넓은 사이즈';
+  return s;
+}
+
 /** 성별·등급·요청 사이즈 — 발볼 필터 입력. */
 export interface FootFitSpec {
   sex: Sex;
@@ -179,7 +192,7 @@ export function sizeRangeBadge(
   if (requestedSizeMm == null) return null;
   const status = sizeRangeStatus(wide, requestedSizeMm, grade);
   if (status === 'optionUnconfirmed') {
-    const code = grade ? wideRequestCode(grade) : '와이드';
+    const code = grade ? wideRequestCode(grade) : '발볼 넓은 사이즈';
     return `${code} 옵션이 확인되지 않았어요.`;
   }
   if (status === 'unknown') return '사이즈 범위 확인 못 함';
@@ -342,7 +355,7 @@ export function footFilterSummary({ total, label, grade, result }: FootFilterSum
   const outCount = result.outOfRange.length;
   const req = result.requestedSizeMm;
   const outSentence = outCount > 0 ? ` 확인 범위를 넘는 ${outCount}개는 아래에 따로 모았어요.` : '';
-  const head = `AI가 추천한 ${total}개 중 ${wideShoePhrase(label)}`;
+  const head = `러닝화 ${total}개 중 ${wideShoePhrase(label)}`;
 
   if (req == null) {
     return `${head}은 ${count}개예요.${outSentence}`;
@@ -394,7 +407,7 @@ export function wideTierLabel(wide: WideOptionInfo, mock: boolean): string {
   return WIDE_TIER_LABEL[wideSourceTier(wide)];
 }
 
-/** "와이드 옵션 요약" 한 줄 — 화면·카드 공용. */
+/** "발볼 넓은 사이즈 요약" 한 줄 — 화면·카드 공용. */
 export function wideSummary(wide: WideOptionInfo, mock: boolean): string {
   const options = wide.options.filter((o) => o.trim().length > 0);
   const tier = wideSourceTier(wide);
@@ -405,7 +418,7 @@ export function wideSummary(wide: WideOptionInfo, mock: boolean): string {
     return `${options.join(' · ')}${sizes}${tag}`;
   }
   if (mock) return '확인 못 함 (샘플)';
-  return tier === 'manufacturer' ? '와이드 옵션 없음' : '확인 못 함';
+  return tier === 'manufacturer' ? '발볼 넓은 사이즈 없음' : '확인 못 함';
 }
 
 export interface WideOptionCounts {
@@ -432,8 +445,8 @@ export function wideOptionCounts(models: readonly Pick<RecommendationModel, 'wid
   return counts;
 }
 
-/** '전체' 탭에서만 쓰는 한 줄 요약. 예) "와이드 옵션 확인: 있음 13개 · 없음 7개 · 아직 확인 못 함 8개" */
+/** '전체' 탭에서만 쓰는 한 줄 요약. 예) "발볼 넓은 사이즈 확인: 있음 13개 · 없음 7개 · 아직 확인 못 함 8개" */
 export function wideOptionSummary(models: readonly Pick<RecommendationModel, 'wide'>[]): string {
   const c = wideOptionCounts(models);
-  return `와이드 옵션 확인: 있음 ${c.yes}개 · 없음 ${c.no}개 · 아직 확인 못 함 ${c.unknown}개`;
+  return `발볼 넓은 사이즈 확인: 있음 ${c.yes}개 · 없음 ${c.no}개 · 아직 확인 못 함 ${c.unknown}개`;
 }

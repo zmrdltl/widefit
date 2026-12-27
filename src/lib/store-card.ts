@@ -13,7 +13,7 @@ import {
   suggestShoeSizes,
 } from './grade';
 import type { MeasurementResult } from './measure';
-import { effectiveSizeRange, sizeRangeStatus, wideFlagsOf, wideRequestCode } from './recommend';
+import { effectiveSizeRange, plainWideOptionLabel, sizeRangeStatus, wideFlagsOf, wideRequestCode } from './recommend';
 
 export interface StoreCardInput {
   measurement: MeasurementResult | null;
@@ -53,18 +53,18 @@ export function footWidthLegend(sex: Sex): string {
 function wideWord(grade: GradeResult, model: RecommendationModel): string {
   // 여성 넓음(D)·아주 넓음(2E): 남성 기준 4E를 권하지 않고 여성 폭 표기로 말한다.
   if (grade.sex === 'women' && needsWideOption(grade.grade)) {
-    return grade.grade === 'extraWide' ? '여성 2E' : '여성 D(와이드)';
+    return grade.grade === 'extraWide' ? '여성 2E' : '여성 D(넓음)';
   }
   const flags = wideFlagsOf(model);
   // 아주 넓음(4E): 이 모델에 4E 옵션이 없어도 2E·와이드로 좁혀 대체하지 않고 4E를 그대로 묻는다.
   if (grade.grade === 'extraWide') return '4E';
   if (grade.grade === 'wide') {
     if (flags.has2E) return '2E';
-    if (flags.hasWide) return '와이드';
-    return flags.has4E ? '4E' : '와이드';
+    if (flags.hasWide) return '발볼 넓은 사이즈';
+    return flags.has4E ? '4E' : '발볼 넓은 사이즈';
   }
   const first = model.wide.options.find((o) => o.trim().length > 0);
-  return first ?? '와이드';
+  return first ? plainWideOptionLabel(first) : '발볼 넓은 사이즈';
 }
 
 export function buildStoreCard(input: StoreCardInput): StoreCardContent {
@@ -75,9 +75,9 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
     // 측정 전에도 선택한 성별에 맞는 폭 표기로 첫 질문을 만든다(여성은 보통(B)·넓음(D)·아주 넓음(2E)).
     const women = (input.sex ?? 'men') === 'women';
     const checks = [
-      women ? '이 모델에 여성 와이드(D)·2E 옵션이 있나요?' : '이 모델에 2E/4E 와이드 옵션이 있나요?',
+      women ? '이 모델에 여성 발볼 넓은 사이즈(D·2E)가 있나요?' : '이 모델에 발볼 넓은 사이즈(2E·4E)가 있나요?',
       '발 길이에 맞는 사이즈 두 개를 나란히 신어볼 수 있나요?',
-      '와이드 옵션이 없으면, 와이드 재고가 있는 다른 모델을 보여주실 수 있나요?',
+      '발볼 넓은 사이즈가 없으면, 그 사이즈가 있는 다른 모델을 보여주실 수 있나요?',
     ];
     const lines = [
       '[한치수 · 매장 말하기 카드]',
@@ -124,13 +124,13 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
   const women = grade.sex === 'women';
   const wideGrade = needsWideOption(grade.grade);
   const checks: string[] = [];
-  // 와이드 옵션이 제조사 근거로 확인되고 요청 사이즈가 확인 범위 안(ok)인 모델은
-  // '와이드 옵션이 있나요?' 대신 매장 재고를 묻는다.
+  // 발볼 넓은 사이즈가 제조사 근거로 확인되고 요청 사이즈가 확인 범위 안(ok)인 모델은
+  // '발볼 넓은 사이즈가 있나요?' 대신 매장 재고를 묻는다.
   let confirmedInRange = false;
   if (women) {
-    checks.push(model ? `${model.name}에 여성 와이드(D)·2E 옵션이 있나요?` : '이 모델에 여성 와이드(D)·2E 옵션이 있나요?');
+    checks.push(model ? `${model.name}에 여성 발볼 넓은 사이즈(D·2E)가 있나요?` : '이 모델에 여성 발볼 넓은 사이즈(D·2E)가 있나요?');
     if (wideGrade) {
-      checks.push(`확인된 와이드 옵션은 남성 기준 표기라서, 제조사에 여성 와이드·${grade.gradeCode} 표기가 있는지 확인해야 해요.`);
+      checks.push(`확인된 발볼 넓은 사이즈는 남성 기준 표기라서, 제조사에 여성 ${grade.gradeCode} 표기가 있는지 확인해야 해요.`);
     }
   } else {
     const status = model && wideGrade ? sizeRangeStatus(model.wide, sizeA, grade.grade) : null;
@@ -146,7 +146,7 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
         `이 모델은 ${code} 옵션이 확인되지 않았어요.${confirmedNote} 매장에 ${code} ${sizeA}mm 재고가 있는지 물어보세요.`,
       );
     } else {
-      checks.push(model ? `${model.name}에 2E/4E 와이드 옵션이 있나요?` : '이 모델에 2E/4E 와이드 옵션이 있나요?');
+      checks.push(model ? `${model.name}에 발볼 넓은 사이즈(2E·4E)가 있나요?` : '이 모델에 발볼 넓은 사이즈(2E·4E)가 있나요?');
     }
     if (model && wideGrade) {
       // optionUnconfirmed는 다른 폭의 확인 범위를 빌리지 않으므로 위 첫 항목에서 안내를 마친다.
@@ -156,15 +156,15 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
       } else if (status === 'below') {
         checks.push(`확인 범위 최소 ${range.minMm}mm보다 요청 ${sizeA}mm가 작아요. 다른 모델을 고르세요.`);
       } else if (status === 'unknown') {
-        checks.push(`이 모델은 와이드 사이즈 범위를 확인하지 못했어요. ${sizeA}mm 재고가 있는지 매장에 물어보세요.`);
+        checks.push(`이 모델은 발볼 넓은 사이즈 범위를 확인하지 못했어요. ${sizeA}mm 재고가 있는지 매장에 물어보세요.`);
       }
     }
   }
   checks.push(`${sizeA}mm와 ${sizeB}mm 중 발볼이 편한 쪽으로 신어볼 수 있나요?`);
   checks.push(
     confirmedInRange
-      ? '재고가 없으면, 와이드 재고가 있는 다른 모델을 보여주실 수 있나요?'
-      : '와이드 옵션이 없으면, 와이드 재고가 있는 다른 모델을 보여주실 수 있나요?',
+      ? '재고가 없으면, 발볼 넓은 사이즈 재고가 있는 다른 모델을 보여주실 수 있나요?'
+      : '발볼 넓은 사이즈가 없으면, 그 사이즈가 있는 다른 모델을 보여주실 수 있나요?',
   );
 
   const lines: string[] = ['[한치수 · 매장 말하기 카드]', `내 발 ${measurementLine}`, sizeLine];

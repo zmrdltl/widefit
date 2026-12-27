@@ -71,8 +71,8 @@ export function crossSourceNote(snapshot: Snapshot): string {
     snapshot.models.map((m) => m.wide.checkedAt).filter((d): d is string => Boolean(d)),
   )].sort();
   const checkedText = checkedDates.length > 0
-    ? `모델별 와이드 옵션은 ${checkedDates[checkedDates.length - 1]}에 제조사 공식몰·공식 사이즈표·판매처에서 확인했어요.`
-    : '모델별 와이드 옵션은 제조사 공식몰·공식 사이즈표·판매처에서 확인했어요.';
+    ? `모델별 발볼 넓은 사이즈 여부는 ${checkedDates[checkedDates.length - 1]}에 제조사 공식몰·공식 사이즈표·판매처에서 확인했어요.`
+    : '모델별 발볼 넓은 사이즈 여부는 제조사 공식몰·공식 사이즈표·판매처에서 확인했어요.';
   return `러닝화 질문 ${shoeQuestions.length}개·답변 ${shoeAnswers}편에서 AI ${panelCount}곳 중 ${minAi}곳 이상이 언급한 모델 ${snapshot.models.length}개를 골랐어요(${entityClause}). ${checkedText}`;
 }
 
@@ -88,12 +88,11 @@ export function mountCrossTable(
   const panelCount = snapshot.panel && snapshot.panel.length
     ? snapshot.panel.length
     : (snapshot.models[0]?.aiTotal ?? 6);
-  const minAiCount = snapshot.stats?.minAiCount ?? 2;
   const panelLine = snapshot.panel && snapshot.panel.length
     ? `GenRank 답변 AI ${snapshot.panel.length}곳: ${snapshot.panel.map((p) => (p.provider ? `${p.name}(${p.provider})` : p.name)).join(' · ')}`
     : `GenRank 답변 AI ${panelCount}곳`;
 
-  // 출처·조사 기준 설명 — 측정 주와 AI 이름, 어떤 답변을 셌는지·와이드 옵션을 언제 확인했는지.
+  // 출처·조사 기준 설명 — 측정 주와 AI 이름, 어떤 답변을 셌는지·발볼 넓은 사이즈 여부를 언제 확인했는지.
   const sourceNote = crossSourceNote(snapshot);
 
   root.innerHTML = `
@@ -104,6 +103,15 @@ export function mountCrossTable(
           <p class="panel-line" data-out="panel"></p>
           <p class="source-meta" data-out="sourceMeta"></p>
           <p class="source-note" data-out="sourceNote"></p>
+          <div class="width-key" role="note" aria-label="신발 발볼 표기 안내 (남성 기준)">
+            <p class="width-key-label">신발 발볼 표기 (남성 기준)</p>
+            <ul class="width-key-list">
+              <li>보통(D)</li>
+              <li class="is-wide">넓음(2E)</li>
+              <li class="is-wide">아주 넓음(4E)</li>
+            </ul>
+            <p class="width-key-note">D는 보통, 2E는 넓은, 4E는 아주 넓은 폭이에요. 2E·4E처럼 숫자가 붙을수록 넓어요. 여성은 보통(B)·넓음(D)·아주 넓음(2E)으로 달라요.</p>
+          </div>
         </div>
       </details>
       <div class="seg" role="group" aria-label="모델 필터">
@@ -162,7 +170,7 @@ export function mountCrossTable(
       }, [q.text]);
       const meta = el('p', { class: 'question-meta' }, [
         `${ROLE_LABEL[role] ?? '질문'} · 답변 ${q.responsesTotal}편` +
-          (role === 'gear' ? ' · 신발 통계에서 제외' : ` · 발볼·와이드 언급 ${q.wideMentionResponses}편`),
+          (role === 'gear' ? ' · 신발 통계에서 제외' : ` · 발볼 관련 언급 ${q.wideMentionResponses}편`),
       ]);
       li.append(link, meta);
       return li;
@@ -196,7 +204,7 @@ export function mountCrossTable(
     const options = model.wide.options.filter((o) => o.trim().length > 0);
     if (options.length === 0) return null;
     if (grade.sex === 'women' && needsWideOption(grade.grade)) {
-      return { text: `제조사 여성 와이드·${grade.gradeCode} 표기 확인 필요`, status: 'unknown' };
+      return { text: `제조사 여성 발볼 넓은 사이즈(${grade.gradeCode}) 표기 확인 필요`, status: 'unknown' };
     }
     if (!needsWideOption(grade.grade)) return null;
     const text = sizeRangeBadge(model.wide, req, grade.grade);
@@ -218,8 +226,8 @@ export function mountCrossTable(
     const options = model.wide.options.join(' · ');
     const meta = el('p', { class: 'excluded-meta' }, [
       range
-        ? `${model.brand} · 와이드 ${options} 옵션이 있고(확인 범위 ${range}), 추천에서는 뺐어요.`
-        : `${model.brand} · 와이드 ${options} 옵션이 있지만 추천에서는 뺐어요.`,
+        ? `${model.brand} · 발볼 넓은 사이즈 ${options}가 있고(확인 범위 ${range}), 추천에서는 뺐어요.`
+        : `${model.brand} · 발볼 넓은 사이즈 ${options}가 있지만 추천에서는 뺐어요.`,
     ]);
     const link = el('a', {
       class: 'model-link',
@@ -288,7 +296,7 @@ export function mountCrossTable(
       const noneTag = el('span', { class: 'wide-tag wide-none' }, [wideSummary(model.wide, mock)]);
       if (model.wide.note) noneTag.setAttribute('title', model.wide.note);
       wideParts.push(noneTag);
-      // '와이드 옵션 없음'은 제조사 공식 근거로 확인된 경우에만 — 근거 등급을 함께 표시한다.
+      // '발볼 넓은 사이즈 없음'은 제조사 공식 근거로 확인된 경우에만 — 근거 등급을 함께 표시한다.
       if (!mock && tier === 'manufacturer') wideParts.push(badge(WIDE_TIER_LABEL.manufacturer));
     }
     if (model.inWideQuestion) wideParts.push(el('span', { class: 'wide-note q-note' }, ['발볼 질문에서도 언급']));
@@ -335,9 +343,9 @@ export function mountCrossTable(
 
     if (useFilter && gradeInfo && result) {
       if (result.womenWideUnverified) {
-        countEl.textContent = `전체 ${total}개 중 ${gradeInfo.label} 기준에 맞는 모델은 아직 없어요. 확인된 와이드 옵션 데이터가 남성 기준이라 여성 추천은 보류했어요.`;
+        countEl.textContent = `전체 ${total}개 중 ${gradeInfo.label} 기준에 맞는 모델은 아직 없어요. 확인된 발볼 넓은 사이즈 데이터가 남성 기준이라 여성 추천은 보류했어요.`;
       } else if (result.allWidthBasis) {
-        countEl.textContent = `${gradeInfo.gradeLabel} 폭 기준에서는 와이드 옵션으로 거르지 않으므로, 확인하지 못한 모델까지 전체 ${total}개를 표시해요.`;
+        countEl.textContent = `${gradeInfo.gradeLabel} 폭 기준에서는 발볼 넓은 사이즈로 거르지 않으므로, 확인하지 못한 모델까지 전체 ${total}개를 표시해요.`;
       } else {
         countEl.textContent = footFilterSummary({
           total,
@@ -347,15 +355,15 @@ export function mountCrossTable(
         });
       }
     } else if (!gradeInfo) {
-      countEl.textContent = `러닝화 질문에서 AI ${minAiCount}곳 이상이 언급한 모델은 ${total}개예요. 발을 재면 발볼 넓은 버전이 나오는 신발만 골라 드려요.`;
+      countEl.textContent = `러닝화 ${total}개예요. 발을 재면 발볼 넓은 사이즈가 나오는 신발만 골라 드려요.`;
     } else {
       const req = result && result.requestedSizeMm != null && needsWideOption(gradeInfo.grade)
         ? `이고, 요청 ${result.requestedSizeMm}mm와 맞춰 봤어요.`
         : '이에요.';
-      countEl.textContent = `러닝화 질문에서 AI ${minAiCount}곳 이상이 언급한 모델은 ${total}개예요. 내 발볼 등급은 ${gradeInfo.label}${req}`;
+      countEl.textContent = `내 발볼 등급은 ${gradeInfo.label}${req}`;
     }
 
-    // '전체' 탭에서는 와이드 옵션 확인 현황을 한 줄로 따로 보여 준다.
+    // '전체' 탭에서는 발볼 넓은 사이즈 확인 현황을 한 줄로 따로 보여 준다.
     // 발볼 필터 탭에서는 사이즈 범위 미확인 수만 말해, 뜻이 다른 두 숫자가 한 화면에 섞이지 않게 한다.
     const showWideSummary = !useFilter;
     wideSummaryEl.hidden = !showWideSummary;
@@ -363,7 +371,7 @@ export function mountCrossTable(
 
     if (gradeInfo && result && result.womenWideUnverified) {
       noticeEl.hidden = false;
-      noticeEl.textContent = `확인된 와이드 옵션 데이터는 남성 기준이에요. 그래서 여성 ${gradeInfo.gradeCode}(${gradeInfo.gradeLabel}) 기준 추천은 보류했고, 제조사에 여성 와이드·${gradeInfo.gradeCode} 표기가 있는지 확인해야 해요.`;
+      noticeEl.textContent = `확인된 발볼 넓은 사이즈 데이터는 남성 기준이에요. 그래서 여성 ${gradeInfo.gradeCode}(${gradeInfo.gradeLabel}) 기준 추천은 보류했고, 제조사에 여성 발볼 넓은 사이즈(${gradeInfo.gradeCode}) 표기가 있는지 확인해야 해요.`;
     } else {
       noticeEl.hidden = true;
       noticeEl.textContent = '';
@@ -389,13 +397,13 @@ export function mountCrossTable(
     if (shown.length === 0) {
       emptyEl.hidden = false;
       if (useFilter && gradeInfo && result?.womenWideUnverified) {
-        emptyEl.textContent = `여성 ${gradeInfo.gradeCode}(${gradeInfo.gradeLabel}) 기준에 맞는 모델은 아직 없어요. 확인된 와이드 옵션 데이터가 남성 기준이라 자동 추천을 보류했고, 제조사에 여성 와이드·${gradeInfo.gradeCode} 표기가 있는지 확인해야 해요. 위의 “전체”에서 모델별 와이드 옵션을 본 뒤 매장에서 여성 표기를 확인해 보세요.`;
+        emptyEl.textContent = `여성 ${gradeInfo.gradeCode}(${gradeInfo.gradeLabel}) 기준에 맞는 모델은 아직 없어요. 확인된 발볼 넓은 사이즈 데이터가 남성 기준이라 자동 추천을 보류했고, 제조사에 여성 발볼 넓은 사이즈(${gradeInfo.gradeCode}) 표기가 있는지 확인해야 해요. 위의 “전체”에서 모델별 발볼 넓은 사이즈를 본 뒤 매장에서 여성 표기를 확인해 보세요.`;
       } else if (useFilter && excluded.length > 0) {
         emptyEl.textContent = `확인 범위 안에 드는 신발이 없어요. 요청 사이즈 ${result?.requestedSizeMm ?? '—'}mm가 확인 범위를 넘는 모델 ${excluded.length}개는 아래 “확인 범위를 넘어 추천에서 뺀 모델”에 따로 모았어요. “전체”로 바꿔 더 보거나 매장에 재고를 물어보세요.`;
       } else {
         const needs4E = gradeInfo?.sex === 'men' && gradeInfo.grade === 'extraWide';
         emptyEl.textContent = needs4E
-          ? '아주 넓음(4E)에 맞는 4E 옵션 모델이 아직 확인되지 않았어요. “전체”로 바꿔 확인하지 못한 모델을 보거나, 매장에서 4E·와이드 재고를 물어보세요.'
+          ? '아주 넓음(4E)에 맞는 4E 옵션 모델이 아직 확인되지 않았어요. “전체”로 바꿔 확인하지 못한 모델을 보거나, 매장에서 4E·발볼 넓은 사이즈 재고를 물어보세요.'
           : '내 발볼에 맞는 모델이 없어요. “전체”로 바꾸거나 확인하지 못한 모델을 매장에서 물어보세요.';
       }
     } else {

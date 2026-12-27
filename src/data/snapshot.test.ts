@@ -240,19 +240,19 @@ describe('실제 응답 스냅샷 (snapshot.json, LIVE)', () => {
     const at320 = classifyWidth(320, 118, 'men');
     const part320 = partitionModelsForFoot(live.models, { sex: at320.sex, grade: at320.grade, requestedSizeMm: 320 });
     expect(footFilterSummary({ total: live.models.length, label: at320.label, grade: at320.grade, result: part320 })).toBe(
-      'AI가 추천한 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 3개예요. 320mm 사이즈까지 확인된 모델은 없고, 3개 모두 매장에서 사이즈를 물어봐야 해요. 확인 범위를 넘는 2개는 아래에 따로 모았어요.',
+      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 3개예요. 320mm 사이즈까지 확인된 모델은 없고, 3개 모두 매장에서 사이즈를 물어봐야 해요. 확인 범위를 넘는 2개는 아래에 따로 모았어요.',
     );
 
     const at250 = classifyWidth(250, 118, 'men');
     const part250 = partitionModelsForFoot(live.models, { sex: at250.sex, grade: at250.grade, requestedSizeMm: 250 });
     expect(footFilterSummary({ total: live.models.length, label: at250.label, grade: at250.grade, result: part250 })).toBe(
-      'AI가 추천한 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 4개예요. 250mm 사이즈까지 확인된 건 1개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
+      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 4개예요. 250mm 사이즈까지 확인된 건 1개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요. 확인 범위를 넘는 1개는 아래에 따로 모았어요.',
     );
 
     const at270 = classifyWidth(270, 118, 'men');
     const part270 = partitionModelsForFoot(live.models, { sex: at270.sex, grade: at270.grade, requestedSizeMm: 270 });
     expect(footFilterSummary({ total: live.models.length, label: at270.label, grade: at270.grade, result: part270 })).toBe(
-      'AI가 추천한 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 5개예요. 270mm 사이즈까지 확인된 건 2개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요.',
+      '러닝화 28개 중 발볼 넓은 버전(4E)이 나오는 신발은 5개예요. 270mm 사이즈까지 확인된 건 2개, 나머지 3개는 매장에서 사이즈를 물어봐야 해요.',
     );
   });
 
@@ -264,7 +264,7 @@ describe('실제 응답 스냅샷 (snapshot.json, LIVE)', () => {
     expect(part.recommended.length).toBe(13);
     expect(part.outOfRange).toEqual([]);
     expect(footFilterSummary({ total: live.models.length, label: at268.label, grade: at268.grade, result: part })).toBe(
-      'AI가 추천한 28개 중 발볼 넓은 버전(2E)이 나오는 신발은 13개예요. 270mm 사이즈까지 확인된 건 5개, 나머지 8개는 매장에서 사이즈를 물어봐야 해요.',
+      '러닝화 28개 중 발볼 넓은 버전(2E)이 나오는 신발은 13개예요. 270mm 사이즈까지 확인된 건 5개, 나머지 8개는 매장에서 사이즈를 물어봐야 해요.',
     );
   });
 
@@ -272,7 +272,7 @@ describe('실제 응답 스냅샷 (snapshot.json, LIVE)', () => {
     expect(wideOptionCounts(live.models)).toEqual({ yes: 13, no: 7, unknown: 8 });
     const c = wideOptionCounts(live.models);
     expect(c.yes + c.no + c.unknown).toBe(live.models.length);
-    expect(wideOptionSummary(live.models)).toBe('와이드 옵션 확인: 있음 13개 · 없음 7개 · 아직 확인 못 함 8개');
+    expect(wideOptionSummary(live.models)).toBe('발볼 넓은 사이즈 확인: 있음 13개 · 없음 7개 · 아직 확인 못 함 8개');
   });
 
   it('발견 문장 통계가 답 원문 집계와 맞는다', () => {
@@ -298,7 +298,7 @@ describe('실제 응답 스냅샷 (snapshot.json, LIVE)', () => {
       expect(f.basis).not.toMatch(/ — |집계\(/);
     }
     expect(live.unspoken[0]?.statement).toBe(
-      "러닝화 질문 6개에 달린 답변 36편 가운데 28편(78%)이 '발볼·와이드'를 언급했습니다.",
+      "러닝화 질문 6개에 달린 답변 36편 가운데 28편(78%)이 '발볼'이나 '넓은 사이즈'를 언급했습니다.",
     );
   });
 

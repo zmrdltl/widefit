@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import html from '../../index.html?raw';
 import liveJson from '../data/snapshot.json';
 import type { Snapshot } from '../data/types';
 import { classifyWidth } from '../lib/grade';
@@ -29,6 +30,25 @@ describe('filterButtonLabel — 발볼 필터 버튼 문구', () => {
   });
 });
 
+describe("첫 화면·메타 문구 — 어려운 '와이드 없는 / 와이드 옵션' 0건", () => {
+  const hero = html.slice(html.indexOf('<div class="hero">'), html.indexOf('</header>'));
+
+  it('index.html 전체에 "와이드 없는"과 "와이드 옵션"이 없다', () => {
+    expect(html).not.toContain('와이드 없는');
+    expect(html).not.toContain('와이드 옵션');
+  });
+
+  it('첫 화면은 쉬운 말의 광고 문장 하나로 짧게 끝나고, 출처·검수 정보는 접힘 영역에만 둔다', () => {
+    expect(hero).toContain('<mark>발볼 넓은 사이즈</mark>');
+    expect(hero).toContain('신발만 골라 줘요');
+    expect(hero).toContain('이 카드 한 장만 보여 주세요');
+    expect(hero).not.toContain('AI 6곳');
+    expect(hero).not.toContain('28개');
+    expect(hero).not.toContain('width-key');
+    expect(hero).not.toContain('여성');
+  });
+});
+
 describe('crossSourceNote — 출처 접힘 영역의 선정 기준 문장', () => {
   it('2곳 이상 선정 기준과 전체 엔티티 150개 · 별칭 제외를 밝힌다', () => {
     const note = crossSourceNote(live);
@@ -36,6 +56,8 @@ describe('crossSourceNote — 출처 접힘 영역의 선정 기준 문장', () 
     expect(live.stats?.shoeEntityCount).toBe(150);
     expect(note).toContain('러닝화 질문 6개·답변 36편에서 AI 6곳 중 2곳 이상이 언급한 모델 28개를 골랐어요');
     expect(note).toContain('전체 엔티티 150개 · 별칭 제외');
+    expect(note).toContain('발볼 넓은 사이즈 여부');
+    expect(note).not.toContain('와이드 옵션');
     expect(note).not.toContain('물어보니');
   });
 });

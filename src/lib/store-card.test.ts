@@ -40,7 +40,7 @@ describe('buildStoreCard', () => {
     expect(card.ready).toBe(false);
     expect(card.measurementLine).toBe('내 발: 아직 재지 않았어요');
     expect(card.checks.length).toBe(3);
-    expect(card.checks[0]).toBe('이 모델에 2E/4E 와이드 옵션이 있나요?');
+    expect(card.checks[0]).toBe('이 모델에 발볼 넓은 사이즈(2E·4E)가 있나요?');
     expect(card.plainText).toContain('아직 재지 않았어요');
     expect(card.say).toBe('');
     expect(card.mockNote).toBeNull();
@@ -49,9 +49,9 @@ describe('buildStoreCard', () => {
   it('측정 전 여성 기준으로 전환하면 첫 질문도 여성 와이드(D)·2E로 바뀐다', () => {
     const card = buildStoreCard({ measurement: null, grade: null, model: null, alternate: null, mock: false, sex: 'women' });
     expect(card.ready).toBe(false);
-    expect(card.checks[0]).toBe('이 모델에 여성 와이드(D)·2E 옵션이 있나요?');
+    expect(card.checks[0]).toBe('이 모델에 여성 발볼 넓은 사이즈(D·2E)가 있나요?');
     expect(card.checks.length).toBe(3);
-    expect(card.plainText).toContain('1. 이 모델에 여성 와이드(D)·2E 옵션이 있나요?');
+    expect(card.plainText).toContain('1. 이 모델에 여성 발볼 넓은 사이즈(D·2E)가 있나요?');
     expect(card.plainText).not.toContain('2E/4E');
   });
 
@@ -67,13 +67,13 @@ describe('buildStoreCard', () => {
       sex: 'women',
     });
     expect(before.ready).toBe(true);
-    expect(before.checks[0]).toBe('나이키 페가수스 41에 여성 와이드(D)·2E 옵션이 있나요?');
+    expect(before.checks[0]).toBe('나이키 페가수스 41에 여성 발볼 넓은 사이즈(D·2E)가 있나요?');
 
     // 발볼 0mm 입력 실패 → measurement·grade는 null, sex는 women으로 남는다
     const card = buildStoreCard({ measurement: null, grade: null, model: null, alternate: null, mock: false, sex: 'women' });
     expect(card.ready).toBe(false);
-    expect(card.checks[0]).toBe('이 모델에 여성 와이드(D)·2E 옵션이 있나요?');
-    expect(card.checks[0]).not.toBe('이 모델에 2E/4E 와이드 옵션이 있나요?');
+    expect(card.checks[0]).toBe('이 모델에 여성 발볼 넓은 사이즈(D·2E)가 있나요?');
+    expect(card.checks[0]).not.toBe('이 모델에 발볼 넓은 사이즈(2E·4E)가 있나요?');
     expect(card.plainText).not.toContain('2E/4E');
   });
 
@@ -92,16 +92,16 @@ describe('buildStoreCard', () => {
     expect(card.say).toBe('"아식스 노바블라스트 5, 2E 270mm 있나요?"');
     expect(card.fallback).toBe('없으면 "호카 본디 9 2E 270mm도 보여주세요."');
     expect(card.checks).toEqual([
-      '아식스 노바블라스트 5에 2E/4E 와이드 옵션이 있나요?',
-      '이 모델은 와이드 사이즈 범위를 확인하지 못했어요. 270mm 재고가 있는지 매장에 물어보세요.',
+      '아식스 노바블라스트 5에 발볼 넓은 사이즈(2E·4E)가 있나요?',
+      '이 모델은 발볼 넓은 사이즈 범위를 확인하지 못했어요. 270mm 재고가 있는지 매장에 물어보세요.',
       '270mm와 275mm 중 발볼이 편한 쪽으로 신어볼 수 있나요?',
-      '와이드 옵션이 없으면, 와이드 재고가 있는 다른 모델을 보여주실 수 있나요?',
+      '발볼 넓은 사이즈가 없으면, 그 사이즈가 있는 다른 모델을 보여주실 수 있나요?',
     ]);
     expect(card.plainText).toContain('[한치수 · 매장 말하기 카드]');
     expect(card.plainText).toContain('내 발 발 268mm · 발볼 108mm · 2E · 넓음');
     expect(card.plainText).toContain('말해 보세요: "아식스 노바블라스트 5, 2E 270mm 있나요?"');
     expect(card.plainText).toContain('없으면 "호카 본디 9 2E 270mm도 보여주세요."');
-    expect(card.plainText).toContain('4. 와이드 옵션이 없으면');
+    expect(card.plainText).toContain('4. 발볼 넓은 사이즈가 없으면');
     expect(card.plainText).not.toContain('샘플');
   });
 
@@ -127,7 +127,20 @@ describe('buildStoreCard', () => {
       alternate: null,
       mock: false,
     });
-    expect(card.say).toBe('"나이키 페가수스 41, 와이드 270mm 있나요?"');
+    expect(card.say).toBe('"나이키 페가수스 41, 발볼 넓은 사이즈 270mm 있나요?"');
+  });
+
+  it("여성 넓음(D) 등급은 '여성 D(넓음)'으로 말한다", () => {
+    const gradeD = classifyWidth(250, 91, 'women');
+    expect(gradeD.grade).toBe('wide');
+    const card = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 250, widthMm: 91 }),
+      grade: gradeD,
+      model: model('ASICS Novablast 6', ['2E']),
+      alternate: null,
+      mock: false,
+    });
+    expect(card.say).toBe('"ASICS Novablast 6, 여성 D(넓음) 250mm 있나요?"');
   });
 
   it('샘플 모드면 복사 문구에도 샘플 표기를 남긴다', () => {
@@ -146,7 +159,7 @@ describe('buildStoreCard', () => {
     const card = buildStoreCard({ measurement, grade: gradeWide, model: null, alternate: null, mock: false });
     expect(card.say).toBe('');
     expect(card.fallback).toBeNull();
-    expect(card.checks[0]).toBe('이 모델에 2E/4E 와이드 옵션이 있나요?');
+    expect(card.checks[0]).toBe('이 모델에 발볼 넓은 사이즈(2E·4E)가 있나요?');
   });
 
   it('여성 250/95(여성 2E · 아주 넓음)는 남성 4E를 권하지 않고 여성 표기 확인을 안내한다', () => {
@@ -163,8 +176,8 @@ describe('buildStoreCard', () => {
     expect(card.say).toContain('여성 2E');
     expect(card.say).toBe('"나이키 페가수스 41, 여성 2E 250mm 있나요?"');
     expect(card.plainText).not.toContain('4E');
-    expect(card.checks[0]).toBe('나이키 페가수스 41에 여성 와이드(D)·2E 옵션이 있나요?');
-    expect(card.checks.some((c) => c.includes('제조사에 여성 와이드·2E 표기가 있는지 확인해야 해요'))).toBe(true);
+    expect(card.checks[0]).toBe('나이키 페가수스 41에 여성 발볼 넓은 사이즈(D·2E)가 있나요?');
+    expect(card.checks.some((c) => c.includes('제조사에 여성 2E 표기가 있는지 확인해야 해요'))).toBe(true);
   });
 
   it('남성 320mm(4E) 확인 범위 최대를 넘는 모델은 카드에 초과 경고를 남긴다', () => {
@@ -247,8 +260,8 @@ describe('buildStoreCard', () => {
     expect(grade.gradeCode).toBe('2E');
     expect(card.say).toBe('"ASICS Novablast 6, 2E 270mm 있나요?"');
     expect(card.checks[0]).toBe('매장에 2E 270mm 재고가 있나요?');
-    expect(card.checks.some((c) => c.includes('와이드 옵션이 있나요'))).toBe(false);
-    expect(card.checks[card.checks.length - 1]).toBe('재고가 없으면, 와이드 재고가 있는 다른 모델을 보여주실 수 있나요?');
+    expect(card.checks.some((c) => c.includes('발볼 넓은 사이즈(2E·4E)가 있나요'))).toBe(false);
+    expect(card.checks[card.checks.length - 1]).toBe('재고가 없으면, 발볼 넓은 사이즈 재고가 있는 다른 모델을 보여주실 수 있나요?');
     expect(card.plainText).toContain('1. 매장에 2E 270mm 재고가 있나요?');
     expect(card.plainText).not.toMatch(/등급 경계|실측|참고값/);
   });
@@ -316,7 +329,7 @@ describe('buildStoreCard', () => {
       alternate: null,
       mock: false,
     });
-    expect(card.checks[0]).toBe('ASICS Novablast 6에 여성 와이드(D)·2E 옵션이 있나요?');
+    expect(card.checks[0]).toBe('ASICS Novablast 6에 여성 발볼 넓은 사이즈(D·2E)가 있나요?');
     expect(card.checks.some((c) => c.startsWith('매장에 2E'))).toBe(false);
   });
 

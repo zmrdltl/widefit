@@ -181,7 +181,7 @@ a {
 /* ── 히어로 ─────────────────────────────────────────────── */
 
 .hero {
-  padding: 26px 0 95px;
+  padding: 26px 0 40px;
 }
 
 .overline {
@@ -231,6 +231,11 @@ a {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
+}
+
+.source-details-body .width-key {
+  margin: 12px 0 0;
+  background: var(--bg);
 }
 
 .width-key-label {
