@@ -369,7 +369,7 @@ export function mountCrossTable(
     const options = model.wide.options.filter((o) => o.trim().length > 0);
     // 필터 등급(2E·4E)이 있으면 그 등급에 맞는 옵션의 입증 등급을, 없으면 옵션별 등급을 보여 준다.
     const sex = state.grade?.sex ?? 'men';
-    const filterGrade = state.grade && needsWideOption(state.grade.grade) ? state.grade.grade : null;
+    const filterGrade = state.filterMine && state.grade && needsWideOption(state.grade.grade) ? state.grade.grade : null;
     const grade = filterGrade ?? 'wide';
     const tier = wideSourceTier(model.wide, sex, grade);
     const phrase = optionTierPhrase(model.wide, sex);
