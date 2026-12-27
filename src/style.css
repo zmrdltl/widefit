@@ -206,7 +206,8 @@ a {
   padding: 0;
 }
 
-.hero-lede {
+.hero-lede,
+.hero-lede-sub {
   margin: 0 0 16px;
   max-width: 34em;
   font-size: 15.5px;
@@ -214,7 +215,8 @@ a {
   color: var(--ink-soft);
 }
 
-.hero-lede strong {
+.hero-lede strong,
+.hero-lede-sub strong {
   color: var(--ink);
   font-weight: 700;
 }
