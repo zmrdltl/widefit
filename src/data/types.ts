@@ -162,7 +162,7 @@ export interface RecommendationModel {
   entitySlug: string | null;
   /** GenRank.com 브랜드 페이지 주소 */
   url: string;
-  /** 6곳 중 몇 곳의 답변이 이 모델을 불렀는지 */
+  /** 패널 AI 중 몇 곳의 답변이 이 모델을 불렀는지 */
   aiCount: number;
   aiTotal: number;
   /** 이 모델을 부른 AI의 panel id 목록 — AI별 성적표·답변별 근거가 쓴다. */

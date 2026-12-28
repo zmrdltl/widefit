@@ -102,7 +102,7 @@ export function mountInsight(root: HTMLElement, snapshot: Snapshot): void {
     {
       class: 'stack-bar',
       role: 'img',
-      'aria-label': `AI가 언급한 러닝화 ${d.totalModels}개: ${segments.map((s) => `${s.label} ${s.count}개`).join(', ')}`,
+      'aria-label': `AI가 추천한 러닝화 ${d.totalModels}개: ${segments.map((s) => `${s.label} ${s.count}개`).join(', ')}`,
     },
     segments.map((s) =>
       el('span', {
@@ -151,7 +151,7 @@ export function mountInsight(root: HTMLElement, snapshot: Snapshot): void {
       glossLineEl(),
       el('div', { class: 'insight-pair' }, [
       el('div', { class: 'gap-card' }, [
-        el('p', { class: 'gap-head' }, [`AI ${d.panelCount}곳의 러닝화 답변 ${d.answers}편`, badge]),
+        el('p', { class: 'gap-head' }, [`AI에게 물어본 러닝화 답변 ${d.answers}편`, badge]),
         bar('발볼·넓은 사이즈를 말한 답', `${d.mentioned}/${d.answers}편 · ${d.mentionedPct}%`, d.mentionedPct, 'ink', 'wide', d.mentioned),
         bar('그중 2E·4E 폭 표기까지 말한 답', `${d.gradeMentions}/${d.answers}편 · ${d.gradePct}%`, d.gradePct, 'cobalt', 'grade', d.gradeMentions),
         el('p', { class: 'gap-note' }, [
@@ -159,7 +159,7 @@ export function mountInsight(root: HTMLElement, snapshot: Snapshot): void {
         ]),
       ]),
       el('div', { class: 'stack-card' }, [
-        el('p', { class: 'gap-head' }, [`AI ${d.panelCount}곳이 언급한 러닝화 ${d.totalModels}개`, weekBadgeEl(snapshot.meta, 'gap-week')]),
+        el('p', { class: 'gap-head' }, [`AI가 추천한 러닝화 ${d.totalModels}개`, weekBadgeEl(snapshot.meta, 'gap-week')]),
         stackBar,
         legend,
         el('p', { class: 'gap-note' }, [

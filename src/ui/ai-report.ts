@@ -1,6 +1,6 @@
 /**
- * AI 6곳 발볼 넓은 신발 추천 성적표 —
- * 각 AI가 러닝화 답변에서 부른 모델(2곳 이상이 언급한 28개) 중
+ * AI별 발볼 넓은 신발 추천 비교 —
+ * 각 AI가 러닝화 답변에서 부른 모델 중
  * 발볼 넓은 사이즈(남성 2E 기준)가 확인된 모델이 몇 개인지 비율로 비교한다.
  *
  * 숫자는 모두 스냅샷(models[].aiIds · wide)에서 계산한다 — 하드코딩하지 않는다.
@@ -102,7 +102,7 @@ export function aiReportOf(snapshot: Snapshot): AiReportData {
       : top
         ? `${sampleLead}언급 모델 중 발볼 넓은 사이즈가 확인된 비율이 가장 높은 AI는 ${top.name}(${top.recommended}개 중 ${top.wideConfirmed}개, ${top.widePct}%)예요.`
         : '';
-  const basisNote = `AI ${panel.length || 6}곳 중 2곳 이상이 언급한 모델 ${totalModels}개를 기준으로 세었어요. 각 AI가 그중 몇 개를 불렀는지가 분모이고, 남성 2E 기준으로 발볼 넓은 사이즈가 확인된 모델(제조사 공식·판매처 참고·과거 확인)이 분자예요. 확인 못 함과 없음은 분모에만 들어가요. 이 ${totalModels}개 표본 밖의 모델이나 AI 서비스 전체 성능을 비교한 건 아니에요.`;
+  const basisNote = `AI가 추천한 러닝화 중 두 곳 이상이 추천한 모델 ${totalModels}개를 기준으로 세었어요. 각 AI가 그중 몇 개를 불렀는지가 분모이고, 남성 2E 기준으로 발볼 넓은 사이즈가 확인된 모델(제조사 공식·판매처 참고·과거 확인)이 분자예요. 확인 못 함과 없음은 분모에만 들어가요. 이 ${totalModels}개 표본 밖의 모델이나 AI 서비스 전체 성능을 비교한 건 아니에요.`;
   return {
     rows,
     top,
@@ -170,19 +170,19 @@ export function mountAiReport(root: HTMLElement, snapshot: Snapshot): void {
   const body: Array<Node | string> =
     rowItems.length > 0
       ? [
-          el('ol', { class: 'ai-report-list', 'aria-label': `AI ${d.rows.length}곳 발볼 넓은 사이즈 확인 비율` }, rowItems),
+          el('ol', { class: 'ai-report-list', 'aria-label': 'AI별 발볼 넓은 사이즈 확인 비율' }, rowItems),
           el('p', { class: 'ai-report-insight' }, [d.insight]),
           el('p', { class: 'ai-report-basis' }, [d.basisNote]),
         ]
-      : [el('p', { class: 'ai-report-basis' }, ['이 스냅샷에는 AI별 추천 목록이 없어 성적표를 만들지 않았어요.'])];
+      : [el('p', { class: 'ai-report-basis' }, ['이 스냅샷에는 AI별 추천 목록이 없어 비교를 만들지 않았어요.'])];
 
   root.replaceChildren(
     el('section', { class: 'ai-report', 'aria-labelledby': 'ai-report-title' }, [
       el('div', { class: 'ai-report-head' }, [
-        el('p', { class: 'overline' }, ['AI 6곳 발볼 성적표']),
+        el('p', { class: 'overline' }, ['AI별 발볼 추천 비교']),
         el('h2', { class: 'ai-report-title', id: 'ai-report-title' }, ['AI마다 발볼 넓은 사이즈가 확인된 비율은?']),
         el('p', { class: 'ai-report-lede' }, [
-          el('span', {}, [`AI 6곳 중 2곳 이상이 언급한 모델 ${d.totalModels}개 안에서, 각 AI가 부른 모델 중 발볼 넓은 사이즈(남성 2E 기준)가 확인된 비율이에요. `]),
+          el('span', {}, [`AI가 추천한 러닝화 ${d.totalModels}개 안에서, 각 AI가 부른 모델 중 발볼 넓은 사이즈(남성 2E 기준)가 확인된 비율이에요. `]),
           weekBadgeEl(snapshot.meta),
         ]),
       ]),

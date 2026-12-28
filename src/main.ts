@@ -35,7 +35,7 @@ import { mountRevisit } from './ui/revisit';
 import { mountStatus } from './ui/status';
 import { copyToClipboard, mountStoreCard } from './ui/store-card-view';
 import { mountUnspoken } from './ui/unspoken';
-import { mountWeekDiff, mountWeekDiffUnavailable } from './ui/week-diff-view';
+import { mountWeekDiff, mountWeekDiffUnavailable, weekDiffOverline, weekDiffTabText } from './ui/week-diff-view';
 import { diffWeeks, pickWeekPair } from './lib/week-diff';
 import { dataSnapshots } from './data/week-history';
 import {
@@ -354,7 +354,7 @@ function renderRoutePanel(): void {
     h3.textContent = m.name;
     const meta = document.createElement('p');
     meta.className = 'route-meta';
-    meta.textContent = `${m.brand} · AI ${m.aiTotal}곳 중 ${m.aiCount}곳 언급${m.bestRank != null ? ` · 최고 ${m.bestRank}위` : ''} · 질문 ${m.appearances.length}개 답변에서 언급`;
+    meta.textContent = `${m.brand} · AI 추천 ${m.aiCount}회${m.bestRank != null ? ` · 최고 ${m.bestRank}위` : ''} · 질문 ${m.appearances.length}개 답변에서 언급`;
     const wide = document.createElement('p');
     wide.className = 'route-wide';
     wide.dataset.tier = mock ? 'mock' : tier;
@@ -863,7 +863,11 @@ mountCompareTabs(qs(document, '#compare-root'));
 // 지난주 변화 — data/에 쌓인 주간 스냅샷에서 지금 측정 주의 바로 전 주를 찾아 자동 비교한다.
 const weekPair = pickWeekPair(dataSnapshots, snapshot.meta.weekStart);
 if (weekPair) {
-  mountWeekDiff(qs(document, '#week-diff-root'), diffWeeks(weekPair.previous, snapshot));
+  const weekDiff = diffWeeks(weekPair.previous, snapshot);
+  mountWeekDiff(qs(document, '#week-diff-root'), weekDiff);
+  // 측정이 빠져 7일 간격이 아니면 '지난주'라고 부르지 않는다(7일이면 '지난주 변화').
+  qs<HTMLButtonElement>(document, '[data-compare-tab="week"]').textContent = weekDiffTabText(weekDiff);
+  qs(document, '#week-diff-root').setAttribute('aria-label', weekDiffOverline(weekDiff));
 } else {
   mountWeekDiffUnavailable(qs(document, '#week-diff-root'), {
     edition: snapshot.meta.edition,

@@ -1,5 +1,5 @@
 /**
- * 브랜드별 발볼 사각지대 비교 — AI 6곳 중 2곳 이상이 언급한 러닝화 28개를 브랜드로 나눠,
+ * 브랜드별 발볼 사각지대 비교 — AI가 추천한 러닝화를 브랜드로 나눠,
  * 브랜드별 모델 수(분모)와 남성 2E 기준 발볼 넓은 사이즈가 확인된 모델 수(분자)·비율을 비교한다.
  *
  * - 모델이 2개 이상인 브랜드만 비교한다(1개뿐인 브랜드는 따로 적고 비교에서 뺀다).
@@ -60,7 +60,7 @@ export function brandReportOf(snapshot: Snapshot): BrandReportData {
   const minorText =
     minor.length > 0 ? ` 모델이 1개뿐인 브랜드 ${minor.length}곳(${minor.map((r) => r.brand).join('·')})은 비교에서 뺐어요.` : '';
   const basisNote =
-    `AI ${panelCount}곳 중 2곳 이상이 언급한 모델 ${totalModels}개 안에서만 집계했어요. 브랜드별로 모델 수가 다르니 비율과 개수를 함께 봐 주세요.` +
+    `AI가 추천한 러닝화 중 두 곳 이상이 추천한 모델 ${totalModels}개 안에서만 집계했어요. 브랜드별로 모델 수가 다르니 비율과 개수를 함께 봐 주세요.` +
     minorText +
     ` 확인된 모델은 제조사 공식·판매처 참고·과거 확인을 합한 수이고, 확인 못 함과 없음은 분모에만 들어가요. 남성 2E 기준이며 이 ${totalModels}개 표본 밖의 모델이나 브랜드 전체 제품군을 비교한 건 아니에요.`;
 
@@ -154,7 +154,7 @@ export function mountBrandReport(root: HTMLElement, snapshot: Snapshot, callback
         el('h2', { class: 'brand-report-title', id: 'brand-report-title' }, ['브랜드마다 발볼 넓은 사이즈가 확인된 모델은 몇 개일까?']),
         el('p', { class: 'brand-report-lede' }, [
           el('span', {}, [
-            `AI ${d.panelCount}곳 중 2곳 이상이 언급한 모델 ${d.totalModels}개를 브랜드로 나눠, 모델 수와 남성 2E 기준 발볼 넓은 사이즈가 확인된 모델 수를 비교했어요. `,
+            `AI가 추천한 러닝화 ${d.totalModels}개를 브랜드로 나눠, 모델 수와 남성 2E 기준 발볼 넓은 사이즈가 확인된 모델 수를 비교했어요. `,
           ]),
           weekBadgeEl(snapshot.meta),
         ]),

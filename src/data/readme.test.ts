@@ -67,14 +67,15 @@ describe('README — 첫 화면(도입부)에 바로 보여야 할 것', () => {
     expect(intro).toContain('docs/screenshots/14-slow-notice.png');
     expect(intro).toContain('docs/screenshots/15-week-diff.png');
     expect(intro).toContain('docs/screenshots/card-export.png');
-    expect(intro).toContain('AI 6곳 발볼 넓은 신발 추천 성적표');
+    expect(intro).toContain('AI별 발볼 넓은 신발 추천 비교');
     expect(intro).toContain('2026-52주 (2026-12-20 기준)');
+    expect(readme).not.toContain('AI 6곳');
   });
 
   it('화면 제목이 핵심 화면 8컷(이미지 8장)과 맞고, 12차 변화(탭·공유 전용 모드·별칭 리다이렉트·개인화 PNG)를 적는다', () => {
     expect(readme).toContain('## 화면 — 모바일 390×844 핵심 화면 8컷');
     expect(readme).not.toContain('핵심 4컷');
-    expect(readme).toContain('AI 6곳 비교` | `브랜드별 비교` | `지난주 변화');
+    expect(readme).toContain('AI별 비교` | `브랜드별 비교` | `지난주 변화');
     expect(readme).toContain('지난주 변화 탭');
     expect(readme).toContain('공유 조회 전용 모드');
     expect(readme).toContain('이 결과 내 기록에 저장');

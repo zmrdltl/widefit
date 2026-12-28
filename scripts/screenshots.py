@@ -181,7 +181,7 @@ def main() -> int:
         )
         page.screenshot(path=str(OUT / "mobile-390x844-06-insight.png"))
 
-        # 11 AI 6곳 발볼 넓은 신발 추천 성적표 + 12 답변 근거 드로어
+        # 11 AI별 발볼 넓은 신발 추천 비교 + 12 답변 근거 드로어
         page.evaluate("() => { const el = document.getElementById('ai-report-root'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 8); }")
         page.wait_for_timeout(250)
         report["aiReport"] = page.evaluate(

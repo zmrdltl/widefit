@@ -143,7 +143,7 @@ export function syncIndexHtmlMeta(html, snap) {
       if (Array.isArray(node.featureList)) {
         node.featureList = node.featureList.map((line) =>
           typeof line === 'string' && line.includes('발볼 넓은 사이즈 확인 모델 필터')
-            ? `AI ${snap.panel?.length ?? snap.models?.[0]?.aiTotal ?? 6}곳이 언급한 러닝화 ${stats.total}개 중 발볼 넓은 사이즈 확인 모델 필터`
+            ? `AI가 추천한 러닝화 ${stats.total}개 중 발볼 넓은 사이즈 확인 모델 필터`
             : line,
         );
       }

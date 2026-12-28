@@ -6,9 +6,48 @@
  */
 
 import type { RateChange, WeekDiff } from '../lib/week-diff';
+import { previousWeekLabel } from '../lib/week-diff';
 import { GENRANK_RUNNING_CATEGORY_URL } from '../../scripts/lib/page-meta.mjs';
 import { el } from './dom';
 import { weekBadgeText } from './week-badge';
+
+/** 이전 측정 주를 부르는 말 — 7일 전이면 '지난주', 아니면 '직전 측정 주(N일 전)' */
+function prevLabelOf(diff: WeekDiff): string {
+  return previousWeekLabel(diff.previous, diff.current);
+}
+
+/** 7일 간격인지 — 아니면 측정이 빠진 것이라 '지난주'라고 부르지 않는다. */
+export function isAdjacentWeek(diff: WeekDiff): boolean {
+  return diff.dayGap === 7;
+}
+
+/** 탭 이름 — 7일 간격이면 '지난주 변화', 아니면 '직전 측정 주 변화'. */
+export function weekDiffTabText(diff: WeekDiff): string {
+  return isAdjacentWeek(diff) ? '지난주 변화' : '직전 측정 주 변화';
+}
+
+/** 패널 위 작은 제목 — 7일 간격이면 '지난주와 달라진 점', 아니면 '직전 측정 주와 달라진 점'. */
+export function weekDiffOverline(diff: WeekDiff): string {
+  return isAdjacentWeek(diff) ? '지난주와 달라진 점' : '직전 측정 주와 달라진 점';
+}
+
+/** 패널 제목 */
+export function weekDiffTitle(diff: WeekDiff): string {
+  return isAdjacentWeek(diff)
+    ? '지난주와 비교하면 AI 추천이 이렇게 바뀌었어요'
+    : '직전 측정 주와 비교하면 AI 추천이 이렇게 바뀌었어요';
+}
+
+/** 두 주의 측정 기준(방법론) 표시 — 다르면 변경, 같으면 동일 기준. 버전이 없으면 빈 문자열. */
+export function methodologyNote(diff: WeekDiff): string {
+  const p = diff.previous.methodologyVersion;
+  const c = diff.current.methodologyVersion;
+  if (!p || !c) return '';
+  return p === c ? `측정 기준 ${c} 동일` : `측정 기준 ${p} → ${c} 변경`;
+}
+
+/** 모델 이름 비교 안내 — 표기만 다른 신발이 새로·빠진 모델로 따로 잡힐 수 있음을 밝힌다. */
+export const MODEL_NAME_NOTE = '출처에 적힌 이름 기준이라 표기가 달라진 신발(예: 클리프턴/클리프톤)도 따로 잡힐 수 있어요.';
 
 /** 비율 변화 한 줄의 값 — `3/6 50% → 2/6 33%` */
 export function rateValueText(rate: RateChange): string {
@@ -29,27 +68,36 @@ export function deltaChip(delta: number, unit: string): HTMLElement {
 
 /** 실제 계산값으로만 만든 한 줄 요약. */
 export function weekDiffInsight(diff: WeekDiff): string {
-  const panel = diff.panelCount || 6;
+  const prevLabel = prevLabelOf(diff);
   const m = diff.totalModels;
   const modelText =
     m.delta === 0
-      ? `AI ${panel}곳 중 2곳 이상이 언급한 러닝화는 지난주와 같은 ${m.curr}개예요.`
-      : `AI ${panel}곳 중 2곳 이상이 언급한 러닝화는 지난주 ${m.prev}개에서 이번 주 ${m.curr}개로 ${Math.abs(m.delta)}개 ${m.delta > 0 ? '늘었어요' : '줄었어요'}.`;
+      ? `AI가 추천한 러닝화는 ${prevLabel}와 같은 ${m.curr}개예요.`
+      : `AI가 추천한 러닝화는 ${prevLabel} ${m.prev}개에서 이번 주 ${m.curr}개로 ${Math.abs(m.delta)}개 ${m.delta > 0 ? '늘었어요' : '줄었어요'}.`;
 
   const rateSentence = (label: string, r: RateChange): string => {
     if (!r.comparable) return '';
     if (r.deltaPct === 0) {
-      return `${label} ${r.currCount}/${r.currTotal}편(${r.currPct}%)으로 지난주와 같았어요.`;
+      return `${label} ${r.currCount}/${r.currTotal}편(${r.currPct}%)으로 ${prevLabel}와 같았어요.`;
     }
     return `${label} ${r.prevCount}/${r.prevTotal}편(${r.prevPct}%)에서 ${r.currCount}/${r.currTotal}편(${r.currPct}%)으로 ${Math.abs(r.deltaPct)}%포인트 ${r.deltaPct > 0 ? '늘었어요' : '줄었어요'}.`;
   };
 
-  const wideShift = diff.aiChanges.filter((r) => r.wide.comparable && r.wide.deltaPct !== 0);
-  const gradeShift = diff.aiChanges.filter((r) => r.grade.comparable && r.grade.deltaPct !== 0);
+  // 비교 가능한 쌍(두 주 모두 답변이 있는 AI)만 집계하고, 비교할 수 없는 AI는 미확인으로 밝힌다.
+  const comparable = diff.aiChanges.filter((r) => r.wide.comparable && r.grade.comparable);
+  const missing = diff.aiChanges.length - comparable.length;
+  const wideShift = comparable.filter((r) => r.wide.deltaPct !== 0);
+  const gradeShift = comparable.filter((r) => r.grade.deltaPct !== 0);
+  const missingNote = missing > 0 ? ` 나머지 ${missing}곳은 이전 주 답이 없어 미확인으로 남겼어요.` : '';
   let aiText = '';
   if (diff.aiChanges.length > 0) {
-    if (wideShift.length === 0 && gradeShift.length === 0) {
-      aiText = `AI ${diff.aiChanges.length}곳은 두 비율 모두 지난주와 같았어요.`;
+    if (comparable.length === 0) {
+      aiText = '이전 주 AI별 답이 없어 변화를 확인하지 못했어요.';
+    } else if (wideShift.length === 0 && gradeShift.length === 0) {
+      aiText =
+        missing > 0
+          ? `비교 가능한 ${comparable.length}곳은 두 비율 모두 ${prevLabel}와 같았어요.${missingNote}`
+          : `AI별로 보면 두 비율 모두 ${prevLabel}와 같았어요.`;
     } else {
       const changeText = (r: (typeof diff.aiChanges)[number], kind: 'wide' | 'grade') => {
         const x = r[kind];
@@ -58,7 +106,8 @@ export function weekDiffInsight(diff: WeekDiff): string {
       const bits: string[] = [];
       if (wideShift.length > 0) bits.push(`발볼 언급률은 ${wideShift.map((r) => changeText(r, 'wide')).join(', ')}`);
       if (gradeShift.length > 0) bits.push(`2E·4E 폭 표기율은 ${gradeShift.map((r) => changeText(r, 'grade')).join(', ')}`);
-      aiText = `AI별로 보면 ${bits.join(' · ')}로 바뀌었어요.`;
+      const lead = missing > 0 ? `비교 가능한 ${comparable.length}곳 기준으로 보면` : 'AI별로 보면';
+      aiText = `${lead} ${bits.join(' · ')}로 바뀌었어요.${missingNote}`;
     }
   }
 
@@ -73,9 +122,16 @@ export function weekDiffInsight(diff: WeekDiff): string {
 }
 
 export function weekDiffBasis(diff: WeekDiff): string {
-  const panel = diff.panelCount || 6;
   const questions = diff.questionCount || 6;
-  return `${diff.previous.edition}(${diff.previous.weekStart})와 ${diff.current.edition}(${diff.current.weekStart}) 자료를 같은 방법으로 세어 비교했어요. 발볼·2E·4E 비율은 러닝화 질문 ${questions}개에 달린 답변 ${diff.answersTotal}편을 AI별로 센 값이고(2E·4E 폭 표기에는 일반적인 폭 안내도 들어가요), 모델 수는 AI ${panel}곳 중 2곳 이상이 언급한 러닝화 수예요. 이 표본 밖의 AI 답변이나 신발 전체를 비교한 건 아니에요.`;
+  const prevMethod = diff.previous.methodologyVersion;
+  const currMethod = diff.current.methodologyVersion;
+  const methodSentence =
+    prevMethod && currMethod && prevMethod !== currMethod
+      ? `두 주의 측정 기준이 바뀌었어요(${prevMethod} → ${currMethod}). 두 주 차이에 기준 변경이 섞여 있을 수 있어요. `
+      : currMethod
+        ? `두 주 모두 측정 기준 ${currMethod} 기준으로 세었어요. `
+        : '';
+  return `${diff.previous.edition}(${diff.previous.weekStart})와 ${diff.current.edition}(${diff.current.weekStart}) 자료를 같은 항목으로 세어 비교했어요. ${methodSentence}발볼·2E·4E 비율은 러닝화 질문 ${questions}개에 달린 답변 ${diff.answersTotal}편을 AI별로 센 값이고(2E·4E 폭 표기에는 일반적인 폭 안내도 들어가요), 모델 수는 AI가 추천한 러닝화 중 두 곳 이상이 추천한 모델 수예요. ${MODEL_NAME_NOTE} 이 표본 밖의 AI 답변이나 신발 전체를 비교한 건 아니에요.`;
 }
 
 function statTile(label: string, prevValue: string, currValue: string, delta: number | null, unit: string): HTMLElement {
@@ -94,7 +150,7 @@ function statTile(label: string, prevValue: string, currValue: string, delta: nu
   ]);
 }
 
-function modelGroup(title: string, items: WeekDiff['entered'], isPrev: boolean): HTMLElement {
+function modelGroup(title: string, items: WeekDiff['entered'], isPrev: boolean, prevLabel: string): HTMLElement {
   const list =
     items.length === 0
       ? el('p', { class: 'wd-empty-note' }, ['없어요.'])
@@ -105,7 +161,7 @@ function modelGroup(title: string, items: WeekDiff['entered'], isPrev: boolean):
             el('li', { class: 'wd-model-item' }, [
               el('span', { class: 'wd-model-name' }, [m.name]),
               el('span', { class: 'wd-model-meta' }, [
-                `${m.brand} · ${isPrev ? '지난주 ' : ''}AI ${m.aiCount}곳 언급`,
+                `${m.brand} · ${isPrev ? `${prevLabel} ` : ''}추천 ${m.aiCount}회`,
               ]),
             ]),
           ),
@@ -123,15 +179,16 @@ function rateLine(label: string, rate: RateChange): HTMLElement {
 }
 
 export function mountWeekDiff(root: HTMLElement, diff: WeekDiff): void {
-  const panel = diff.panelCount || 6;
+  const prevLabel = prevLabelOf(diff);
+  const methodNote = methodologyNote(diff);
   const m = diff.totalModels;
   const w = diff.wideMention;
   const g = diff.gradeMention;
   const answers = diff.answersTotal || w.currTotal;
 
-  const stats = el('ul', { class: 'wd-stats', 'aria-label': '지난주와 이번 주 주요 수치' }, [
+  const stats = el('ul', { class: 'wd-stats', 'aria-label': `${prevLabel}와 이번 주 주요 수치` }, [
     statTile(
-      `AI ${panel}곳 중 2곳 이상이 언급한 러닝화`,
+      `AI가 추천한 러닝화`,
       `${m.prev}개`,
       `${m.curr}개`,
       m.delta,
@@ -165,11 +222,13 @@ export function mountWeekDiff(root: HTMLElement, diff: WeekDiff): void {
     ]),
   ]);
 
+  const modelNote = el('p', { class: 'wd-model-note' }, [MODEL_NAME_NOTE]);
+
   const modelDetails = el('details', { class: 'wd-model-details' }, [
     el('summary', {}, [`새로 들어온 모델 ${diff.entered.length}개 · 빠진 모델 ${diff.dropped.length}개 이름 보기`]),
     el('div', { class: 'wd-model-groups' }, [
-      modelGroup(`새로 들어온 모델 ${diff.entered.length}개`, diff.entered, false),
-      modelGroup(`빠진 모델 ${diff.dropped.length}개`, diff.dropped, true),
+      modelGroup(`새로 들어온 모델 ${diff.entered.length}개`, diff.entered, false, prevLabel),
+      modelGroup(`빠진 모델 ${diff.dropped.length}개`, diff.dropped, true, prevLabel),
     ]),
   ]);
 
@@ -177,7 +236,7 @@ export function mountWeekDiff(root: HTMLElement, diff: WeekDiff): void {
     diff.aiChanges.length === 0 || diff.answersTotal === 0
       ? el('p', { class: 'wd-ai-empty' }, ['이 자료에는 AI별 답변 근거가 없어 AI별 비율을 비교하지 않았어요.'])
       : el('div', { class: 'wd-ai' }, [
-          el('h3', { class: 'wd-ai-title' }, [`AI ${diff.aiChanges.length}곳별로는 어떻게 바뀌었나요?`]),
+          el('h3', { class: 'wd-ai-title' }, ['AI별로는 어떻게 바뀌었나요?']),
           el(
             'ul',
             { class: 'wd-ai-list' },
@@ -197,10 +256,8 @@ export function mountWeekDiff(root: HTMLElement, diff: WeekDiff): void {
   root.replaceChildren(
     el('section', { class: 'week-diff', 'aria-labelledby': 'week-diff-title' }, [
       el('div', { class: 'week-diff-head' }, [
-        el('p', { class: 'overline' }, ['지난주와 달라진 점']),
-        el('h2', { class: 'week-diff-title', id: 'week-diff-title' }, [
-          '지난주와 비교하면 AI 추천이 이렇게 바뀌었어요',
-        ]),
+        el('p', { class: 'overline' }, [weekDiffOverline(diff)]),
+        el('h2', { class: 'week-diff-title', id: 'week-diff-title' }, [weekDiffTitle(diff)]),
         el('p', { class: 'week-diff-lede' }, [
           el('span', { class: 'wd-week' }, [
             weekBadgeText({ edition: diff.previous.edition, weekStart: diff.previous.weekStart }),
@@ -210,9 +267,10 @@ export function mountWeekDiff(root: HTMLElement, diff: WeekDiff): void {
             weekBadgeText({ edition: diff.current.edition, weekStart: diff.current.weekStart }),
           ]),
         ]),
+        ...(methodNote ? [el('p', { class: 'wd-method', 'data-method-note': methodNote }, [methodNote])] : []),
       ]),
       stats,
-      el('div', { class: 'wd-models' }, [modelCounts, modelDetails]),
+      el('div', { class: 'wd-models' }, [modelCounts, modelNote, modelDetails]),
       aiBlock,
       el('p', { class: 'week-diff-insight' }, [weekDiffInsight(diff)]),
       el('p', { class: 'week-diff-basis' }, [weekDiffBasis(diff)]),

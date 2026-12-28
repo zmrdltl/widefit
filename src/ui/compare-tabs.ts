@@ -1,5 +1,5 @@
 /**
- * AI 6곳 성적표 · 브랜드별 비교 · 지난주 변화를 한 카드의 전환 탭으로 묶는다.
+ * AI별 비교 · 브랜드별 비교 · 지난주 변화를 한 카드의 전환 탭으로 묶는다.
  * 세 막대·표 카드가 세로로 반복되던 문제를 없애고 모바일 길이를 줄인다.
  * 세 패널(#ai-report-root · #brand-report-root · #week-diff-root)은 한 번에 하나만 보인다.
  */
@@ -28,7 +28,7 @@ function tabKeyOf(btn: HTMLElement): CompareTabKey {
   return key === 'brand' || key === 'week' ? key : 'ai';
 }
 
-/** #compare-root 안의 탭 버튼과 세 패널을 연결한다. 기본은 AI 6곳 비교 탭. */
+/** #compare-root 안의 탭 버튼과 세 패널을 연결한다. 기본은 AI별 비교 탭. */
 export function mountCompareTabs(root: HTMLElement): CompareTabsHandle {
   const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-compare-tab]'));
   const panels: Record<CompareTabKey, HTMLElement | null> = {

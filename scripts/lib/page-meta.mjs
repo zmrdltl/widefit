@@ -423,18 +423,11 @@ export function evidenceCountsLine(ev) {
   return `제조사 공식 ${ev.official}개 · 판매처 참고 ${ev.retailer}개 · 과거 확인 ${ev.past_record}개 · 확인 못 함 ${ev.unconfirmed}개 · 없음 ${ev.none}개`;
 }
 
-function panelCount(snapshot) {
-  const panel = Array.isArray(snapshot?.panel) ? snapshot.panel.length : 0;
-  if (panel > 0) return panel;
-  return snapshot?.models?.[0]?.aiTotal ?? 6;
-}
-
 /** 첫 화면·모든 페이지가 공유하는 대표 설명 문장. */
 export function buildSiteDescription(snapshot) {
   const s = wideOptionStats(snapshot);
-  const panel = panelCount(snapshot);
   return (
-    `신용카드로 발볼을 재서 내 발볼 등급을 확인하고, AI ${panel}곳이 추천한 러닝화 ${s.total}개 중 ` +
+    `신용카드로 발볼을 재서 내 발볼 등급을 확인하고, AI가 추천한 러닝화 ${s.total}개 중 ` +
     `발볼 넓은 사이즈 옵션이 있는 ${s.wideYes}개 모델(제조사 공식 ${s.official}개·판매처 참고 ${s.retailer}개·과거 확인 ${s.pastRecord}개, ` +
     `이 중 2E ${s.exact2E}개·4E ${s.exact4E}개 중복 포함)만 골라 주는 무료 웹앱. ` +
     `매장 말하기 카드 문구 복사까지. 출처: GenRank.com`
@@ -498,7 +491,7 @@ export function buildModelDescription(model, snapshot) {
   const mock = snapshot?.meta?.mode === 'MOCK';
   const week = snapshot?.meta?.weekStart ?? '';
   return (
-    `${model.name}(${model.brand}) — GenRank.com AI ${model.aiTotal}곳 중 ${model.aiCount}곳이 언급한 러닝화. ` +
+    `${model.name}(${model.brand}) — GenRank.com AI가 추천한 러닝화(추천 ${model.aiCount}회). ` +
     `${wideDescriptionText(model.wide, mock)}. 출처: GenRank.com ${week} 주 측정.`
   );
 }
@@ -634,11 +627,10 @@ export function buildBrandTitle(row) {
 }
 
 export function buildBrandDescription(row, snapshot) {
-  const panel = panelCount(snapshot);
   return (
     `${row.brand} 러닝화 ${row.total}개 중 남성 2E 기준 발볼 넓은 사이즈가 확인된 모델은 ${row.confirmed}개(${row.pct}%)예요. ` +
     `제조사 공식 ${row.official}개·판매처 참고 ${row.retailer}개·과거 확인 ${row.pastRecord}개·확인 못 함 ${row.unconfirmed}개·없음 ${row.none}개. ` +
-    `GenRank.com AI ${panel}곳 추천 모델 안에서 집계한 표본이에요. 출처: GenRank.com`
+    `GenRank.com AI가 추천한 러닝화 안에서 집계한 표본이에요. 출처: GenRank.com`
   );
 }
 
@@ -677,10 +669,9 @@ export function buildWidthTitle(def, count) {
 }
 
 export function buildWidthDescription(def, count, snapshot) {
-  const panel = panelCount(snapshot);
   const total = Array.isArray(snapshot?.models) ? snapshot.models.length : 0;
   return (
-    `GenRank.com AI ${panel}곳이 추천한 러닝화 ${total}개 중 남성 ${def.code}(${def.name}) 기준 발볼 넓은 사이즈가 확인된 모델 ${count}개를 모았어요. ` +
+    `GenRank.com AI가 추천한 러닝화 ${total}개 중 남성 ${def.code}(${def.name}) 기준 발볼 넓은 사이즈가 확인된 모델 ${count}개를 모았어요. ` +
     `모델별 옵션·근거 등급·사이즈 범위를 나란히 보고, 신용카드로 내 발볼을 재서 걸러 보세요. 출처: GenRank.com`
   );
 }

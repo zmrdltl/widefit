@@ -10,8 +10,8 @@ const mock = mockJson as unknown as Snapshot;
 /** 2026-52주 기준선에서만 도는 고정 수치 회귀. 새 주에서는 아래 일반 불변조건만 돈다. */
 const IS_BASELINE_WEEK = live.meta.edition === '2026-52주' && live.meta.weekStart === '2026-12-20';
 
-describe('aiReportOf — AI 6곳 발볼 넓은 신발 추천 성적표', () => {
-  it.skipIf(!IS_BASELINE_WEEK)('AI 6곳 모두 계산되고, 회차별 분모·분자·비율이 실제 스냅샷과 맞는다 [2026-52주 고정]', () => {
+describe('aiReportOf — AI별 발볼 넓은 신발 추천 비교', () => {
+  it.skipIf(!IS_BASELINE_WEEK)('AI별로 모두 계산되고, 회차별 분모·분자·비율이 실제 스냅샷과 맞는다 [2026-52주 고정]', () => {
     const d = aiReportOf(live);
     expect(d.rows).toHaveLength(6);
     const byName = Object.fromEntries(d.rows.map((r) => [r.name, r]));
@@ -67,8 +67,13 @@ describe('aiReportOf — AI 6곳 발볼 넓은 신발 추천 성적표', () => {
     }
     expect(d.basisNote).toContain(`모델 ${live.models.length}개`);
     expect(d.basisNote).toContain('남성 2E 기준');
+    expect(d.basisNote).toContain('AI가 추천한 러닝화 중 두 곳 이상');
     expect(d.basisNote).toContain('표본 밖의 모델이나 AI 서비스 전체 성능을 비교한 건 아니에요');
     expect(d.basisNote).not.toContain('습니다');
+    // 'AI 6곳' 숫자와 AI 이름 나열은 쓰지 않는다
+    expect(d.basisNote).not.toContain('AI 6곳');
+    expect(d.basisNote).not.toContain('6곳');
+    if (live.panel?.length) expect(d.basisNote).not.toContain(live.panel[0]!.name);
     // 패널에 있는 AI만 행으로 나온다
     const panelIds = new Set((live.panel ?? []).map((p) => p.id));
     for (const row of d.rows) expect(panelIds.has(row.aiId)).toBe(true);

@@ -68,11 +68,14 @@ describe('crossSourceNote — 출처 접힘 영역의 선정 기준 문장', () 
     const note = crossSourceNote(live);
     const shoeQuestions = live.questions.filter((q) => (q.role ?? 'shoe') === 'shoe');
     const shoeAnswers = shoeQuestions.reduce((n, q) => n + q.responsesTotal, 0);
-    const panel = live.panel?.length ?? 6;
     const minAi = live.stats?.minAiCount ?? 2;
     expect(note).toContain(
-      `러닝화 질문 ${shoeQuestions.length}개·답변 ${shoeAnswers}편에서 AI ${panel}곳 중 ${minAi}곳 이상이 언급한 모델 ${live.models.length}개를 골랐어요`,
+      `러닝화 질문 ${shoeQuestions.length}개·답변 ${shoeAnswers}편에서 AI가 추천한 러닝화 중 ${minAi === 2 ? '두 곳' : `${minAi} 곳`} 이상의 AI가 추천한 모델 ${live.models.length}개를 골랐어요`,
     );
+    // 'AI 6곳' 숫자만 보여 주는 말과 AI 이름 나열은 쓰지 않는다
+    expect(note).not.toContain('AI 6곳');
+    expect(note).not.toContain('6곳');
+    if (live.panel?.length) expect(note).not.toContain(live.panel[0]!.name);
     if (live.stats?.shoeEntityCount) expect(note).toContain(`전체 엔티티 ${live.stats.shoeEntityCount}개 · 별칭 제외`);
     expect(note).toContain('발볼 넓은 사이즈 여부');
     expect(note).not.toContain('와이드 옵션');
@@ -83,7 +86,7 @@ describe('crossSourceNote — 출처 접힘 영역의 선정 기준 문장', () 
     const note = crossSourceNote(live);
     expect(live.stats?.minAiCount).toBe(2);
     expect(live.stats?.shoeEntityCount).toBe(150);
-    expect(note).toContain('러닝화 질문 6개·답변 36편에서 AI 6곳 중 2곳 이상이 언급한 모델 28개를 골랐어요');
+    expect(note).toContain('러닝화 질문 6개·답변 36편에서 AI가 추천한 러닝화 중 두 곳 이상의 AI가 추천한 모델 28개를 골랐어요');
     expect(note).toContain('전체 엔티티 150개 · 별칭 제외');
   });
 });
@@ -100,12 +103,12 @@ describe('모델 행 배지 — 분모 없는 쉬운 말', () => {
     }
   });
 
-  it('정확한 n/6 언급 수는 출처 접힘 영역 문장에만 남긴다 [일반]', () => {
+  it('정확한 추천 수는 출처 접힘 영역 문장에만 남긴다 [일반]', () => {
     const note = crossMentionNote(live);
-    const panel = live.panel?.length ?? 6;
     const minAi = live.stats?.minAiCount ?? 2;
-    expect(note).toContain(`AI ${panel}곳 중 모델별 언급 수`);
-    expect(note).toContain(`선정 기준 ${minAi}곳 이상`);
+    expect(note).toContain('AI별 모델 추천 수');
+    expect(note).toContain(`선정 기준 ${minAi === 2 ? '두 곳' : `${minAi} 곳`} 이상`);
+    expect(note).not.toContain('AI 6곳');
     for (const m of live.models) {
       expect(note).toContain(`${m.name} ${m.aiCount}/${m.aiTotal}`);
     }

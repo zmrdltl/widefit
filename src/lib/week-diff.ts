@@ -8,7 +8,8 @@
  * 계산 항목
  *  - 모델: 총 수 변화, 새로 들어온 모델(entered), 빠진 모델(dropped), 그대로 남은 수(keptCount)
  *  - 답변 비율: 발볼·넓은 사이즈 언급률(wideMention), 2E·4E 폭 표기율(gradeMention)
- *  - AI별 비율: AI 6곳 각각의 위 두 비율 변화(Δpp)
+ *  - AI별 비율: AI별 각각의 위 두 비율 변화(Δpp)
+ *  - 두 측정 주 사이 날짜 간격(dayGap) — 7일이 아니면 '지난주'가 아니라 '직전 측정 주(N일 전)'로 부른다
  */
 
 import type { AnswerEvidence, RecommendationModel, Snapshot } from '../data/types';
@@ -53,6 +54,8 @@ export interface WeekSnapshotMeta {
   edition: string;
   weekLabel: string;
   weekStart: string;
+  /** 원천 측정 방법론 버전 — 다르면 두 주 차이에 기준 변경이 섞여 있을 수 있다 */
+  methodologyVersion: string;
 }
 
 export interface WeekDiff {
@@ -70,6 +73,8 @@ export interface WeekDiff {
   answersTotal: number;
   /** 러닝화 질문 수 */
   questionCount: number;
+  /** 두 측정 주 시작일 사이 일수 — 7이면 '지난주', 아니면 '직전 측정 주(N일 전)' */
+  dayGap: number;
 }
 
 export interface WeekPair {
@@ -88,6 +93,23 @@ function isValidSnapshot(s: Snapshot | null | undefined): s is Snapshot {
 
 function directionOf(delta: number): DeltaDirection {
   return delta > 0 ? 'up' : delta < 0 ? 'down' : 'same';
+}
+
+/** 두 날짜(YYYY-MM-DD) 사이 일수. 잘못된 날짜면 0. */
+export function daysBetween(fromIso: string, toIso: string): number {
+  const from = Date.parse(`${fromIso}T00:00:00Z`);
+  const to = Date.parse(`${toIso}T00:00:00Z`);
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return 0;
+  return Math.round((to - from) / 86_400_000);
+}
+
+/**
+ * 이전 측정 주를 부르는 말 — 정확히 7일 전이면 '지난주',
+ * 측정이 빠져 간격이 다르면 '직전 측정 주(N일 전)'.
+ */
+export function previousWeekLabel(previous: { weekStart: string }, current: { weekStart: string }): string {
+  const gap = daysBetween(previous.weekStart, current.weekStart);
+  return gap === 7 ? '지난주' : `직전 측정 주(${gap}일 전)`;
 }
 
 /**
@@ -281,11 +303,13 @@ export function diffWeeks(previous: Snapshot, current: Snapshot): WeekDiff {
       edition: previous.meta.edition,
       weekLabel: previous.meta.weekLabel,
       weekStart: previous.meta.weekStart,
+      methodologyVersion: previous.meta.methodologyVersion ?? '',
     },
     current: {
       edition: current.meta.edition,
       weekLabel: current.meta.weekLabel,
       weekStart: current.meta.weekStart,
+      methodologyVersion: current.meta.methodologyVersion ?? '',
     },
     totalModels: {
       prev: prevCount,
@@ -302,5 +326,6 @@ export function diffWeeks(previous: Snapshot, current: Snapshot): WeekDiff {
     panelCount,
     answersTotal: currMentions.wide.total,
     questionCount: questions.length,
+    dayGap: daysBetween(previous.meta.weekStart, current.meta.weekStart),
   };
 }

@@ -147,6 +147,8 @@ describe('스냅샷 와이드 옵션 수치 — 직접 센 값과 집계가 맞�
     );
     expect(desc).not.toContain('2E·4E)가 확인된');
     expect(desc).not.toContain('와이드 옵션');
+    expect(desc).not.toContain('AI 6곳');
+    expect(desc).toContain('AI가 추천한 러닝화');
   });
 
   it.skipIf(!IS_BASELINE_WEEK)('2026-52주 고정: 전체 28 · 와이드 13 · 정확 2E 5 · 4E 2 · 합집합 5 · 기타 8 · 버킷 5·7·1·10·5 [고정]', () => {
@@ -269,8 +271,9 @@ describe('index.html — 검색·공유 메타', () => {
     expect(html).toContain('data-compare-tab="ai"');
     expect(html).toContain('data-compare-tab="brand"');
     expect(html).toContain('role="tablist"');
-    expect(html).toContain('>AI 6곳 비교</button>');
+    expect(html).toContain('>AI별 비교</button>');
     expect(html).toContain('>브랜드별 비교</button>');
+    expect(html).not.toContain('AI 6곳');
     // 02 상단(모델 행의 첫 2E 배지보다 위)에 한 줄 풀이가 고정 노출된다 — 본문 첫 2E가 이 풀이이다
     expect(html).toContain('2E = 넓음 · 4E = 아주 넓음');
     const bodyHtml = html.slice(html.indexOf('<main>'));

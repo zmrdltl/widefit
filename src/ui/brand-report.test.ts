@@ -72,10 +72,15 @@ describe('brandReportOf — 브랜드별 발볼 사각지대 비교', () => {
       expect(d.insight).toContain('남성 2E 기준');
     }
     expect(d.basisNote).toContain(`모델 ${live.models.length}개 안에서만 집계`);
+    expect(d.basisNote).toContain('AI가 추천한 러닝화 중 두 곳 이상');
     expect(d.basisNote).toContain('남성 2E 기준');
     if (d.minor.length > 0) expect(d.basisNote).toContain(`모델이 1개뿐인 브랜드 ${d.minor.length}곳`);
     expect(d.basisNote).toContain('표본 밖의 모델이나 브랜드 전체 제품군을 비교한 건 아니에요');
     expect(d.basisNote).not.toContain('습니다');
+    // 'AI 6곳' 숫자와 AI 이름 나열은 쓰지 않는다
+    expect(d.basisNote).not.toContain('AI 6곳');
+    expect(d.basisNote).not.toContain('6곳');
+    if (live.panel?.length) expect(d.basisNote).not.toContain(live.panel[0]!.name);
     expect(d.insight).not.toContain('습니다');
   });
 

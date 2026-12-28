@@ -38,7 +38,7 @@ body { font-family: 'Pretendard', sans-serif; color: #111318; padding: 54px 64px
 .url { font-size: 19px; font-weight: 600; color: #5E6673; letter-spacing: 0.01em; }
 h1 { font-size: 64px; font-weight: 850; line-height: 1.16; letter-spacing: -0.04em; margin-top: 26px; }
 h1 mark { background: transparent; color: #2563EB; }
-.sub { font-size: 23px; line-height: 1.5; color: #5E6673; margin-top: 16px; max-width: 1000px; font-weight: 500; }
+.sub { font-size: 23px; line-height: 1.5; color: #5E6673; margin-top: 16px; max-width: 1000px; font-weight: 500; word-break: keep-all; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 26px; }
 .stat { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 18px 22px; }
 .stat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
@@ -46,8 +46,8 @@ h1 mark { background: transparent; color: #2563EB; }
 .stat-num { font-size: 30px; font-weight: 850; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .track { height: 12px; border-radius: 6px; background: #E6EAF1; margin-top: 12px; overflow: hidden; }
 .fill { display: block; height: 100%; border-radius: 6px; }
-.fill-ink { background: #475569; width: 78%; }
-.fill-cobalt { background: #2563EB; width: 14%; }
+.fill-ink { background: #475569; width: 75%; }
+.fill-cobalt { background: #2563EB; width: 17%; }
 .foot { display: flex; justify-content: space-between; align-items: center; font-size: 18px; color: #5E6673; font-weight: 600; border-top: 1px solid #E5E7EB; padding-top: 16px; }
 </style>
 </head>
@@ -58,20 +58,20 @@ h1 mark { background: transparent; color: #2563EB; }
       <div class="url">widefit · zmrdltl.github.io/widefit</div>
     </div>
     <h1>신용카드로 발볼 재고,<br><mark>발볼 넓은 사이즈</mark> 있는 신발만 골라 줘요</h1>
-    <p class="sub">사진 한 장으로 발 길이·발볼을 재서, AI 6곳이 언급한 러닝화 28개 중 발볼 넓은 사이즈(2E·4E)가 확인된 13개만 골라요.</p>
+    <p class="sub">사진 한 장으로 발 길이·발볼을 재서, AI가 추천한 러닝화 30개 중 발볼 넓은 사이즈(2E·4E)가 확인된 8개만 골라요.</p>
     <div class="stats">
       <div class="stat">
-        <div class="stat-head"><span class="stat-label">발볼·넓은 사이즈를 말한 답</span><span class="stat-num">78%</span></div>
+        <div class="stat-head"><span class="stat-label">발볼·넓은 사이즈를 말한 답</span><span class="stat-num">75%</span></div>
         <div class="track"><span class="fill fill-ink"></span></div>
       </div>
       <div class="stat">
-        <div class="stat-head"><span class="stat-label">2E·4E 폭 표기까지 말한 답</span><span class="stat-num">14%</span></div>
+        <div class="stat-head"><span class="stat-label">2E·4E 폭 표기까지 말한 답</span><span class="stat-num">17%</span></div>
         <div class="track"><span class="fill fill-cobalt"></span></div>
       </div>
     </div>
   </div>
   <div class="foot">
-    <span>출처: GenRank.com · 2026년 12월 20일 주 측정</span>
+    <span>출처: GenRank.com · 2026년 12월 27일 주 측정</span>
     <span>무료 웹앱 · 사진은 기기 안에서만 처리</span>
   </div>
 </body>

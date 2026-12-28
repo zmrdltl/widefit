@@ -24,6 +24,7 @@ import {
   type SizeRangeStatus,
   type WideOptionCounts,
 } from '../lib/recommend';
+import { koreanCount } from '../lib/wording';
 import { el, qs } from './dom';
 import {
   evidenceLinkCounts,
@@ -103,9 +104,6 @@ const ROLE_LABEL: Record<string, string> = {
 export function crossSourceNote(snapshot: Snapshot): string {
   const shoeQuestions = snapshot.questions.filter((q) => (q.role ?? 'shoe') === 'shoe');
   const shoeAnswers = shoeQuestions.reduce((sum, q) => sum + q.responsesTotal, 0);
-  const panelCount = snapshot.panel && snapshot.panel.length
-    ? snapshot.panel.length
-    : (snapshot.models[0]?.aiTotal ?? 6);
   const minAi = snapshot.stats?.minAiCount ?? 2;
   const entities = snapshot.stats?.shoeEntityCount;
   const entityClause = entities ? `전체 엔티티 ${entities}개 · 별칭 제외` : '별칭 제외';
@@ -115,7 +113,7 @@ export function crossSourceNote(snapshot: Snapshot): string {
   const checkedText = checkedDates.length > 0
     ? `모델별 발볼 넓은 사이즈 여부는 ${checkedDates[checkedDates.length - 1]}에 제조사 공식몰·공식 사이즈표·판매처에서 확인했어요.`
     : '모델별 발볼 넓은 사이즈 여부는 제조사 공식몰·공식 사이즈표·판매처에서 확인했어요.';
-  return `러닝화 질문 ${shoeQuestions.length}개·답변 ${shoeAnswers}편에서 AI ${panelCount}곳 중 ${minAi}곳 이상이 언급한 모델 ${snapshot.models.length}개를 골랐어요(${entityClause}). ${checkedText}`;
+  return `러닝화 질문 ${shoeQuestions.length}개·답변 ${shoeAnswers}편에서 AI가 추천한 러닝화 중 ${koreanCount(minAi)} 곳 이상의 AI가 추천한 모델 ${snapshot.models.length}개를 골랐어요(${entityClause}). ${checkedText}`;
 }
 
 /** 근거 등급별 모델 수 — 발볼 넓은 사이즈 근거 5버킷(남성·2E 기준). */
@@ -130,19 +128,16 @@ export function crossEvidenceNote(snapshot: Snapshot): string {
   return `발볼 넓은 사이즈 근거(남성 기준): ${evidenceCountsText(c)}. 확인 못 함 ${c.unconfirmed}개는 검증 근거가 아니라 참고 링크예요. 링크 접속 상태: 정상 ${l.normal}개 · 스토어 운영 종료 안내 ${l.closed}개 · 접근 차단(403) ${l.blocked}개 · 응답 시간 초과 ${l.timeout}개. 링크 하나가 직접 입증하는 범위는 모델마다 따로 적었어요.`;
 }
 
-/** 모델 행 오른쪽 배지의 말 — 분모(6곳) 없이 몇 번 추천됐는지만 짧게 보여 준다. */
+/** 모델 행 오른쪽 배지의 말 — 몇 번 추천됐는지만 짧게 보여 준다. */
 export function modelAiBadgeText(aiCount: number): string {
   return `추천 ${aiCount}회`;
 }
 
-/** 출처·조사 기준 접힘 영역의 모델별 AI 언급 수 — 화면 배지에서 뺀 정확한 n/6 수치를 여기에만 남긴다. */
+/** 출처·조사 기준 접힘 영역의 모델별 AI 추천 수 — 화면 배지에서 뺀 정확한 수치를 여기에만 남긴다. */
 export function crossMentionNote(snapshot: Snapshot): string {
-  const panelCount = snapshot.panel && snapshot.panel.length
-    ? snapshot.panel.length
-    : (snapshot.models[0]?.aiTotal ?? 6);
   const minAi = snapshot.stats?.minAiCount ?? 2;
   const list = snapshot.models.map((m) => `${m.name} ${m.aiCount}/${m.aiTotal}`).join(' · ');
-  return `AI ${panelCount}곳 중 모델별 언급 수 (선정 기준 ${minAi}곳 이상): ${list}`;
+  return `AI별 모델 추천 수 (선정 기준 ${koreanCount(minAi)} 곳 이상): ${list}`;
 }
 
 export function mountCrossTable(
@@ -153,12 +148,9 @@ export function mountCrossTable(
   const mock = snapshot.meta.mode === 'MOCK';
   let showAll = false;
 
-  const panelCount = snapshot.panel && snapshot.panel.length
-    ? snapshot.panel.length
-    : (snapshot.models[0]?.aiTotal ?? 6);
   const panelLine = snapshot.panel && snapshot.panel.length
-    ? `GenRank 답변 AI ${snapshot.panel.length}곳: ${snapshot.panel.map((p) => (p.provider ? `${p.name}(${p.provider})` : p.name)).join(' · ')}`
-    : `GenRank 답변 AI ${panelCount}곳`;
+    ? `GenRank 답변 AI: ${snapshot.panel.map((p) => (p.provider ? `${p.name}(${p.provider})` : p.name)).join(' · ')}`
+    : 'GenRank 답변 AI';
 
   // 출처·조사 기준 설명 — 측정 주와 AI 이름, 어떤 답변을 셌는지·발볼 넓은 사이즈 여부를 언제 확인했는지.
   const sourceNote = crossSourceNote(snapshot);

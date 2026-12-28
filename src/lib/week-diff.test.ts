@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { AnswerEvidence, PanelModel, QuestionSummary, RecommendationModel, Snapshot, SnapshotStats } from '../data/types';
 import { dataSnapshots } from '../data/week-history';
-import { diffWeeks, pickWeekPair } from './week-diff';
+import { daysBetween, diffWeeks, pickWeekPair, previousWeekLabel } from './week-diff';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dataOf = (file: string): Snapshot =>
@@ -339,7 +339,7 @@ describe('실제 2026-52주 vs 2026-53주 스냅샷 자동 비교', () => {
     expect(d.questionCount).toBe(6);
   });
 
-  it('AI 6곳별 비율 변화가 실측과 맞고, 합이 전체 수치와 일치한다', () => {
+  it('AI별 비율 변화가 실측과 맞고, 합이 전체 수치와 일치한다', () => {
     expect(d.aiChanges).toHaveLength(6);
     const byName = Object.fromEntries(d.aiChanges.map((r) => [r.name, r]));
     expect(byName['Naver AI Tab']?.wide).toMatchObject({ prevPct: 50, currPct: 33, deltaPct: -17, direction: 'down' });
@@ -367,5 +367,55 @@ describe('실제 2026-52주 vs 2026-53주 스냅샷 자동 비교', () => {
     const pair53 = pickWeekPair(dataSnapshots, '2026-12-27');
     expect(pair53?.previous.meta.weekStart).toBe('2026-12-20');
     expect(pair53?.current.meta.weekStart).toBe('2026-12-27');
+  });
+});
+
+describe('daysBetween · previousWeekLabel — 7일 간격과 측정 누락 구분', () => {
+  it('두 weekStart 사이 일수를 UTC 날짜로 센다', () => {
+    expect(daysBetween('2026-12-20', '2026-12-27')).toBe(7);
+    expect(daysBetween('2026-12-13', '2026-12-27')).toBe(14);
+    expect(daysBetween('2026-12-27', '2026-12-27')).toBe(0);
+    expect(daysBetween('not-a-date', '2026-12-27')).toBe(0);
+  });
+
+  it('7일이면 지난주, 아니면 직전 측정 주(N일 전)로 부른다', () => {
+    expect(previousWeekLabel({ weekStart: '2026-12-20' }, { weekStart: '2026-12-27' })).toBe('지난주');
+    expect(previousWeekLabel({ weekStart: '2026-12-13' }, { weekStart: '2026-12-27' })).toBe('직전 측정 주(14일 전)');
+    expect(previousWeekLabel({ weekStart: '2026-12-25' }, { weekStart: '2026-12-27' })).toBe('직전 측정 주(2일 전)');
+  });
+
+  it('diffWeeks가 두 측정 주 간격(dayGap)을 계산해 들고 온다', () => {
+    const a = snapOf('2026-51주', '2026-12-13', [modelOf('a', 'A', 'B')]);
+    const b = snapOf('2026-53주', '2026-12-27', [modelOf('a', 'A', 'B')]);
+    expect(diffWeeks(a, b).dayGap).toBe(14);
+    expect(diffWeeks(b, snapOf('2026-54주', '2027-01-03', [modelOf('a', 'A', 'B')])).dayGap).toBe(7);
+  });
+
+  it('두 주의 methodologyVersion을 담는다', () => {
+    const prevS = snapOf('2026-52주', '2026-12-20', [modelOf('a', 'A', 'B')]);
+    prevS.meta.methodologyVersion = '7.2';
+    const currS = snapOf('2026-53주', '2026-12-27', [modelOf('a', 'A', 'B')]);
+    const d = diffWeeks(prevS, currS);
+    expect(d.previous.methodologyVersion).toBe('7.2');
+    expect(d.current.methodologyVersion).toBe('7.3');
+  });
+
+  it('이전 주에 답이 없어 비교할 수 없는 AI는 comparable=false로 남는다', () => {
+    const prevNoAnswers = snapOf('2026-52주', '2026-12-20', [modelOf('a', 'A', 'B')], { panel, answers: [] });
+    const currAnswers = [
+      answerOf('ai-a', 'q1', true, true),
+      answerOf('ai-a', 'q2', true, false),
+      answerOf('ai-b', 'q1', true, false),
+      answerOf('ai-b', 'q2', false, false),
+    ];
+    const currWithAnswers = snapOf('2026-53주', '2026-12-27', [modelOf('a', 'A', 'B')], { panel, answers: currAnswers });
+    const d = diffWeeks(prevNoAnswers, currWithAnswers);
+    expect(d.aiChanges).toHaveLength(2);
+    for (const row of d.aiChanges) {
+      expect(row.wide.comparable).toBe(false);
+      expect(row.grade.comparable).toBe(false);
+      expect(row.wide.prevTotal).toBe(0);
+      expect(row.wide.currTotal).toBe(2);
+    }
   });
 });

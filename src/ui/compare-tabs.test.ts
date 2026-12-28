@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COMPARE_TAB_KEYS, compareTabState, type CompareTabKey } from './compare-tabs';
 import { GRADE_GLOSS_LINE, GRADE_GLOSS_TEXT } from './gloss';
 
-describe('compareTabState — AI 6곳 비교 | 브랜드별 비교 | 지난주 변화 전환 탭', () => {
+describe('compareTabState — AI별 비교 | 브랜드별 비교 | 지난주 변화 전환 탭', () => {
   it('고른 탭만 보이고 나머지 탭은 숨긴다', () => {
     expect(compareTabState('ai')).toEqual({
       ai: { selected: true, hidden: false },

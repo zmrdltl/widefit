@@ -220,7 +220,7 @@ function modelSummaryHtml(model, snapshot) {
   const wideText = options.length > 0
     ? `발볼 넓은 사이즈: ${options.join(' · ')}${range ? ` · ${range}` : ''} (${mock ? '샘플' : phrase ?? tierLabel})`
     : `발볼 넓은 사이즈: ${mock ? '확인 못 함 (샘플)' : absenceValueOf(model.wide)}`;
-  const metaText = `${model.brand} · AI ${model.aiTotal}곳 중 ${model.aiCount}곳 언급${model.bestRank != null ? ` · 최고 ${model.bestRank}위` : ''} · 질문 ${model.appearances?.length ?? 0}개 답변에서 언급`;
+  const metaText = `${model.brand} · AI 추천 ${model.aiCount}회${model.bestRank != null ? ` · 최고 ${model.bestRank}위` : ''} · 질문 ${model.appearances?.length ?? 0}개 답변에서 언급`;
 
   let evidenceHtml = `<p class="route-evidence" data-tier="${escapeHtml(tier)}">근거: ${escapeHtml(view.metaText)}`;
   if (view.link) {
@@ -300,9 +300,8 @@ function questionSummaryHtml(question, snapshot) {
 function widthSummaryHtml(def, snapshot) {
   const list = modelsForGrade(snapshot.models ?? [], 'men', def.grade);
   const c = evidenceCountsForGrade(snapshot.models ?? [], 'men', def.grade);
-  const panel = snapshot.panel?.length ?? snapshot.models?.[0]?.aiTotal ?? 6;
   const other = WIDTH_LANDING_PAGES.find((d) => d.key !== def.key);
-  const metaText = `남성 ${def.code}(${def.name}) 기준 · AI ${panel}곳 중 2곳 이상이 언급한 러닝화 ${snapshot.models?.length ?? 0}개 중 · 측정 주 ${snapshot.meta?.weekStart ?? ''}`;
+  const metaText = `남성 ${def.code}(${def.name}) 기준 · AI가 추천한 러닝화 ${snapshot.models?.length ?? 0}개 중 · 측정 주 ${snapshot.meta?.weekStart ?? ''}`;
   const lead = `발볼 넓은 사이즈가 확인된 모델 ${list.length}개예요. ${evidenceBreakdownLine(c)}.`;
   return (
     `<section class="route-panel" data-route-kind="width" aria-labelledby="route-title">` +
@@ -322,8 +321,7 @@ function widthSummaryHtml(def, snapshot) {
 }
 
 function brandSummaryHtml(row, snapshot) {
-  const panel = snapshot.panel?.length ?? snapshot.models?.[0]?.aiTotal ?? 6;
-  const metaText = `${row.brand} 러닝화 ${row.total}개 · 남성 2E 기준 확인 ${row.confirmed}개(${row.pct}%) · AI ${panel}곳 중 2곳 이상이 언급한 러닝화 ${snapshot.models?.length ?? 0}개 안에서 · 측정 주 ${snapshot.meta?.weekStart ?? ''}`;
+  const metaText = `${row.brand} 러닝화 ${row.total}개 · 남성 2E 기준 확인 ${row.confirmed}개(${row.pct}%) · AI가 추천한 러닝화 ${snapshot.models?.length ?? 0}개 안에서 · 측정 주 ${snapshot.meta?.weekStart ?? ''}`;
   const breakdown = `제조사 공식 ${row.official}개 · 판매처 참고 ${row.retailer}개 · 과거 확인 ${row.pastRecord}개 · 확인 못 함 ${row.unconfirmed}개 · 없음 ${row.none}개`;
   return (
     `<section class="route-panel" data-route-kind="brand" aria-labelledby="route-title">` +
