@@ -2,9 +2,9 @@
 
 - 직전 제출: 커밋 `f446692d` · 영상 `X4LFJTc7904` · **실제 재심사 57.3 / 80** (트랙 평균 56.9, 2026-12-29 00:41 KST) — 모의채점 69.8 대비 -12.5
 - 실제 6인 AI 심사위원 점수: Claude 52 · GPT 52 · Gemini 60 · JEV 51 · Drex 54 · Liquid 74
-- **이번 복구 커밋: `bc13f53a9890370d742b3fedbba367dfa43e9a54`** (기능·문서 `ecfcb3fd7be5c121fead6287a416a63e0c63b37f` + README 실측 표·라이브 스크린샷 `bc13f53a…`)
+- **이번 복구 커밋: `bc13f53a9890370d742b3fedbba367dfa43e9a54`** (기능·문서 `ecfcb3fd7be5c121fead6287a416a63e0c63b37f` + README 실측 표·라이브 스크린샷 `bc13f53a…`) — 그 뒤 이 초안 문서 커밋 `380b645c754d1fbb70132782865f5d979c9c6013`이 최종 HEAD
   - GitHub: https://github.com/zmrdltl/widefit/commit/bc13f53a9890370d742b3fedbba367dfa43e9a54
-  - Actions(테스트·빌드·Pages 배포): **success** — run `52332266824`(ecfcb3f) · run `52333012967`(bc13f53) 둘 다 success
+  - Actions(테스트·빌드·Pages 배포): **success** — run `52332266824`(ecfcb3f) · `52333012967`(bc13f53) · `52333353963`(380b645) 모두 success
   - 테스트: `npm test` **32파일 405 passed + 48 skipped (453)** · CI 404 passed + 49 skipped · `npm run typecheck` 통과 · `npm run build` 성공(정적 45페이지 + 별칭 리다이렉트 4 + 404 · sitemap 46 · `public/og` 45장)
   - **GenRank 제출 폼 교체 제출은 하지 않았어요** — 나니님 최종 승인 대기. 커밋·배포·작품 설명 초안까지만 함
   - 슬랙 #앵벌이 공유 없음(메인 보고만)
