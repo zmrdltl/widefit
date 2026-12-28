@@ -32,7 +32,10 @@ import {
 const live = liveJson as unknown as Snapshot;
 const mock = mockJson as unknown as Snapshot;
 
-describe('실제 응답 스냅샷 (snapshot.json, LIVE)', () => {
+/** 2026-52주(2026-12-20) 기준선 스냅샷에서만 도는 고정 수치 회귀 테스트. 새 주 데이터에서는 건너뛰고 아래 일반 불변조건만 돈다. */
+const IS_BASELINE_WEEK = live.meta.edition === '2026-52주' && live.meta.weekStart === '2026-12-20';
+
+describe.skipIf(!IS_BASELINE_WEEK)('실제 응답 스냅샷 고정 회귀 (2026-52주, snapshot.json, LIVE)', () => {
   it('출처·측정 주·모드가 실데이터로 표시된다', () => {
     expect(live.meta.mode).toBe('LIVE');
     expect(live.meta.mockLabel).toBeNull();
@@ -652,6 +655,161 @@ describe('실제 응답 스냅샷 (snapshot.json, LIVE)', () => {
   it('패널·출처 링크가 있다', () => {
     expect(live.panel?.map((p) => p.name)).toContain('GPT-6 Luna');
     expect(live.panel?.length).toBe(6);
+    expect(live.sources.some((s) => s.url.includes('/c/products-sports-running'))).toBe(true);
+    expect(live.sources.some((s) => s.url.includes('/q/fashion-shoes-best-wide-feet'))).toBe(true);
+  });
+});
+
+describe('실제 응답 스냅샷 일반 불변조건 (측정 주가 바뀌어도 유지)', () => {
+  it('meta: LIVE·GenRank.com·달력 날짜 weekStart(일요일)·YYYY-NN주 edition·필수 필드', () => {
+    expect(live.meta.mode).toBe('LIVE');
+    expect(live.meta.mockLabel).toBeNull();
+    expect(live.meta.source).toBe('GenRank.com');
+    const weekStart = live.meta.weekStart;
+    expect(weekStart).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const d = new Date(`${weekStart}T00:00:00Z`);
+    expect(Number.isNaN(d.getTime())).toBe(false);
+    expect(d.toISOString().slice(0, 10)).toBe(weekStart);
+    expect(d.getUTCDay()).toBe(0); // GenRank 측정 주 시작은 일요일
+    expect(live.meta.edition).toMatch(/^\d{4}-\d{1,2}주$/);
+    expect(live.meta.edition.startsWith(weekStart.slice(0, 4))).toBe(true);
+    expect(live.meta.weekLabel.length).toBeGreaterThan(0);
+    expect(live.meta.methodologyVersion.length).toBeGreaterThan(0);
+    expect(Number.isNaN(new Date(live.meta.fetchedAt).getTime())).toBe(false);
+  });
+
+  it('스냅샷 어디에도 비밀값·금지 문자열이 없다', () => {
+    const text = JSON.stringify(live).toLowerCase();
+    expect(text).not.toContain('grk_');
+    expect(text).not.toContain('authorization');
+    expect(text).not.toContain('meenseek');
+  });
+
+  it('질문: 최소 1개 이상, 역할은 shoe·gear·wide 중 하나이고 GenRank 질문 주소·slug가 있다', () => {
+    expect(live.questions.length).toBeGreaterThan(0);
+    for (const q of live.questions) {
+      expect(['shoe', 'gear', 'wide']).toContain(q.role ?? 'shoe');
+      expect(q.url.startsWith('https://www.genrank.com/ko-kr/q/')).toBe(true);
+      expect(q.slug).toBeTruthy();
+      expect(q.responsesTotal).toBeGreaterThanOrEqual(0);
+    }
+    expect(live.questions.some((q) => (q.role ?? 'shoe') === 'shoe')).toBe(true);
+  });
+
+  it('모델: 엔티티 slug 중복 0건 · AI 호명 수 내림차순 · aiIds 길이 = aiCount · panel 안의 AI만', () => {
+    expect(live.models.length).toBeGreaterThan(0);
+    expect(new Set(live.models.map((m) => m.entitySlug)).size).toBe(live.models.length);
+    const panelIds = new Set((live.panel ?? []).map((p) => p.id));
+    const panelCount = live.panel?.length ?? live.models[0]?.aiTotal ?? 6;
+    const minAi = live.stats?.minAiCount ?? 2;
+    let prev = Number.POSITIVE_INFINITY;
+    for (const m of live.models) {
+      expect(m.aiCount).toBeLessThanOrEqual(prev);
+      prev = m.aiCount;
+      expect(m.aiTotal).toBe(panelCount);
+      expect(m.aiCount).toBeGreaterThanOrEqual(minAi);
+      expect(m.url.startsWith('https://www.genrank.com/ko-kr/e/')).toBe(true);
+      expect(Array.isArray(m.aiIds)).toBe(true);
+      expect(m.aiIds?.length).toBe(m.aiCount);
+      for (const id of m.aiIds ?? []) expect(panelIds.has(id)).toBe(true);
+    }
+  });
+
+  it('발볼 근거: 확인한 모델은 https 근거 URL·확인일이 있고, 옵션이 있는 모델에만 입증 범위 메모가 있다 · 원본 확인표와 같다', () => {
+    const verified = live.models.filter((m) => m.wide.verified);
+    expect(verified.length).toBeGreaterThan(0);
+    for (const m of verified) {
+      expect(m.wide.sourceUrl).toMatch(/^https:\/\//);
+      expect(m.wide.checkedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+    const knownStatus = new Set(['ok', 'closed', 'blocked', 'timeout']);
+    for (const m of live.models) {
+      if (m.wide.linkStatus != null) expect(knownStatus.has(m.wide.linkStatus)).toBe(true);
+      const hasScope = typeof m.wide.evidenceScope === 'string' && m.wide.evidenceScope.length > 0;
+      expect(hasScope).toBe(m.wide.options.some((o) => o.trim().length > 0));
+    }
+    // 원본 확인표(data/wide-options.json)와 스냅샷의 링크 상태·범위·메모·등급이 같다
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const audit = JSON.parse(readFileSync(path.join(root, 'data', 'wide-options.json'), 'utf8')) as {
+      models: Record<
+        string,
+        { linkStatus?: string; evidenceScope?: string; note?: string; optionTier?: unknown; optionEvidence?: unknown }
+      >;
+    };
+    for (const m of live.models) {
+      const rec = audit.models[m.entitySlug as string];
+      expect(rec).toBeDefined();
+      expect(rec?.linkStatus ?? null).toBe(m.wide.linkStatus ?? null);
+      expect(rec?.evidenceScope ?? null).toBe(m.wide.evidenceScope ?? null);
+      expect(rec?.note ?? null).toBe(m.wide.note ?? null);
+      expect(rec?.optionTier ?? null).toEqual(m.wide.optionTier ?? null);
+      expect(rec?.optionEvidence ?? null).toEqual(m.wide.optionEvidence ?? null);
+    }
+  });
+
+  it('집계 정합: 근거 등급 버킷 합 = 모델 수 · 통계·답변 목록·인용 요약이 서로 맞는다', () => {
+    const c = wideOptionCounts(live.models);
+    expect(c.official + c.retailer + c.past_record + c.unconfirmed + c.none + c.otherWide).toBe(live.models.length);
+    const s = live.stats!;
+    expect(s).toBeDefined();
+    const shoeQuestions = live.questions.filter((q) => (q.role ?? 'shoe') === 'shoe');
+    expect(s.shoeQuestionCount).toBe(shoeQuestions.length);
+    expect(s.shoeAnswers).toBe(shoeQuestions.reduce((n, q) => n + q.responsesTotal, 0));
+    const wideQuestions = live.questions.filter((q) => q.role === 'wide');
+    expect(s.wideAnswers).toBe(wideQuestions.reduce((n, q) => n + q.responsesTotal, 0));
+    expect(s.shoeWideAny).toBeLessThanOrEqual(s.shoeAnswers);
+    expect(s.shoeWideGrade).toBeLessThanOrEqual(s.shoeWideAny);
+    expect(s.minAiCount).toBeGreaterThanOrEqual(1);
+    expect(Array.isArray(live.answers)).toBe(true);
+    expect((live.answers ?? []).length).toBe(s.shoeAnswers);
+    const every = new Set((live.answers ?? []).flatMap((a) => a.modelSlugs));
+    expect(every.size).toBe(live.models.length);
+    expect(live.unspoken.length).toBeGreaterThan(0);
+    for (const f of live.unspoken) {
+      expect(f.statement.endsWith('.')).toBe(true);
+      expect(/[.?]$/.test(f.basis)).toBe(true);
+      expect(f.statement).not.toMatch(/습니다|입니다|합니다/);
+      expect(f.basis).not.toMatch(/습니다|입니다|합니다/);
+    }
+    expect(live.citationSummary).toBeDefined();
+    const cs = live.citationSummary!;
+    expect(cs.total).toBeGreaterThan(0);
+    expect(cs.answersWithCitations).toBeLessThanOrEqual(cs.answersTotal);
+    expect(cs.distinctDomains).toBeGreaterThan(0);
+    expect(cs.topDomains.length).toBeGreaterThan(0);
+    expect(cs.types.length).toBeGreaterThan(0);
+  });
+
+  it('옵션 레코드 정합: 옵션이 있는 모든 모델의 optionEvidence 레코드가 tier·링크 계약을 지킨다', () => {
+    const tiers = new Set(['official', 'retailer', 'past_record', 'unconfirmed']);
+    const optionModels = live.models.filter((m) => m.wide.options.some((o) => o.trim().length > 0));
+    expect(optionModels.length).toBeGreaterThan(0);
+    for (const m of optionModels) {
+      const evidence = m.wide.optionEvidence;
+      expect(evidence, m.entitySlug ?? m.id).toBeTruthy();
+      for (const opt of m.wide.options) {
+        const bySex = evidence![opt];
+        expect(bySex, `${m.entitySlug} ${opt}`).toBeTruthy();
+        for (const [sexKey, rec] of Object.entries(bySex!)) {
+          expect(rec).toBeTruthy();
+          expect(tiers.has(rec!.tier)).toBe(true);
+          if (rec!.tier === 'official') expect(rec!.url, `${m.entitySlug} ${opt} ${sexKey}`).toMatch(/^https:\/\//);
+          if (rec!.url) {
+            expect(rec!.label).toBeTruthy();
+            expect(evidenceRecordLinkText(rec)).toBe(rec!.label);
+          } else {
+            expect(evidenceRecordLinkText(rec)).toBe('참고 근거 원문 미확인');
+          }
+          const tierMap = m.wide.optionTier as unknown as Record<string, Record<string, string>> | null | undefined;
+          expect(rec!.tier).toBe(tierMap?.[opt]?.[sexKey] ?? 'unconfirmed');
+        }
+      }
+    }
+  });
+
+  it('패널·출처 링크가 있다', () => {
+    expect(live.panel?.length).toBeGreaterThan(0);
+    expect(live.sources.length).toBeGreaterThan(0);
     expect(live.sources.some((s) => s.url.includes('/c/products-sports-running'))).toBe(true);
     expect(live.sources.some((s) => s.url.includes('/q/fashion-shoes-best-wide-feet'))).toBe(true);
   });

@@ -5,8 +5,10 @@ import { describe, expect, it } from 'vitest';
 import html from '../../index.html?raw';
 import liveJson from './snapshot.json';
 import type { Snapshot } from './types';
-import { buildRobots, buildSitemap, buildSnapshotMeta, SITE_URL } from '../../scripts/write-seo-files.mjs';
+import { buildRobots, buildSitemap, buildSnapshotMeta, syncIndexHtmlMeta, SITE_URL } from '../../scripts/write-seo-files.mjs';
 import {
+  BRAND_ALIASES,
+  GENRANK_RUNNING_CATEGORY_URL,
   WIDTH_LANDING_PAGES,
   brandSlug,
   brandWideStats,
@@ -25,6 +27,7 @@ import {
 } from '../../scripts/lib/page-meta.mjs';
 import {
   brandCanonical,
+  renderBrandAliasPage,
   renderBrandPage,
   renderModelPage,
   renderNotFoundPage,
@@ -39,6 +42,8 @@ const pub = (name: string) => readFileSync(path.join(ROOT, 'public', name), 'utf
 const pubBytes = (name: string) => readFileSync(path.join(ROOT, 'public', name));
 const modelUrlOf = (slug: string) => `${SITE_URL}model/${encodeURIComponent(slug)}/`;
 const questionUrlOf = (slug: string) => `${SITE_URL}question/${encodeURIComponent(slug)}/`;
+/** 2026-52주 기준선에서만 도는 고정 수치 회귀. 새 주에서는 아래 일반 불변조건만 돈다. */
+const IS_BASELINE_WEEK = live.meta.edition === '2026-52주' && live.meta.weekStart === '2026-12-20';
 
 describe('검색·공유 파일 (public/)', () => {
   it('robots.txt — 전체 허용, noindex/차단 없음, 사이트맵 주소 포함', () => {
@@ -51,13 +56,12 @@ describe('검색·공유 파일 (public/)', () => {
     expect(robots.toLowerCase()).not.toContain('noindex');
   });
 
-  it('sitemap.xml — 첫 화면 + 발볼 등급 2 + 주요 브랜드 5 + 모델 28 + 질문 8 = 44개 정적 주소', () => {
+  it('sitemap.xml — 첫 화면 + 발볼 등급 + 주요 브랜드 + 모델 + 질문의 정적 주소가 모두 들어 있다 [일반]', () => {
     const sitemap = pub('sitemap.xml');
     expect(sitemap).toBe(buildSitemap(live));
     expect(sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     expect(locs.length).toBe(1 + WIDTH_LANDING_PAGES.length + majorBrandRows(live).length + live.models.length + live.questions.length);
-    expect(locs.length).toBe(44);
     expect(locs[0]).toBe(SITE_URL);
     for (const def of WIDTH_LANDING_PAGES) {
       expect(locs).toContain(widthCanonical(def.key));
@@ -65,8 +69,13 @@ describe('검색·공유 파일 (public/)', () => {
     for (const row of majorBrandRows(live)) {
       expect(locs).toContain(brandCanonical(row.slug));
     }
-    // 모델이 1개뿐인 브랜드는 전용 페이지를 만들지 않는다
-    expect(locs).not.toContain(brandCanonical(brandSlug('리복')));
+    // 모델이 1개뿐인 브랜드는 전용 페이지·sitemap에 넣지 않는다
+    const minorBrand = brandWideStats(live).find((r) => !r.major);
+    if (minorBrand) expect(locs).not.toContain(brandCanonical(minorBrand.slug));
+    // 영문 브랜드 예상 주소 별칭은 sitemap에 넣지 않는다(대표 한글 주소만)
+    for (const alias of Object.keys(BRAND_ALIASES)) {
+      expect(locs).not.toContain(`${SITE_URL}brand/${alias}/`);
+    }
     for (const m of live.models) {
       expect(locs).toContain(modelUrlOf(m.entitySlug ?? m.id));
     }
@@ -76,17 +85,25 @@ describe('검색·공유 파일 (public/)', () => {
     // 예전 query 주소(?model=·?question=)는 sitemap에 남기지 않는다
     expect(sitemap).not.toContain('?model=');
     expect(sitemap).not.toContain('?question=');
-    expect(sitemap).toContain('<lastmod>2026-12-25</lastmod>');
+    expect(sitemap).toContain(`<lastmod>${String(live.meta.fetchedAt).slice(0, 10)}</lastmod>`);
   });
 
-  it('snapshot-meta.json — 스냅샷의 측정 주와 같다(새 주 확인용)', () => {
+  it.skipIf(!IS_BASELINE_WEEK)('sitemap.xml — 2026-52주 정적 주소 44개 (첫 화면 1 + 발볼 2 + 브랜드 5 + 모델 28 + 질문 8) [고정]', () => {
+    const locs = [...pub('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    expect(locs.length).toBe(44);
+    expect(locs).not.toContain(brandCanonical(brandSlug('리복')));
+    expect(pub('sitemap.xml')).toContain('<lastmod>2026-12-25</lastmod>');
+  });
+
+  it('snapshot-meta.json — 스냅샷의 측정 주와 같다(새 주 확인용) [일반]', () => {
     const text = pub('snapshot-meta.json');
     expect(text).toBe(buildSnapshotMeta(live));
     const meta = JSON.parse(text) as Record<string, unknown>;
     expect(meta.edition).toBe(live.meta.edition);
-    expect(meta.weekStart).toBe('2026-12-20');
+    expect(meta.weekStart).toBe(live.meta.weekStart);
     expect(meta.weekLabel).toBe(live.meta.weekLabel);
     expect(meta.modelCount).toBe(live.models.length);
+    expect(meta.questionCount).toBe(live.questions.length);
   });
 
   it('og-image.png — 실제 PNG 1200×630', () => {
@@ -103,8 +120,36 @@ describe('검색·공유 파일 (public/)', () => {
   });
 });
 
-describe('스냅샷 와이드 옵션 수치 — 전체 13 · 2E 5 · 4E 2 · 합집합 5', () => {
-  it('snapshot.json에서 다시 세어도 28모델 / 전체 와이드 13 / 정확 2E 5 / 정확 4E 2 / 합집합 5다', () => {
+describe('스냅샷 와이드 옵션 수치 — 직접 센 값과 집계가 맞는다 [일반]', () => {
+  it('snapshot.json에서 직접 세어도 wideOptionStats와 같고 버킷 합이 전체 모델 수와 같다', () => {
+    const stats = wideOptionStats(live);
+    expect(stats.total).toBe(live.models.length);
+    const wideModels = live.models.filter((m) => m.wide.options.some((o) => o.trim().length > 0));
+    expect(stats.wideYes).toBe(wideModels.length);
+    const literal2E = wideModels.filter((m) => m.wide.options.some((o) => /(^|[^a-z0-9])2e([^a-z0-9]|$)/i.test(o.trim())));
+    const literal4E = wideModels.filter((m) => m.wide.options.some((o) => /(^|[^a-z0-9])4e([^a-z0-9]|$)/i.test(o.trim())));
+    expect(stats.exact2E).toBe(literal2E.length);
+    expect(stats.exact4E).toBe(literal4E.length);
+    expect(stats.union2E4E).toBe(new Set([...literal2E, ...literal4E].map((m) => m.id)).size);
+    expect(stats.otherWide).toBe(wideModels.length - stats.union2E4E);
+    // 5버킷 + 다른 폭 옵션만 = 전체 모델 수
+    expect(stats.official + stats.retailer + stats.pastRecord + stats.unconfirmed + stats.none + stats.otherGradeWide).toBe(
+      stats.total,
+    );
+  });
+
+  it('설명 문구는 스냅샷 수치와 근거 등급으로 만들고 와이드 옵션이라는 말을 쓰지 않는다 [일반]', () => {
+    const desc = buildSiteDescription(live);
+    const stats = wideOptionStats(live);
+    expect(desc).toContain(`러닝화 ${stats.total}개 중`);
+    expect(desc).toContain(
+      `발볼 넓은 사이즈 옵션이 있는 ${stats.wideYes}개 모델(제조사 공식 ${stats.official}개·판매처 참고 ${stats.retailer}개·과거 확인 ${stats.pastRecord}개, 이 중 2E ${stats.exact2E}개·4E ${stats.exact4E}개 중복 포함)`,
+    );
+    expect(desc).not.toContain('2E·4E)가 확인된');
+    expect(desc).not.toContain('와이드 옵션');
+  });
+
+  it.skipIf(!IS_BASELINE_WEEK)('2026-52주 고정: 전체 28 · 와이드 13 · 정확 2E 5 · 4E 2 · 합집합 5 · 기타 8 · 버킷 5·7·1·10·5 [고정]', () => {
     const stats = wideOptionStats(live);
     expect(stats.total).toBe(28);
     expect(stats.wideYes).toBe(13);
@@ -112,38 +157,20 @@ describe('스냅샷 와이드 옵션 수치 — 전체 13 · 2E 5 · 4E 2 · 합
     expect(stats.exact4E).toBe(2);
     expect(stats.union2E4E).toBe(5);
     expect(stats.otherWide).toBe(8);
-    // 2E 5개와 4E 2개는 13개 전체가 아니라 그중 일부다 (7개로 세지 않는다)
     expect(stats.exact2E + stats.exact4E).not.toBe(stats.union2E4E);
     expect(stats.exact2E + stats.exact4E).toBe(7);
     expect(stats.union2E4E).not.toBe(7);
-    // 직접 원본에서 센 값과 같다
-    const wideModels = live.models.filter((m) => m.wide.options.some((o) => o.trim().length > 0));
-    expect(wideModels.length).toBe(13);
-    const literal2E = wideModels.filter((m) => m.wide.options.some((o) => /(^|[^a-z0-9])2e([^a-z0-9]|$)/i.test(o.trim())));
-    const literal4E = wideModels.filter((m) => m.wide.options.some((o) => /(^|[^a-z0-9])4e([^a-z0-9]|$)/i.test(o.trim())));
-    expect(literal2E.length).toBe(5);
-    expect(literal4E.length).toBe(2);
-    expect(new Set([...literal2E, ...literal4E].map((m) => m.id)).size).toBe(5);
-  });
-
-  it('설명 문구는 스냅샷 수치와 근거 등급으로 만들고 13개=2E·4E라고 잘못 말하지 않는다', () => {
+    expect([stats.official, stats.retailer, stats.pastRecord, stats.unconfirmed, stats.none]).toEqual([5, 7, 1, 10, 5]);
     const desc = buildSiteDescription(live);
-    expect(desc).toContain('러닝화 28개 중');
     expect(desc).toContain(
       '발볼 넓은 사이즈 옵션이 있는 13개 모델(제조사 공식 5개·판매처 참고 7개·과거 확인 1개, 이 중 2E 5개·4E 2개 중복 포함)',
     );
-    expect(desc).not.toContain('2E·4E)가 확인된 13개');
     expect(desc).not.toContain('2E 7개');
-    expect(desc).not.toContain('와이드 옵션');
-    // 5버킷 합이 28과 같다
-    const stats = wideOptionStats(live);
-    expect(stats.official + stats.retailer + stats.pastRecord + stats.unconfirmed + stats.none + stats.otherGradeWide).toBe(28);
-    expect([stats.official, stats.retailer, stats.pastRecord, stats.unconfirmed, stats.none]).toEqual([5, 7, 1, 10, 5]);
   });
 });
 
 describe('index.html — 검색·공유 메타', () => {
-  it('description · og:description · twitter:description · JSON-LD 4곳이 스냅샷 기반 같은 문구다', () => {
+  it('description · og:description · twitter:description · JSON-LD 4곳이 스냅샷 기반 같은 문구다 [일반]', () => {
     const desc = buildSiteDescription(live);
     const metaDesc = html.match(/<meta\s+name="description"\s+content="([^"]*)"\s*\/>/)?.[1];
     const ogDesc = html.match(/<meta\s+property="og:description"\s+content="([^"]*)"\s*\/>/)?.[1];
@@ -156,6 +183,29 @@ describe('index.html — 검색·공유 메타', () => {
     const data = JSON.parse(ld![1]!) as { '@graph': Array<Record<string, unknown>> };
     const app = data['@graph'].find((g) => g['@type'] === 'WebApplication')!;
     expect(app.description).toBe(desc);
+  });
+
+  it('syncIndexHtmlMeta: 새 주 스냅샷을 주면 index.html 4곳 설명·JSON-LD 측정 주가 새 스냅샷 값으로 바뀐다(멱등) [일반]', () => {
+    const fake = JSON.parse(JSON.stringify(live)) as Snapshot;
+    fake.meta.edition = '2027-01주';
+    fake.meta.weekStart = '2026-12-27';
+    fake.meta.methodologyVersion = '7.3';
+    const synced = syncIndexHtmlMeta(html, fake);
+    const desc = buildSiteDescription(fake);
+    expect(synced.match(/<meta\s+name="description"\s+content="([^"]*)"\s*\/>/)?.[1]).toBe(desc);
+    expect(synced.match(/<meta\s+property="og:description"\s+content="([^"]*)"\s*\/>/)?.[1]).toBe(desc);
+    expect(synced.match(/<meta\s+name="twitter:description"\s+content="([^"]*)"\s*\/>/)?.[1]).toBe(desc);
+    const ld = JSON.parse(synced.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]!) as {
+      '@graph': Array<Record<string, unknown>>;
+    };
+    const app = ld['@graph'].find((g) => g['@type'] === 'WebApplication')!;
+    expect(app.description).toBe(desc);
+    const dataset = app.isBasedOn as Record<string, unknown>;
+    expect(dataset['@type']).toBe('Dataset');
+    expect(String(dataset.name)).toContain('2026-12-27 주');
+    expect(String(dataset.name)).toContain('방법론 7.3');
+    // 멱등 — 두 번 돌려도 같다
+    expect(syncIndexHtmlMeta(synced, fake)).toBe(synced);
   });
 
   it('canonical · og:image(절대 주소, 1200×630) · twitter:card · og:url', () => {
@@ -184,15 +234,19 @@ describe('index.html — 검색·공유 메타', () => {
     expect(JSON.stringify(app)).toContain('GenRank.com');
     const site = data['@graph'].find((g) => g['@type'] === 'WebSite')!;
     expect(site.url).toBe(SITE_URL);
+    const dataset = app.isBasedOn as Record<string, unknown>;
+    expect(dataset['@type']).toBe('Dataset');
+    expect(String(dataset.name)).toContain(live.meta.weekStart);
+    expect(dataset.url).toBe(GENRANK_RUNNING_CATEGORY_URL);
   });
 
   it('첫 HTML에 GenRank.com 질문·카테고리 직행 링크가 있다(스크립트 없이도 보임)', () => {
     const links = [...html.matchAll(/href="(https:\/\/www\.genrank\.com\/ko-kr\/[^"]+)"/g)].map((m) => m[1]);
-    expect(links.length).toBeGreaterThanOrEqual(10);
+    expect(links.length).toBeGreaterThanOrEqual(live.questions.length + 2);
     for (const q of live.questions) {
       expect(links).toContain(q.url);
     }
-    expect(links).toContain('https://www.genrank.com/ko-kr/c/products-sports-running');
+    expect(links).toContain(GENRANK_RUNNING_CATEGORY_URL);
     expect(links).toContain('https://www.genrank.com/ko-kr/c/products-fashion-shoes');
   });
 
@@ -203,9 +257,57 @@ describe('index.html — 검색·공유 메타', () => {
     expect(hero).toContain('데모 사진으로 바로 해보기');
     expect(hero).toContain('href="#revisit"');
   });
+
+  it('섹션 순서: 01 발 재기 도구가 데이터 카드(인사이트·비교)보다 먼저 나오고, 비교는 AI/브랜드 전환 탭 하나로 묶는다', () => {
+    const order = ['id="measure"', 'id="cross"', 'id="unspoken"', 'id="card"', 'id="insight-root"', 'id="compare-root"', 'id="revisit-root"'];
+    let prev = -1;
+    for (const marker of order) {
+      const at = html.indexOf(marker);
+      expect(at, marker).toBeGreaterThan(prev);
+      prev = at;
+    }
+    expect(html).toContain('data-compare-tab="ai"');
+    expect(html).toContain('data-compare-tab="brand"');
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain('>AI 6곳 비교</button>');
+    expect(html).toContain('>브랜드별 비교</button>');
+    // 2E·4E 첫 등장(03 구매 전 꼭 확인할 것 안내) 바로 뒤에 한 줄 풀이가 붙는다
+    expect(html).toContain('2E = 넓음 · 4E = 아주 넓음');
+    const bodyHtml = html.slice(html.indexOf('<main>'));
+    const firstMention = bodyHtml.indexOf('2E·4E');
+    const glossAt = bodyHtml.indexOf('2E = 넓음 · 4E = 아주 넓음');
+    expect(firstMention).toBeGreaterThan(0);
+    expect(glossAt).toBeGreaterThan(firstMention);
+    expect(glossAt - firstMention).toBeLessThan(500);
+  });
 });
 
-describe('정적 모델·질문 HTML — 고유 제목·canonical·OG·JSON-LD·첫 HTML 요약', () => {
+describe('영문 브랜드 별칭 주소 — 안내 리다이렉트 HTML', () => {
+  it('BRAND_ALIASES: nike·hoka·new-balance·adidas → 한글 브랜드 slug', () => {
+    expect(Object.keys(BRAND_ALIASES).sort()).toEqual(['adidas', 'hoka', 'new-balance', 'nike']);
+    expect(BRAND_ALIASES.nike).toBe('나이키');
+    expect(BRAND_ALIASES.hoka).toBe('호카');
+    expect(BRAND_ALIASES['new-balance']).toBe('뉴발란스');
+    expect(BRAND_ALIASES.adidas).toBe('아디다스');
+    expect(brandSlug(BRAND_ALIASES['new-balance'])).toBe('뉴발란스');
+  });
+
+  it('renderBrandAliasPage: meta refresh·canonical·noindex·안내 링크가 대상 한글 브랜드 페이지를 가리킨다 [일반]', () => {
+    for (const [alias, targetBrand] of Object.entries(BRAND_ALIASES) as Array<[string, string]>) {
+      const targetSlug = brandSlug(targetBrand);
+      const page = renderBrandAliasPage(targetSlug, targetBrand);
+      const targetPath = `/widefit/brand/${encodeURIComponent(targetSlug)}/`;
+      expect(page, alias).toContain(`<link rel="canonical" href="${brandCanonical(targetSlug)}" />`);
+      expect(page, alias).toContain('noindex');
+      expect(page, alias).toContain(`http-equiv="refresh" content="0; url=${targetPath}"`);
+      expect(page, alias).toContain(`href="${targetPath}"`);
+      expect(page, alias).toContain(`location.replace(${JSON.stringify(targetPath)})`);
+      expect(page, alias).not.toMatch(/습니다|입니다/);
+    }
+  });
+});
+
+describe.skipIf(!IS_BASELINE_WEEK)('정적 모델·질문 HTML — 2026-52주 고정 회귀 (특정 모델 값)', () => {
   const model = live.models.find((m) => m.entitySlug === '아식스-노바블라스트5')!;
   const noneModel = live.models.find((m) => m.entitySlug === 'nike-alphafly-3-2')!;
   const question = live.questions.find((q) => q.slug === 'sports-running-best-general')!;
@@ -373,6 +475,67 @@ describe('정적 모델·질문 HTML — 고유 제목·canonical·OG·JSON-LD·
       expect(summary).toContain(`/widefit/model/${encodeURIComponent(m.entitySlug ?? m.id)}/`);
     }
   });
+});
+
+describe('정적 모델·질문 HTML — 일반 불변조건 (아무 주 데이터로도 고유 메타·요약을 만든다)', () => {
+  const summaryOf = (page: string) =>
+    page.slice(page.indexOf('<div id="route-root">'), page.indexOf('<div id="cross-table-root">'));
+
+  it('모델 페이지: 고유 title·description·canonical·OG·Twitter·JSON-LD·첫 HTML 요약 [일반]', () => {
+    const picks = [live.models[0]!, live.models[live.models.length - 1]!];
+    for (const model of picks) {
+      const slug = model.entitySlug ?? model.id;
+      const page = renderModelPage(html, model, live);
+      const title = buildModelTitle(model);
+      const desc = buildModelDescription(model, live);
+      const canonical = modelUrlOf(slug);
+      expect(page).toContain(`<title>${title}</title>`);
+      expect(page).toContain(`<meta name="description" content="${desc}" />`);
+      expect(page).toContain(`<link rel="canonical" href="${canonical}" />`);
+      expect(page).toContain(`<meta property="og:url" content="${canonical}" />`);
+      expect(page).toContain(`<meta property="og:title" content="${title}" />`);
+      expect(page).toContain(`<meta name="twitter:title" content="${title}" />`);
+      const ld = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]!) as {
+        '@graph': Array<Record<string, unknown>>;
+      };
+      const webPage = ld['@graph'].find((g) => g['@type'] === 'WebPage')!;
+      expect(webPage.url).toBe(canonical);
+      expect(webPage.name).toBe(title);
+      expect(ld['@graph'].some((g) => g['@type'] === 'BreadcrumbList')).toBe(true);
+      const summary = summaryOf(page);
+      expect(summary).toContain(model.name);
+      expect(summary).toContain('모델 전용 주소');
+      expect(summary).toContain(escapeAttr(model.url));
+      expect(summary).toContain('href="/widefit/"');
+      expect(summary).toContain('전체 목록으로');
+      expect(summary).not.toMatch(/습니다|입니다/);
+    }
+  });
+
+  it('질문 페이지: 고유 제목·canonical·JSON-LD·첫 HTML 요약에 질문과 답변에 나온 모델 링크가 있다 [일반]', () => {
+    const question = live.questions.find((q) => q.slug) ?? live.questions[0]!;
+    const slug = question.slug ?? question.id;
+    const page = renderQuestionPage(html, question, live);
+    const title = buildQuestionTitle(question);
+    const desc = buildQuestionDescription(question);
+    const canonical = questionUrlOf(slug);
+    expect(page).toContain(`<title>${title}</title>`);
+    expect(page).toContain(`<meta name="description" content="${desc}" />`);
+    expect(page).toContain(`<link rel="canonical" href="${canonical}" />`);
+    expect(page).toContain(`<meta property="og:url" content="${canonical}" />`);
+    const ld = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]!) as {
+      '@graph': Array<Record<string, unknown>>;
+    };
+    expect(ld['@graph'].find((g) => g['@type'] === 'WebPage')!.url).toBe(canonical);
+    const summary = summaryOf(page);
+    expect(summary).toContain(question.text);
+    expect(summary).toContain('질문 전용 주소');
+    const related = live.models.filter((m) => m.appearances.some((a) => a.questionId === question.id));
+    for (const m of related) {
+      expect(summary).toContain(m.name);
+      expect(summary).toContain(`/widefit/model/${encodeURIComponent(m.entitySlug ?? m.id)}/`);
+    }
+  });
 
   it('404.html — 루트 앱을 쓰되 noindex로 둔다', () => {
     const page = renderNotFoundPage(html);
@@ -382,7 +545,7 @@ describe('정적 모델·질문 HTML — 고유 제목·canonical·OG·JSON-LD·
   });
 });
 
-describe('발볼 등급·브랜드 정적 랜딩 페이지 — 고유 제목·canonical·OG·JSON-LD·첫 HTML 모델 요약', () => {
+describe.skipIf(!IS_BASELINE_WEEK)('발볼 등급·브랜드 정적 랜딩 페이지 — 2026-52주 고정 회귀', () => {
   const summaryOf = (page: string) => page.slice(page.indexOf('<div id="route-root">'), page.indexOf('<div id="cross-table-root">'));
   const def2E = WIDTH_LANDING_PAGES.find((d) => d.key === '2e')!;
   const def4E = WIDTH_LANDING_PAGES.find((d) => d.key === '4e')!;
@@ -475,6 +638,64 @@ describe('발볼 등급·브랜드 정적 랜딩 페이지 — 고유 제목·ca
     // 모든 주요 브랜드 페이지에 공통으로 남는 것은 없고, 제목은 모두 다르다
     const titles = majorBrandRows(live).map((r) => buildBrandTitle(r));
     expect(new Set(titles).size).toBe(titles.length);
+  });
+});
+
+describe('발볼 등급·브랜드 정적 랜딩 페이지 — 일반 불변조건', () => {
+  const summaryOf = (page: string) => page.slice(page.indexOf('<div id="route-root">'), page.indexOf('<div id="cross-table-root">'));
+
+  it('발볼 등급 페이지: 모델 목록·ItemList 수·고유 메타가 스냅샷과 맞는다 [일반]', () => {
+    for (const def of WIDTH_LANDING_PAGES) {
+      const list = modelsForGrade(live.models, 'men', def.grade);
+      const page = renderWidthPage(html, def, live);
+      expect(page).toContain(`<title>${buildWidthTitle(def, list.length)}</title>`);
+      expect(page).toContain(`<meta name="description" content="${buildWidthDescription(def, list.length, live)}" />`);
+      expect(page).toContain(`<link rel="canonical" href="${widthCanonical(def.key)}" />`);
+      const ld = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]!) as {
+        '@graph': Array<Record<string, unknown>>;
+      };
+      expect(ld['@graph'].find((g) => g['@type'] === 'WebPage')!.url).toBe(widthCanonical(def.key));
+      const itemList = ld['@graph'].find((g) => g['@type'] === 'ItemList') as { numberOfItems: number };
+      expect(itemList.numberOfItems).toBe(list.length);
+      const summary = summaryOf(page);
+      expect(summary).toContain('발볼 등급 전용 주소');
+      for (const m of list) {
+        expect(summary).toContain(m.name);
+        expect(summary).toContain(`/widefit/model/${encodeURIComponent(m.entitySlug ?? m.id)}/`);
+      }
+      expect(summary).toContain(GENRANK_RUNNING_CATEGORY_URL);
+      expect(summary).not.toMatch(/습니다|입니다/);
+    }
+  });
+
+  it('브랜드 페이지: 주요 브랜드마다 고유 제목·canonical·ItemList 수·첫 HTML 모델 요약 [일반]', () => {
+    const rows = majorBrandRows(live);
+    expect(rows.length).toBeGreaterThan(0);
+    const titles = rows.map((r) => buildBrandTitle(r));
+    expect(new Set(titles).size).toBe(titles.length);
+    for (const row of rows) {
+      const page = renderBrandPage(html, row, live);
+      expect(page).toContain(`<title>${buildBrandTitle(row)}</title>`);
+      expect(page).toContain(`<meta name="description" content="${escapeAttr(buildBrandDescription(row, live))}" />`);
+      expect(page).toContain(`<link rel="canonical" href="${brandCanonical(row.slug)}" />`);
+      const ld = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]!) as {
+        '@graph': Array<Record<string, unknown>>;
+      };
+      expect(ld['@graph'].find((g) => g['@type'] === 'WebPage')!.url).toBe(brandCanonical(row.slug));
+      const itemList = ld['@graph'].find((g) => g['@type'] === 'ItemList') as { numberOfItems: number };
+      expect(itemList.numberOfItems).toBe(row.total);
+      const summary = summaryOf(page);
+      expect(summary).toContain('브랜드 전용 주소');
+      for (const m of row.models as Array<{ name: string }>) expect(summary).toContain(m.name);
+      expect(summary).toContain(GENRANK_RUNNING_CATEGORY_URL);
+      expect(summary).not.toMatch(/습니다|입니다/);
+    }
+  });
+
+  it('브랜드 slug 규칙: 영문은 소문자·공백은 하이픈, 한글은 그대로 [일반]', () => {
+    expect(brandSlug('ASICS')).toBe('asics');
+    expect(brandSlug('New Balance')).toBe('new-balance');
+    expect(brandSlug('나이키')).toBe('나이키');
   });
 });
 

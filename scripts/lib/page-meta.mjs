@@ -557,6 +557,20 @@ export function evidenceLinkCounts(snapshot) {
 /** GenRank 모델·질문 링크가 최신 공개 페이지라는 것과 2026-52 고정 원문 링크가 없다는 안내. */
 export const GENRANK_FIXED_SOURCE_NOTE = 'GenRank.com 링크는 현재 공개 페이지예요. 당시 스냅샷 기준 · 고정 원문 링크 미확보';
 
+/** GenRank.com 러닝화 및 러닝 장비 카테고리 공개 페이지 — 데이터 카드 출처 링크·랜딩 페이지가 함께 쓴다. */
+export const GENRANK_RUNNING_CATEGORY_URL = 'https://www.genrank.com/ko-kr/c/products-sports-running';
+
+/**
+ * 영문 브랜드 예상 주소(/brand/nike/ 등) → 실제 한글 브랜드 페이지 slug.
+ * 정적 빌드는 이 별칭 주소에 안내 리다이렉트 HTML을 만들어 404를 막고, sitemap에는 대표 주소만 넣는다.
+ */
+export const BRAND_ALIASES = {
+  nike: '나이키',
+  hoka: '호카',
+  'new-balance': '뉴발란스',
+  adidas: '아디다스',
+};
+
 // ── 브랜드별 발볼 넓은 사이즈 비교 (표본 28개 안 · 남성 2E 기준) ─────────────
 
 /** 브랜드 이름 → 주소용 slug. 한글 브랜드는 그대로 쓰고, 영문 브랜드는 소문자·공백을 하이픈으로 바꾼다. */

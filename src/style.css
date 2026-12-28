@@ -3246,3 +3246,187 @@ html.evidence-open body {
   color: var(--accent-strong);
   background: var(--accent-soft);
 }
+
+/* ── 12차: 2E·4E 한 줄 풀이 · 비교 탭 · 다시 오기 압축 · 꼬리말 접기 ── */
+
+.gloss-line {
+  margin: 8px 0 0;
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--accent-strong);
+}
+
+.compare-band {
+  display: grid;
+  gap: 12px;
+}
+
+.compare-tabs {
+  display: flex;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-tint);
+  padding: 4px;
+}
+
+.compare-tab {
+  flex: 1 1 0;
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.compare-tab[aria-selected='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(17, 19, 24, 0.08), 0 1px 0 rgba(17, 19, 24, 0.04);
+}
+
+.revisit-compact .revisit-head {
+  gap: 6px;
+}
+
+.genrank-links-details {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 10px;
+}
+
+.genrank-links-details > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.genrank-links-details .genrank-links {
+  border-top: 0;
+  margin-top: 0;
+  padding-top: 6px;
+}
+
+/* 모바일 길이 압축 — '구매 전 꼭 확인할 것' 6개 수치 카드를 조금 더 촘촘하게 */
+.unspoken-list {
+  gap: 8px;
+}
+
+.unspoken-fact {
+  padding: 12px 14px;
+  gap: 2px;
+}
+
+.fact-stat {
+  margin-top: 4px;
+  font-size: clamp(30px, 8.6vw, 42px);
+}
+
+.fact-statement {
+  margin-top: 2px;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.fact-basis {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.step {
+  padding: 18px 0 26px;
+}
+
+.band {
+  padding: 20px 0 22px;
+}
+
+.step-head {
+  margin-bottom: 14px;
+}
+
+.hero-jump a {
+  min-height: 44px;
+}
+
+.insight-card {
+  padding: 14px;
+  gap: 10px;
+}
+
+/* 12차 모바일 길이 압축 — 인사이트 범례 2열 · 셈 기준 접기 · 꼬리말 출처 접기 · AI 성적표 줄 간격 */
+.stack-legend {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+}
+
+.unspoken-basis {
+  margin-top: 4px;
+}
+
+.unspoken-basis > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.fact-basis-list {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.foot-sources-details {
+  margin: 2px 0 4px;
+}
+
+.foot-sources-details > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+#revisit-root:has(.revisit-compact) {
+  padding: 18px 0 22px;
+}
+
+.ai-report {
+  padding: 16px 14px;
+  gap: 10px;
+}
+
+.ai-report-open {
+  padding: 10px 12px;
+  gap: 6px;
+}
+
+.brand-report {
+  padding: 16px 14px;
+  gap: 10px;
+}

@@ -11,6 +11,7 @@
 import type { Snapshot } from '../data/types';
 import {
   EVIDENCE_COUNT_LABELS,
+  GENRANK_RUNNING_CATEGORY_URL,
   brandWideStats,
   type BrandWideRow,
 } from '../../scripts/lib/page-meta.mjs';
@@ -160,7 +161,13 @@ export function mountBrandReport(root: HTMLElement, snapshot: Snapshot, callback
       ]),
       ...body,
       el('p', { class: 'brand-report-source' }, [
-        `출처: GenRank.com · ${d.weekBadge} 측정 · 줄을 누르면 그 브랜드 모델만 보여요 · 표본 ${d.totalModels}개 안에서만 집계`,
+        '출처: ',
+        el(
+          'a',
+          { class: 'inline-link', href: GENRANK_RUNNING_CATEGORY_URL, target: '_blank', rel: 'noopener noreferrer' },
+          ['GenRank.com', el('span', { 'aria-hidden': 'true' }, [' ↗'])],
+        ),
+        ` · ${d.weekBadge} 측정 · 줄을 누르면 그 브랜드 모델만 보여요 · 표본 ${d.totalModels}개 안에서만 집계`,
       ]),
     ]),
   );

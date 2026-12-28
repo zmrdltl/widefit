@@ -31,6 +31,47 @@ function validWeekStart(value) {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
 }
 
+/** GenRank 측정 주 시작일은 일요일이다 — 실제 달력 날짜이면서 일요일이어야 한다. */
+export function isSundayWeekStart(value) {
+  if (!validWeekStart(value)) return false;
+  return new Date(`${value}T00:00:00Z`).getUTCDay() === 0;
+}
+
+/** --week 입력으로 받는 측정 주 시작일 — 실제 달력 날짜 + 일요일만 받는다. */
+export function isValidWeekInput(value) {
+  return isSundayWeekStart(value);
+}
+
+const EDITION_RE = /^(\d{4})-(\d{1,2})주$/;
+
+/** edition 형식 `YYYY-NN주` — 연도는 weekStart의 연도와 같아야 한다(ISO 주차로 바꾸지 않는다). */
+export function validEditionForWeek(edition, weekStart) {
+  if (typeof edition !== 'string') return false;
+  const m = EDITION_RE.exec(edition.trim());
+  if (!m) return false;
+  const year = Number(m[1]);
+  const week = Number(m[2]);
+  if (!Number.isInteger(year) || !Number.isInteger(week) || week < 1 || week > 53) return false;
+  if (!validWeekStart(weekStart)) return false;
+  return year === Number(weekStart.slice(0, 4));
+}
+
+/** 후보 스냅샷의 최소 계약 — weekStart(일요일)·edition 형식·models/questions 배열. */
+export function validateSnapshotMeta(snapshot) {
+  const meta = snapshot?.meta ?? {};
+  if (!isSundayWeekStart(meta.weekStart)) return { ok: false, reason: 'weekStart_invalid' };
+  if (!validEditionForWeek(meta.edition, meta.weekStart)) return { ok: false, reason: 'edition_invalid' };
+  if (!Array.isArray(snapshot.models) || snapshot.models.length === 0) return { ok: false, reason: 'models_empty' };
+  if (!Array.isArray(snapshot.questions) || snapshot.questions.length === 0) return { ok: false, reason: 'questions_empty' };
+  return { ok: true, reason: 'ok' };
+}
+
+/** --week로 요청한 주와 실제로 새로 받은 스냅샷의 측정 주가 같은가. 요청이 없으면 true. */
+export function requestedWeekMatches(requestedWeek, candidateSnapshot) {
+  if (!requestedWeek) return true;
+  return candidateSnapshot?.meta?.weekStart === requestedWeek;
+}
+
 /** candidateWeekStart가 currentWeekStart보다 분명히 뒤의 측정 주인가. 같거나 오래됐거나 형식이 틀리면 false. */
 export function isNewerWeek(currentWeekStart, candidateWeekStart) {
   if (!validWeekStart(currentWeekStart) || !validWeekStart(candidateWeekStart)) return false;
@@ -48,12 +89,13 @@ export function latestSnapshotOf(snapshots) {
   return best;
 }
 
-/** 지금 스냅샷과 새 후보 스냅샷을 비교해 바꿀지 정한다. */
+/** 지금 스냅샷과 새 후보 스냅샷을 비교해 바꿀지 정한다. 후보는 weekStart(일요일)·edition·models·questions 계약을 통과해야 한다. */
 export function decideRefresh(currentSnapshot, candidateSnapshot) {
   const currentWeek = currentSnapshot?.meta?.weekStart ?? null;
   const candidateWeek = candidateSnapshot?.meta?.weekStart ?? null;
-  if (!validWeekStart(candidateWeek)) {
-    return { changed: false, reason: 'candidate_invalid', currentWeek, candidateWeek };
+  const contract = validateSnapshotMeta(candidateSnapshot);
+  if (!contract.ok) {
+    return { changed: false, reason: 'candidate_invalid', detail: contract.reason, currentWeek, candidateWeek };
   }
   if (!validWeekStart(currentWeek)) {
     return { changed: true, reason: 'no_current', currentWeek, candidateWeek };
@@ -118,6 +160,11 @@ function main() {
     console.log('GENRANK_API_KEY=<키> node scripts/weekly-refresh.mjs [--week YYYY-MM-DD]');
     return;
   }
+  if (args.week && !isValidWeekInput(args.week)) {
+    console.error(`--week 값은 일요일 날짜(YYYY-MM-DD, 실제 달력)여야 해요: ${args.week}`);
+    process.exitCode = 2;
+    return;
+  }
   const apiKey = process.env.GENRANK_API_KEY;
   if (typeof apiKey !== 'string' || apiKey.trim().length === 0) {
     console.error(
@@ -138,16 +185,32 @@ function main() {
   }
 
   const candidate = latestSnapshotOf(listDataSnapshots());
+  // --week로 요청한 주와 실제로 새로 받은 스냅샷의 측정 주가 다르면 바꾸지 않고 실패로 끝낸다.
+  if (args.week && !requestedWeekMatches(args.week, candidate)) {
+    writeGithubOutput({
+      changed: 'false',
+      reason: 'requested_week_mismatch',
+      requestedWeek: args.week,
+      weekStart: candidate?.meta?.weekStart ?? '',
+      edition: candidate?.meta?.edition ?? '',
+    });
+    writeStepSummary(
+      `## 주간 GenRank 갱신 — 요청 주차 불일치로 중단\n- 요청한 주: ${args.week}\n- 실제로 받은 스냅샷 주: ${candidate?.meta?.weekStart ?? '—'}\n- 스냅샷을 바꾸지 않았어요.`,
+    );
+    process.exitCode = 1;
+    return;
+  }
   const decision = decideRefresh(current, candidate);
   if (!decision.changed) {
     writeGithubOutput({
       changed: 'false',
       reason: decision.reason,
+      detail: decision.detail ?? '',
       weekStart: decision.candidateWeek ?? '',
       edition: candidate?.meta?.edition ?? '',
     });
     writeStepSummary(
-      `## 주간 GenRank 갱신 — 바뀐 것 없음\n- 지금 스냅샷: ${current.meta.edition} (${current.meta.weekStart})\n- 최신 완료 주: ${candidate?.meta?.edition ?? '—'} (${candidate?.meta?.weekStart ?? '—'})\n- 판정: ${decision.reason} — 커밋·배포하지 않아요.`,
+      `## 주간 GenRank 갱신 — 바뀐 것 없음\n- 지금 스냅샷: ${current.meta.edition} (${current.meta.weekStart})\n- 최신 완료 주: ${candidate?.meta?.edition ?? '—'} (${candidate?.meta?.weekStart ?? '—'})\n- 판정: ${decision.reason}${decision.detail ? ` (${decision.detail})` : ''} — 커밋·배포하지 않아요.`,
     );
     return;
   }

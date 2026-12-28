@@ -58,6 +58,31 @@ describe('buildCardImageContent — 카드 이미지에 담는 문구', () => {
   it('여성 기준이면 여성 발볼 표기를 쓴다', () => {
     const c = buildCardImageContent(sampleCard(), { weekBadge: '2026-52주 (2026-12-20 기준)', sex: 'women' });
     expect(c.legend).toBe('발볼 표기(여성): 보통(B) · 넓음(D) · 아주 넓음(2E)');
+    expect(c.personalLine).toBeNull();
+  });
+
+  it('personalLine을 주면 개인화 한 줄이 content에 들어가고 레이아웃에 강조 상자와 함께 그려진다', () => {
+    const line = 'AI 추천 28개 중 내 넓음(2E) 발에 맞는 신발 13개';
+    const withLine = buildCardImageContent(sampleCard(), {
+      weekBadge: '2026-52주 (2026-12-20 기준)',
+      sex: 'men',
+      personalLine: line,
+    });
+    expect(withLine.personalLine).toBe(line);
+    const base = layoutCardImage(sampleContent(), measure);
+    const withLayout = layoutCardImage(withLine, measure);
+    expect(withLayout.height).toBeGreaterThan(base.height);
+    expect(withLayout.lines.map((l) => l.text).join(' ')).toContain(line);
+    for (const l of withLayout.lines) {
+      expect(l.x).toBeGreaterThanOrEqual(24);
+      expect(l.x + measure(l.text, l.style)).toBeLessThanOrEqual(withLayout.width - 24 + 0.01);
+      expect(l.y).toBeLessThan(withLayout.height - 24);
+    }
+    for (const b of withLayout.boxes) {
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.w).toBeLessThanOrEqual(withLayout.width + 0.01);
+      expect(b.y + b.h).toBeLessThanOrEqual(withLayout.height + 0.01);
+    }
   });
 });
 

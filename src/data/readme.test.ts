@@ -69,6 +69,19 @@ describe('README — 첫 화면(도입부)에 바로 보여야 할 것', () => {
     expect(intro).toContain('2026-52주 (2026-12-20 기준)');
   });
 
+  it('화면 제목이 핵심 화면 8컷(이미지 8장)과 맞고, 12차 변화(탭·공유 전용 모드·별칭 리다이렉트·개인화 PNG)를 적는다', () => {
+    expect(readme).toContain('## 화면 — 모바일 390×844 핵심 화면 8컷');
+    expect(readme).not.toContain('핵심 4컷');
+    expect(readme).toContain('AI 6곳 비교` | `브랜드별 비교');
+    expect(readme).toContain('공유 조회 전용 모드');
+    expect(readme).toContain('이 결과 내 기록에 저장');
+    expect(readme).toContain('235/101.2');
+    expect(readme).toContain('/widefit/brand/nike/');
+    expect(readme).toContain('AI 추천 28개 중 내 넓음(2E) 발에 맞는 신발 13개');
+    expect(readme).toContain('1440×1398');
+    expect(readme).toContain('8,392px(9.9화면)');
+  });
+
   it('사진·저장 범위 안내가 정확하다', () => {
     expect(readme).toContain(
       '사진은 서버로 보내거나 기기에 저장하지 않아요. 측정 숫자·찜한 모델만 이 기기 브라우저에 저장돼요.',

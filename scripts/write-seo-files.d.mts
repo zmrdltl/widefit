@@ -4,4 +4,5 @@ export declare function questionUrl(slug: string): string;
 export declare function buildSitemap(snap: unknown): string;
 export declare function buildRobots(): string;
 export declare function buildSnapshotMeta(snap: unknown): string;
-export declare function writeSeoFiles(root?: string): { urls: number; edition: string };
+export declare function syncIndexHtmlMeta(html: string, snap: unknown): string;
+export declare function writeSeoFiles(root?: string): { urls: number; edition: string; indexMetaUpdated: boolean };

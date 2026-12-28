@@ -23,6 +23,7 @@ export function citationTypeLabel(type: string): string {
 export function mountUnspoken(root: HTMLElement, snapshot: Snapshot): void {
   const mockLabel = snapshot.meta.mockLabel ?? '[샘플 데이터 — API 프로브 대기]';
   const list = el('ol', { class: 'unspoken-list' });
+  const basisList = el('ol', { class: 'fact-basis-list' });
 
   for (const fact of snapshot.unspoken) {
     const tagText = fact.kind === 'sample' ? mockLabel : 'GenRank API에서 직접 센 값';
@@ -30,12 +31,21 @@ export function mountUnspoken(root: HTMLElement, snapshot: Snapshot): void {
       el('div', { class: 'fact-head' }, [el('span', { class: 'fact-tag' }, [tagText])]),
       el('p', { class: 'fact-stat' }, [fact.stat]),
       el('p', { class: 'fact-statement' }, [fact.statement]),
-      el('p', { class: 'fact-basis' }, [fact.basis]),
     ]);
     list.append(li);
+    // 셈 기준(근거)은 모바일 길이를 줄이려고 카드마다 붙이지 않고 목록 아래 접힘 블록에 모아 둔다.
+    basisList.append(
+      el('li', { class: 'fact-basis-item' }, [el('b', {}, [fact.stat]), ' — ', el('span', {}, [fact.basis])]),
+    );
   }
 
-  const children: Node[] = [list];
+  const children: Node[] = [
+    list,
+    el('details', { class: 'unspoken-basis' }, [
+      el('summary', {}, [`${snapshot.unspoken.length}개 수치를 어떻게 셌나 — 셈 기준 보기`]),
+      basisList,
+    ]),
+  ];
 
   const citations = snapshot.citationSummary;
   if (citations) {

@@ -8,7 +8,7 @@
  */
 
 import type { Snapshot } from '../data/types';
-import { EVIDENCE_COUNT_LABELS, evidenceCountsForGrade } from '../../scripts/lib/page-meta.mjs';
+import { EVIDENCE_COUNT_LABELS, evidenceCountsForGrade, GENRANK_RUNNING_CATEGORY_URL } from '../../scripts/lib/page-meta.mjs';
 import { el } from './dom';
 import { openAnswersForAi } from './evidence-drawer';
 import { weekBadgeEl, weekBadgeText } from './week-badge';
@@ -179,7 +179,7 @@ export function mountAiReport(root: HTMLElement, snapshot: Snapshot): void {
   root.replaceChildren(
     el('section', { class: 'ai-report', 'aria-labelledby': 'ai-report-title' }, [
       el('div', { class: 'ai-report-head' }, [
-        el('p', { class: 'overline' }, ['AI 6곳 비교']),
+        el('p', { class: 'overline' }, ['AI 6곳 발볼 성적표']),
         el('h2', { class: 'ai-report-title', id: 'ai-report-title' }, ['AI마다 발볼 넓은 사이즈가 확인된 비율은?']),
         el('p', { class: 'ai-report-lede' }, [
           el('span', {}, [`AI 6곳 중 2곳 이상이 언급한 모델 ${d.totalModels}개 안에서, 각 AI가 부른 모델 중 발볼 넓은 사이즈(남성 2E 기준)가 확인된 비율이에요. `]),
@@ -188,7 +188,12 @@ export function mountAiReport(root: HTMLElement, snapshot: Snapshot): void {
       ]),
       ...body,
       el('p', { class: 'ai-report-source' }, [
-        `출처: GenRank.com · ${d.weekBadge} 측정 · 러닝화 질문 6개 답변 36편의 모델 언급을 직접 셈 · 각 숫자를 누르면 그 AI의 답변을 볼 수 있어요`,
+        '출처: ',
+        el('a', { class: 'inline-link', href: GENRANK_RUNNING_CATEGORY_URL, target: '_blank', rel: 'noopener noreferrer' }, [
+          'GenRank.com',
+          el('span', { 'aria-hidden': 'true' }, [' ↗']),
+        ]),
+        ` · ${d.weekBadge} 측정 · 러닝화 질문 ${snapshot.stats?.shoeQuestionCount ?? 6}개 답변 ${snapshot.stats?.shoeAnswers ?? 36}편의 모델 언급을 직접 셈 · 각 숫자를 누르면 그 AI의 답변을 볼 수 있어요`,
       ]),
     ]),
   );

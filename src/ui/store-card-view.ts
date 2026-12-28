@@ -6,6 +6,7 @@ import type { RecommendationModel, Snapshot } from '../data/types';
 import type { GradeResult, Sex } from '../lib/grade';
 import type { MeasurementResult } from '../lib/measure';
 import { buildCardImageContent, cardImageFileName, renderCardBlob } from '../lib/card-image';
+import { personalFitLine } from '../lib/recommend';
 import { buildStoreCard, footWidthLegend, type StoreCardContent, type StoreCardInput } from '../lib/store-card';
 import { el, qs } from './dom';
 import { weekBadgeText } from './week-badge';
@@ -237,6 +238,8 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot, callbacks:
     const content = buildCardImageContent(current, {
       weekBadge: weekBadgeText(snapshot.meta),
       sex: lastInput.sex ?? 'men',
+      // 개인화 한 줄 요약 — 'AI 추천 28개 중 내 넓음(2E) 발에 맞는 신발 13개'
+      personalLine: personalFitLine(snapshot.models, lastInput.measurement, lastInput.grade),
     });
     const rendered = await renderCardBlob(content, 2);
     pngBusy = false;

@@ -8,7 +8,8 @@ export declare function renderQuestionPage(rootHtml: string, question: unknown, 
 export declare function renderWidthPage(rootHtml: string, def: unknown, snapshot: unknown): string;
 export declare function renderBrandPage(rootHtml: string, row: unknown, snapshot: unknown): string;
 export declare function renderNotFoundPage(rootHtml: string): string;
+export declare function renderBrandAliasPage(targetSlug: string, targetBrand: string): string;
 export declare function buildStaticPages(
   distDir?: string,
   snapshotPath?: string,
-): { models: number; questions: number; widths: number; brands: number; pages: number };
+): { models: number; questions: number; widths: number; brands: number; aliases: number; pages: number };

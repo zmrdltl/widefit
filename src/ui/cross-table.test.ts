@@ -18,6 +18,8 @@ import {
 } from '../../scripts/lib/page-meta.mjs';
 
 const live = liveJson as unknown as Snapshot;
+/** 2026-52주 기준선에서만 도는 고정 수치 회귀. 새 주에서는 아래 일반 불변조건만 돈다. */
+const IS_BASELINE_WEEK = live.meta.edition === '2026-52주' && live.meta.weekStart === '2026-12-20';
 
 describe('filterButtonLabel — 발볼 필터 버튼 문구', () => {
   it('측정 전에는 발볼 넓은 버전 있는 신발을 안내한다', () => {
@@ -62,23 +64,34 @@ describe("첫 화면·메타 문구 — 어려운 '와이드 없는 / 와이드 
 });
 
 describe('crossSourceNote — 출처 접힘 영역의 선정 기준 문장', () => {
-  it('2곳 이상 선정 기준과 전체 엔티티 150개 · 별칭 제외를 밝힌다', () => {
+  it('선정 기준과 전체 엔티티·별칭 제외를 밝힌다 [일반]', () => {
+    const note = crossSourceNote(live);
+    const shoeQuestions = live.questions.filter((q) => (q.role ?? 'shoe') === 'shoe');
+    const shoeAnswers = shoeQuestions.reduce((n, q) => n + q.responsesTotal, 0);
+    const panel = live.panel?.length ?? 6;
+    const minAi = live.stats?.minAiCount ?? 2;
+    expect(note).toContain(
+      `러닝화 질문 ${shoeQuestions.length}개·답변 ${shoeAnswers}편에서 AI ${panel}곳 중 ${minAi}곳 이상이 언급한 모델 ${live.models.length}개를 골랐어요`,
+    );
+    if (live.stats?.shoeEntityCount) expect(note).toContain(`전체 엔티티 ${live.stats.shoeEntityCount}개 · 별칭 제외`);
+    expect(note).toContain('발볼 넓은 사이즈 여부');
+    expect(note).not.toContain('와이드 옵션');
+    expect(note).not.toContain('물어보니');
+  });
+
+  it.skipIf(!IS_BASELINE_WEEK)('2곳 이상 선정 기준과 전체 엔티티 150개 · 별칭 제외를 2026-52주 값으로 밝힌다 [고정]', () => {
     const note = crossSourceNote(live);
     expect(live.stats?.minAiCount).toBe(2);
     expect(live.stats?.shoeEntityCount).toBe(150);
     expect(note).toContain('러닝화 질문 6개·답변 36편에서 AI 6곳 중 2곳 이상이 언급한 모델 28개를 골랐어요');
     expect(note).toContain('전체 엔티티 150개 · 별칭 제외');
-    expect(note).toContain('발볼 넓은 사이즈 여부');
-    expect(note).not.toContain('와이드 옵션');
-    expect(note).not.toContain('물어보니');
   });
 });
 
 describe('모델 행 배지 — 분모 없는 쉬운 말', () => {
-  it('5/6·4/6 대신 추천 5회·추천 4회로 쓴다', () => {
+  it('추천 5회·추천 4회처럼 분모 없는 말로 쓴다 [일반]', () => {
     const counts = live.models.map((m) => m.aiCount);
-    expect(counts).toContain(5);
-    expect(counts).toContain(4);
+    expect(counts.length).toBeGreaterThan(0);
     expect(modelAiBadgeText(5)).toBe('추천 5회');
     expect(modelAiBadgeText(4)).toBe('추천 4회');
     for (const n of counts) {
@@ -87,15 +100,21 @@ describe('모델 행 배지 — 분모 없는 쉬운 말', () => {
     }
   });
 
-  it('정확한 n/6 언급 수는 출처 접힘 영역 문장에만 남긴다', () => {
+  it('정확한 n/6 언급 수는 출처 접힘 영역 문장에만 남긴다 [일반]', () => {
     const note = crossMentionNote(live);
-    expect(note).toContain('AI 6곳 중 모델별 언급 수');
-    expect(note).toContain('선정 기준 2곳 이상');
-    expect(note).toContain('아식스 노바블라스트5 5/6');
-    expect(note).toContain('나이키 페가수스 41 4/6');
+    const panel = live.panel?.length ?? 6;
+    const minAi = live.stats?.minAiCount ?? 2;
+    expect(note).toContain(`AI ${panel}곳 중 모델별 언급 수`);
+    expect(note).toContain(`선정 기준 ${minAi}곳 이상`);
     for (const m of live.models) {
       expect(note).toContain(`${m.name} ${m.aiCount}/${m.aiTotal}`);
     }
+  });
+
+  it.skipIf(!IS_BASELINE_WEEK)('2026-52주 값: 아식스 노바블라스트5 5/6 · 나이키 페가수스 41 4/6 [고정]', () => {
+    const note = crossMentionNote(live);
+    expect(note).toContain('아식스 노바블라스트5 5/6');
+    expect(note).toContain('나이키 페가수스 41 4/6');
   });
 });
 
@@ -112,7 +131,7 @@ describe('섹션 제목 3곳 — 일상어 라벨', () => {
 });
 
 describe('근거 등급 — 제조사 공식 5 / 판매처 참고 7 / 과거 확인 1 / 확인 못 함 10 / 없음 5 분리', () => {
-  it('근거 등급별 모델 수가 5 · 7 · 1 · 10 · 5이고 5버킷 합이 28이다', () => {
+  it.skipIf(!IS_BASELINE_WEEK)('근거 등급별 모델 수가 5 · 7 · 1 · 10 · 5이고 5버킷 합이 28이다 [2026-52주 고정]', () => {
     expect(crossEvidenceCounts(live)).toEqual({
       official: 5,
       retailer: 7,
@@ -126,21 +145,28 @@ describe('근거 등급 — 제조사 공식 5 / 판매처 참고 7 / 과거 확
     expect(live.models.length).toBe(28);
   });
 
-  it('근거 접힘 문구가 다섯 등급을 나눠 세고 확인 못 함은 참고 링크라고 밝힌다', () => {
+  it('버킷 합이 전체 모델 수와 같고, 근거 접힘 문구가 다섯 등급을 나눠 세며 확인 못 함은 참고 링크라고 밝힌다 [일반]', () => {
+    const c = crossEvidenceCounts(live);
+    expect(c.official + c.retailer + c.past_record + c.unconfirmed + c.none + c.otherWide).toBe(live.models.length);
     const note = crossEvidenceNote(live);
-    expect(note).toContain('제조사 공식 5개');
-    expect(note).toContain('판매처 참고 7개');
-    expect(note).toContain('과거 확인 1개');
-    expect(note).toContain('확인 못 함 10개');
-    expect(note).toContain('없음 5개');
+    expect(note).toContain(`제조사 공식 ${c.official}개`);
+    expect(note).toContain(`판매처 참고 ${c.retailer}개`);
+    expect(note).toContain(`과거 확인 ${c.past_record}개`);
+    expect(note).toContain(`확인 못 함 ${c.unconfirmed}개`);
+    expect(note).toContain(`없음 ${c.none}개`);
     expect(note).toContain('검증 근거가 아니라 참고 링크');
+    const l = evidenceLinkCounts(live);
+    expect(note).toContain(`정상 ${l.normal}개`);
+    expect(note).toContain(`스토어 운영 종료 안내 ${l.closed}개`);
+    expect(note).toContain(`접근 차단(403) ${l.blocked}개`);
+    expect(note).toContain(`응답 시간 초과 ${l.timeout}개`);
   });
 
-  it('모든 모델에 sourceUrl·checkedAt(2026-12-26)이 있고 미확인 모델은 verified=false다', () => {
+  it('모든 모델에 sourceUrl·checkedAt이 있고 미확인 모델은 verified=false다 [일반]', () => {
     for (const m of live.models) {
       expect(typeof m.wide.sourceUrl).toBe('string');
       expect(m.wide.sourceUrl!.length).toBeGreaterThan(10);
-      expect(m.wide.checkedAt).toBe('2026-12-26');
+      expect(m.wide.checkedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       if (m.wide.sourceKind === 'none') {
         expect(m.wide.verified).toBe(false);
         expect(m.wide.options.filter((o) => o.trim().length > 0)).toEqual([]);
@@ -151,7 +177,7 @@ describe('근거 등급 — 제조사 공식 5 / 판매처 참고 7 / 과거 확
   });
 });
 
-describe('근거 링크 상태·입증 범위 — 링크 하나가 모든 성별·폭 옵션을 입증하는 것처럼 보이지 않게 분리', () => {
+describe.skipIf(!IS_BASELINE_WEEK)('근거 링크 상태·입증 범위 (2026-52주 고정)', () => {
   const bySlug = (slug: string) => live.models.find((m) => m.entitySlug === slug)!;
 
   it('링크 응답 상태: 정상 24 · 스토어 운영 종료 안내 1(본디 9) · 접근 차단(403) 2(아디다스) · 응답 시간 초과 1(레벨 v4)', () => {
@@ -199,8 +225,8 @@ describe('옵션·성별별 근거 레코드(optionEvidence) — 링크 이름�
   const optionModels = live.models.filter((m) => m.wide.options.some((o) => o.trim().length > 0));
   const tiers = new Set(['official', 'retailer', 'past_record', 'unconfirmed']);
 
-  it('옵션이 있는 13개 모델 모두 optionEvidence 레코드에 url·label·sku·checkedAt·linkStatus·tier·note가 있다', () => {
-    expect(optionModels.length).toBe(13);
+  it('옵션이 있는 모든 모델에 optionEvidence 레코드(url·label·sku·checkedAt·linkStatus·tier·note)가 있다 [일반]', () => {
+    expect(optionModels.length).toBeGreaterThan(0);
     for (const m of optionModels) {
       const evidence = m.wide.optionEvidence;
       expect(evidence, m.entitySlug ?? m.id).toBeTruthy();
@@ -227,7 +253,7 @@ describe('옵션·성별별 근거 레코드(optionEvidence) — 링크 이름�
     }
   });
 
-  it('레볼루션 시리즈 8 남성 와이드 — 남성 원문 링크 없음 → 판매처 참고 링크 보기 금지, 참고 근거 원문 미확인 + 다른 옵션 참고: 여성 와이드 공식몰', () => {
+  it.skipIf(!IS_BASELINE_WEEK)('레볼루션 시리즈 8 남성 와이드 — 남성 원문 링크 없음 → 판매처 참고 링크 보기 금지, 참고 근거 원문 미확인 + 다른 옵션 참고: 여성 와이드 공식몰', () => {
     const m = bySlug('나이키-레볼루션-시리즈-8');
     const rec = resolveOptionEvidence(m.wide, '와이드', 'men');
     expect(rec.tier).toBe('retailer');
@@ -253,7 +279,7 @@ describe('옵션·성별별 근거 레코드(optionEvidence) — 링크 이름�
     expect(view.tierLabel).toBe('판매처 참고');
   });
 
-  it('젤 님버스 28 남성 2E — 남성 2E 원문 링크 없음 → 참고 근거 원문 미확인 + 다른 옵션 참고: 남성 4E 공식몰 / 4E는 공식 링크', () => {
+  it.skipIf(!IS_BASELINE_WEEK)('젤 님버스 28 남성 2E — 남성 2E 원문 링크 없음 → 참고 근거 원문 미확인 + 다른 옵션 참고: 남성 4E 공식몰 / 4E는 공식 링크', () => {
     const m = bySlug('아식스-젤-님버스-28');
     const rec = resolveOptionEvidence(m.wide, '2E', 'men');
     expect(rec.tier).toBe('retailer');
@@ -278,7 +304,7 @@ describe('옵션·성별별 근거 레코드(optionEvidence) — 링크 이름�
     expect(view4E.link?.url).toBe('https://www.asics.co.kr/p/21907');
   });
 
-  it('페가수스 41 남성 와이드 — 가이드는 엑스트라 와이드만 입증 → 참고 근거 원문 미확인 + 다른 옵션 참고: 엑스트라 와이드 가이드', () => {
+  it.skipIf(!IS_BASELINE_WEEK)('페가수스 41 남성 와이드 — 가이드는 엑스트라 와이드만 입증 → 참고 근거 원문 미확인 + 다른 옵션 참고: 엑스트라 와이드 가이드', () => {
     const m = bySlug('나이키-페가수스-41');
     const rec = resolveOptionEvidence(m.wide, '와이드', 'men');
     expect(rec.tier).toBe('retailer');
@@ -297,7 +323,7 @@ describe('옵션·성별별 근거 레코드(optionEvidence) — 링크 이름�
     expect(view.reference?.text).toBe('다른 옵션 참고: 엑스트라 와이드 가이드');
   });
 
-  it('과거 기록·링크 접근 상태·실제 재고 분리 — 레벨 v4는 과거 기록상 확인(실제 재고 미확인)과 현재 링크 상태: 응답 시간 초과를 따로, 본디 9는 스토어 운영 종료 안내', () => {
+  it.skipIf(!IS_BASELINE_WEEK)('과거 기록·링크 접근 상태·실제 재고 분리 — 레벨 v4는 과거 기록상 확인(실제 재고 미확인)과 현재 링크 상태: 응답 시간 초과를 따로, 본디 9는 스토어 운영 종료 안내', () => {
     const level = bySlug('뉴발란스-퓨어셀-레벨-v4');
     const levelRec = resolveOptionEvidence(level.wide, '2E', 'men');
     expect(levelRec.unavailable).toBe(true);

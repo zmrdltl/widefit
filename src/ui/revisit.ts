@@ -118,6 +118,27 @@ export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): Re
     ]);
 
     // ── 최근 측정 ───────────────────────────────────────────
+    const hasAny = store.measurements.length > 0 || store.favorites.length > 0 || store.cards.length > 0;
+    // 첫 방문에 저장한 기록이 하나도 없으면 빈 카드 4장을 쌓지 않고 한 줄로 압축한다(모바일 길이 절약).
+    // 새 주·충돌·구버전 안내가 있거나 저장한 기록이 생기면 아래 전체 카드 그리드를 그린다.
+    if (!hasAny && !seenDiff.newWeek && !seenDiff.hasPrevious) {
+      root.replaceChildren(
+        el('section', { class: 'revisit revisit-compact', id: 'revisit', 'aria-labelledby': 'revisit-title' }, [
+          el('header', { class: 'revisit-head' }, [
+            el('p', { class: 'overline' }, ['다시 오면 이어서']),
+            el('h2', { id: 'revisit-title', class: 'revisit-title' }, ['지난 측정 · 찜한 모델 · 저장한 카드']),
+            el('p', { class: 'revisit-sub' }, [
+              '사진은 서버로 보내거나 기기에 저장하지 않아요. 측정 숫자·찜한 모델만 이 기기 브라우저에 저장돼요.',
+            ]),
+            el('p', { class: 'revisit-line' }, [
+              '아직 저장한 기록이 없어요. 발을 재면 숫자만 이 기기에 남아, 다음에 왔을 때 바로 이어 볼 수 있어요.',
+            ]),
+          ]),
+        ]),
+      );
+      return;
+    }
+
     const measureItems = store.measurements.map((m, i) => {
       const row = el('li', { class: 'revisit-row', 'data-latest': String(i === 0) }, [
         el('div', { class: 'revisit-row-main' }, [
@@ -188,7 +209,6 @@ export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): Re
         : [el('ul', { class: 'revisit-list' }, cardRows)]),
     ]);
 
-    const hasAny = store.measurements.length > 0 || store.favorites.length > 0 || store.cards.length > 0;
     const foot = el('div', { class: 'revisit-foot' }, [
       el('p', { class: 'revisit-status', role: 'status', 'aria-live': 'polite' }, [statusText]),
       ...(hasAny

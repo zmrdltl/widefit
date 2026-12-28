@@ -34,7 +34,7 @@ export function excerptOf(text, maxLen = 120) {
     .replace(/https?:\/\/\S+/g, ' ')
     .replace(/^\s*#{1,6}\s+/gm, '')
     .replace(/[*`]+/g, '')
-    .replace(/\[\d+(?:,\s*\d+)*\]\s*/g, '')
+    .replace(/\[\d+(?:,\s*\d+)*\][ \t]*/g, '')
     .replace(/^\s*(?:[-+•]|\d+[.)])\s+/gm, '')
     .replace(/\s*[-—]{3,}\s*/g, ' ')
     .replace(/^[\s\p{Extended_Pictographic}\uFE0F·•-]+/u, '')

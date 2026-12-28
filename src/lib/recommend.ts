@@ -9,7 +9,8 @@
  */
 
 import type { RecommendationModel, WideOptionInfo } from '../data/types';
-import { needsWideOption, type Sex, type WidthGrade } from './grade';
+import { needsWideOption, suggestShoeSizes, type GradeResult, type Sex, type WidthGrade } from './grade';
+import type { MeasurementResult } from './measure';
 import {
   absenceLabelOf,
   absenceTierOf,
@@ -388,6 +389,30 @@ export function wideShoePhrase(label: string): string {
   const women = label.startsWith('여성 ');
   const code = gradeCodeFromLabel(label);
   return `${women ? '여성 ' : ''}발볼 넓은 버전(${code})이 나오는 신발`;
+}
+
+/**
+ * 매장 카드 PNG에 넣는 개인화 한 줄 — 예: 'AI 추천 28개 중 내 넓음(2E) 발에 맞는 신발 13개'.
+ * 추천 수는 발 재기 결과와 같은 partitionModelsForFoot 기준(요청 사이즈 범위 밖 제외)이라
+ * 화면의 '내 발에 맞는 신발' 개수와 같다. 여성 와이드·보통 폭은 그 뜻대로 따로 적는다.
+ */
+export function personalFitLine(
+  models: readonly RecommendationModel[],
+  measurement: Pick<MeasurementResult, 'lengthMm'> | null,
+  grade: Pick<GradeResult, 'sex' | 'grade' | 'gradeCode' | 'gradeLabel' | 'label'> | null,
+): string | null {
+  if (!measurement || !grade) return null;
+  const total = models.length;
+  const requestedSizeMm = suggestShoeSizes(measurement.lengthMm)[0];
+  const part = partitionModelsForFoot(models, { sex: grade.sex, grade: grade.grade, requestedSizeMm });
+  const gradeName = plainGradeName(grade.label);
+  if (part.womenWideUnverified) {
+    return `AI 추천 ${total}개 중 여성 ${grade.gradeCode}(${grade.gradeLabel}) 기준은 남성 기준 확인 데이터만 있어 추천을 보류했어요`;
+  }
+  if (part.allWidthBasis) {
+    return `AI 추천 ${total}개 중 내 ${gradeName} 폭 기준으로는 전체 ${total}개를 봐요`;
+  }
+  return `AI 추천 ${total}개 중 내 ${gradeName} 발에 맞는 신발 ${part.recommended.length}개`;
 }
 
 /** 발볼 필터 결과(내 발볼 기준으로 골라낸 신발만). */

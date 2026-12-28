@@ -24,6 +24,7 @@ import {
   type MeasurementResult,
 } from '../lib/measure';
 import { qs, qsa } from './dom';
+import { isReadOnlyShareMode, SHARED_MEASURE_NOTE, SHARED_READONLY_MODE, SHARED_SAVE_LABEL } from '../lib/share-link';
 
 export interface MeasureChange {
   measurement: MeasurementResult | null;
@@ -38,11 +39,13 @@ export interface MeasureViewHandle {
   reset: () => void;
   /** 첫 화면의 '데모 사진으로 바로 해보기' 버튼에서 호출 */
   startDemo: () => void;
-  /** 저장해 둔 측정 숫자로 다시 보기 */
+  /** 저장해 둔 측정 숫자로 다시 보기 (내 기록에서 불러올 때) */
   applySaved: (input: { lengthMm: number; widthMm: number; sex: Sex }) => void;
+  /** 공유 링크로 연 측정값 — 조회 전용 모드라서 개인 이력에 자동 저장하지 않는다 */
+  applyShared: (input: { lengthMm: number; widthMm: number; sex: Sex }) => void;
 }
 
-export type Mode = 'idle' | 'photo' | 'demo' | 'manual';
+export type Mode = 'idle' | 'photo' | 'demo' | 'manual' | 'shared';
 type HandleKey = 'card.tl' | 'card.tr' | 'card.br' | 'card.bl' | 'toe' | 'heel' | 'ballInner' | 'ballOuter';
 
 interface HandleMeta {
@@ -169,6 +172,7 @@ const TEMPLATE = `
 
   <div class="result-share" data-out="shareRow" hidden>
     <button type="button" class="btn btn-small" data-act="share-result">결과 링크 복사</button>
+    <button type="button" class="btn btn-small btn-primary" data-act="save-shared" data-out="saveShared" hidden>${SHARED_SAVE_LABEL}</button>
     <p class="copy-status" data-out="shareStatus" role="status" aria-live="polite"></p>
   </div>
 </div>
@@ -211,8 +215,10 @@ export function mountMeasureView(
   root: HTMLElement,
   options: {
     onChange: (change: MeasureChange) => void;
-    /** '결과 링크 복사' — 성공하면 true. 링크에는 숫자·성별·모델 slug만 들아간다. */
+    /** '결과 링크 복사' — 성공하면 true. 링크에는 숫자·성별·모델 slug만 들어간다. */
     onShareResult?: () => Promise<boolean>;
+    /** '이 결과 내 기록에 저장' — 공유 링크로 연 결과를 명시적으로 개인 이력에 저장한다. 성공하면 true */
+    onSaveShared?: () => boolean;
   },
 ): MeasureViewHandle {
   root.innerHTML = TEMPLATE;
@@ -237,6 +243,7 @@ export function mountMeasureView(
     widDelta: qs(root, '[data-out="widDelta"]'),
     shareRow: qs(root, '[data-out="shareRow"]'),
     shareStatus: qs(root, '[data-out="shareStatus"]'),
+    saveShared: qs<HTMLButtonElement>(root, '[data-out="saveShared"]'),
   };
   const shareButton = qs<HTMLButtonElement>(root, '[data-act="share-result"]');
   const panelAdjust = qs(root, '[data-panel="adjust"]') as HTMLDetailsElement;
@@ -263,6 +270,8 @@ export function mountMeasureView(
 
   let dragKey: HandleKey | null = null;
   let rafPending = false;
+  /** 공유 결과를 이미 내 기록에 저장했는지 — 같은 화면에서 두 번 저장하지 않는다. */
+  let sharedSaved = false;
 
   // ── 핸들 접근 ────────────────────────────────────────────────
   function getHandle(key: HandleKey): Pt {
@@ -431,7 +440,7 @@ export function mountMeasureView(
       } catch (err) {
         state.errorHint = err instanceof GeometryError ? err.message : '측정값을 계산하지 못했어요. 점을 다시 맞춰 주세요.';
       }
-    } else if (state.mode === 'manual' && state.manual) {
+    } else if ((state.mode === 'manual' || isReadOnlyShareMode(state.mode)) && state.manual) {
       try {
         state.base = measureFromManual(state.manual);
       } catch (err) {
@@ -441,7 +450,7 @@ export function mountMeasureView(
 
     let measurement: MeasurementResult | null = null;
     if (state.base) {
-      measurement = state.mode === 'manual' ? state.base : applyFineAdjust(state.base, state.adjust);
+      measurement = state.mode === 'manual' || isReadOnlyShareMode(state.mode) ? state.base : applyFineAdjust(state.base, state.adjust);
     }
     // 보통 범위를 벗어난 값(발볼 ≥ 길이, 150/150·1/150·340/150 같은 값)은 등급·추천·매장 카드를 만들지 않고 안내만 보여 준다.
     let usable: MeasurementResult | null = null;
@@ -469,6 +478,7 @@ export function mountMeasureView(
     state.base = null;
     state.adjust = { lengthDeltaMm: 0, widthDeltaMm: 0 };
     state.demoTruth = null;
+    sharedSaved = false;
     sliderLength.value = '0';
     sliderWidth.value = '0';
     showEmpty();
@@ -527,7 +537,11 @@ export function mountMeasureView(
       out.gradeDetail.textContent = '';
     }
 
-    if (measurement && (mode === 'photo' || mode === 'demo')) {
+    if (measurement && isReadOnlyShareMode(mode)) {
+      // 공유 링크로 연 화면 — 사진 추정인지 줄자 값인지 공유 링크만으로 단정하지 않는다.
+      out.uncertainty.hidden = false;
+      out.uncertainty.textContent = SHARED_MEASURE_NOTE;
+    } else if (measurement && (mode === 'photo' || mode === 'demo')) {
       out.uncertainty.hidden = false;
       out.uncertainty.textContent = photoReferenceNote(
         roundUpMm(measurement.uncertaintyLengthMm),
@@ -569,6 +583,12 @@ export function mountMeasureView(
     resetButton.hidden = !reading;
     const canShare = Boolean(measurement && grade);
     out.shareRow.hidden = !canShare;
+    // 공유 링크 조회 전용 모드일 때만 '이 결과 내 기록에 저장' 버튼을 보여 준다.
+    const showSaveShared = canShare && isReadOnlyShareMode(mode);
+    out.saveShared.hidden = !showSaveShared;
+    out.saveShared.textContent = sharedSaved ? '내 기록에 저장됨' : SHARED_SAVE_LABEL;
+    out.saveShared.disabled = sharedSaved;
+    out.saveShared.dataset.state = sharedSaved ? 'saved' : '';
     if (!canShare) {
       out.shareStatus.textContent = '';
       shareButton.dataset.state = '';
@@ -684,6 +704,16 @@ export function mountMeasureView(
     sliderWidth.value = '0';
     recompute();
   });
+  // 공유 링크로 연 결과 — 명시적으로 눌렀을 때만 개인 이력에 저장한다.
+  out.saveShared.addEventListener('click', () => {
+    if (!isReadOnlyShareMode(state.mode) || sharedSaved || !state.measurement || !state.grade) return;
+    const ok = options.onSaveShared ? options.onSaveShared() : false;
+    sharedSaved = ok;
+    updateReadout();
+    if (ok) {
+      out.shareStatus.textContent = '이 결과를 내 기록에 저장했어요. "다시 오면 이어서"에서 다시 볼 수 있어요.';
+    }
+  });
 
   inputCamera.addEventListener('change', () => {
     const f = inputCamera.files?.[0];
@@ -781,6 +811,7 @@ export function mountMeasureView(
   updateReadout();
 
   function applySaved(input: { lengthMm: number; widthMm: number; sex: Sex }): void {
+    sharedSaved = false;
     state.sex = input.sex;
     for (const radio of qsa<HTMLInputElement>(root, 'input[name="sex"]')) {
       radio.checked = radio.value === input.sex;
@@ -795,5 +826,22 @@ export function mountMeasureView(
     recompute();
   }
 
-  return { reset: resetAll, startDemo, applySaved };
+  /** 공유 링크로 연 측정값 — 조회 전용(shared) 모드라서 onChange를 불러도 자동 저장하지 않는다. */
+  function applyShared(input: { lengthMm: number; widthMm: number; sex: Sex }): void {
+    sharedSaved = false;
+    state.sex = input.sex;
+    for (const radio of qsa<HTMLInputElement>(root, 'input[name="sex"]')) {
+      radio.checked = radio.value === input.sex;
+    }
+    state.mode = SHARED_READONLY_MODE;
+    state.manual = { lengthMm: input.lengthMm, widthMm: input.widthMm };
+    state.adjust = { lengthDeltaMm: 0, widthDeltaMm: 0 };
+    sliderLength.value = '0';
+    sliderWidth.value = '0';
+    showEmpty();
+    caption.hidden = true;
+    recompute();
+  }
+
+  return { reset: resetAll, startDemo, applySaved, applyShared };
 }

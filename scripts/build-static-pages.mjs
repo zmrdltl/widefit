@@ -16,10 +16,13 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  BRAND_ALIASES,
+  GENRANK_RUNNING_CATEGORY_URL,
   SITE_URL,
   WIDTH_LANDING_PAGES,
   absenceValueOf,
   brandPageUrl,
+  brandSlug,
   buildBrandDescription,
   buildBrandTitle,
   buildModelDescription,
@@ -37,9 +40,6 @@ import {
   sizeRangeLabel,
   widthPageUrl,
 } from './lib/page-meta.mjs';
-
-/** GenRank.com 러닝화 및 러닝 장비 카테고리 — 랜딩 페이지가 출처로 연결하는 공개 페이지. */
-const GENRANK_RUNNING_CATEGORY_URL = 'https://www.genrank.com/ko-kr/c/products-sports-running';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -401,6 +401,34 @@ export function renderNotFoundPage(rootHtml) {
   return replaceOne(rootHtml, /<meta name="robots" content="[^"]*" \/>/, '<meta name="robots" content="noindex" />', 'robots');
 }
 
+/**
+ * 영문 브랜드 별칭 주소(/brand/nike/·/brand/hoka/·/brand/new-balance/·/brand/adidas/)용 안내 리다이렉트 HTML.
+ * 실제 한글 브랜드 페이지(/brand/나이키/ 등)로 바로 보낸다 — 404를 막고, noindex + canonical로 대표 주소만 색인된다.
+ */
+export function renderBrandAliasPage(targetSlug, targetBrand) {
+  const canonical = brandCanonical(targetSlug);
+  const path = `/widefit/brand/${encodeURIComponent(targetSlug)}/`;
+  const title = `${targetBrand} 러닝화 발볼 넓은 사이즈 페이지로 이동 · 한치수`;
+  return (
+    '<!doctype html>\n' +
+    '<html lang="ko">\n' +
+    '<head>\n' +
+    '<meta charset="utf-8" />\n' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1" />\n' +
+    `<title>${escapeHtml(title)}</title>\n` +
+    '<meta name="robots" content="noindex,follow" />\n' +
+    `<link rel="canonical" href="${escapeHtml(canonical)}" />\n` +
+    `<meta http-equiv="refresh" content="0; url=${escapeHtml(path)}" />\n` +
+    `<meta property="og:url" content="${escapeHtml(canonical)}" />\n` +
+    '</head>\n' +
+    '<body>\n' +
+    `<p>브랜드 주소가 바뀌었어요. <a href="${escapeHtml(path)}">${escapeHtml(targetBrand)} 러닝화 페이지로 가기</a></p>\n` +
+    `<script>location.replace(${JSON.stringify(path)});</script>\n` +
+    '</body>\n' +
+    '</html>\n'
+  );
+}
+
 export function buildStaticPages(distDir = DIST, snapshotPath = SNAPSHOT) {
   const rootHtml = readFileSync(path.join(distDir, 'index.html'), 'utf8');
   if (!rootHtml.includes('/widefit/assets/')) {
@@ -436,12 +464,25 @@ export function buildStaticPages(distDir = DIST, snapshotPath = SNAPSHOT) {
     pages += 1;
   }
   let brands = 0;
-  for (const row of majorBrandRows(snapshot)) {
+  const majorRows = majorBrandRows(snapshot);
+  for (const row of majorRows) {
     const outDir = path.join(distDir, 'brand', row.slug);
     mkdirSync(outDir, { recursive: true });
     writeFileSync(path.join(outDir, 'index.html'), renderBrandPage(rootHtml, row, snapshot), 'utf8');
     brands += 1;
     pages += 1;
+  }
+  // 영문 브랜드 별칭 주소 → 실제 한글 브랜드 페이지 안내 리다이렉트 (sitemap에는 대표 주소만)
+  let aliases = 0;
+  const majorBySlug = new Map(majorRows.map((row) => [row.slug, row]));
+  for (const [alias, targetBrand] of Object.entries(BRAND_ALIASES)) {
+    const targetSlug = brandSlug(targetBrand);
+    const row = majorBySlug.get(targetSlug);
+    if (!row) continue;
+    const outDir = path.join(distDir, 'brand', alias);
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(path.join(outDir, 'index.html'), renderBrandAliasPage(targetSlug, row.brand), 'utf8');
+    aliases += 1;
   }
   writeFileSync(path.join(distDir, '404.html'), renderNotFoundPage(rootHtml), 'utf8');
   return {
@@ -449,6 +490,7 @@ export function buildStaticPages(distDir = DIST, snapshotPath = SNAPSHOT) {
     questions: (snapshot.questions ?? []).length,
     widths,
     brands,
+    aliases,
     pages,
   };
 }
@@ -456,6 +498,6 @@ export function buildStaticPages(distDir = DIST, snapshotPath = SNAPSHOT) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const res = buildStaticPages();
   console.log(
-    `dist/ 정적 페이지 ${res.pages}개 (모델 ${res.models} + 질문 ${res.questions} + 발볼 ${res.widths} + 브랜드 ${res.brands}) · 404.html 생성`,
+    `dist/ 정적 페이지 ${res.pages}개 (모델 ${res.models} + 질문 ${res.questions} + 발볼 ${res.widths} + 브랜드 ${res.brands}) · 별칭 리다이렉트 ${res.aliases}개 · 404.html 생성`,
   );
 }

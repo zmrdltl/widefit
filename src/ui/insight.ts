@@ -9,7 +9,9 @@ import type { Snapshot } from '../data/types';
 import { wideOptionCounts } from '../lib/recommend';
 import { el } from './dom';
 import { openAnswersFor } from './evidence-drawer';
+import { glossLineEl } from './gloss';
 import { weekBadgeEl } from './week-badge';
+import { GENRANK_RUNNING_CATEGORY_URL } from '../../scripts/lib/page-meta.mjs';
 
 export interface InsightData {
   panelCount: number;
@@ -123,7 +125,12 @@ export function mountInsight(root: HTMLElement, snapshot: Snapshot): void {
   );
 
   const sourceParts: Array<Node | string> = [
-    `출처: GenRank.com · ${d.weekLabel} 측정 · 러닝화 질문 ${snapshot.stats?.shoeQuestionCount ?? 6}개 답변 ${d.answers}편을 직접 셈`,
+    '출처: ',
+    el('a', { class: 'inline-link', href: GENRANK_RUNNING_CATEGORY_URL, target: '_blank', rel: 'noopener noreferrer' }, [
+      'GenRank.com',
+      el('span', { 'aria-hidden': 'true' }, [' ↗']),
+    ]),
+    ` · ${d.weekLabel} 측정 · 러닝화 질문 ${snapshot.stats?.shoeQuestionCount ?? 6}개 답변 ${d.answers}편을 직접 셈`,
   ];
   if (d.wideQuestionUrl) {
     sourceParts.push(document.createTextNode(' · '));
@@ -141,6 +148,7 @@ export function mountInsight(root: HTMLElement, snapshot: Snapshot): void {
       el('h2', { class: 'insight-title', id: 'insight-title' }, [
         'AI는 "발볼 넓게 사라"고 해요. 어느 모델에 2E·4E가 있는지는 거의 안 알려 줘요.',
       ]),
+      glossLineEl(),
       el('div', { class: 'insight-pair' }, [
       el('div', { class: 'gap-card' }, [
         el('p', { class: 'gap-head' }, [`AI ${d.panelCount}곳의 러닝화 답변 ${d.answers}편`, badge]),

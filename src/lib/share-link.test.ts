@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { buildShareQuery, buildShareUrl, cleanShareModelSlug, parseShareParams } from './share-link';
+import { classifyWidth } from './grade';
+import {
+  buildShareQuery,
+  buildShareUrl,
+  cleanShareModelSlug,
+  formatShareMm,
+  isReadOnlyShareMode,
+  parseShareParams,
+  roundShareMm,
+  SHARED_MEASURE_NOTE,
+  SHARED_READONLY_MODE,
+  SHARED_SAVE_LABEL,
+  shouldAutoSaveMeasurement,
+} from './share-link';
 
 describe('share-link — 내 발 측정 결과 공유 링크', () => {
   it('숫자·성별·모델 slug만 query로 만든다 (예: len=268&width=107&gender=m&model=…)', () => {
@@ -59,9 +72,10 @@ describe('share-link — 내 발 측정 결과 공유 링크', () => {
 
   it('만든 query를 그대로 다시 읽으면 같은 측정값·성별·모델이 복원된다', () => {
     const q = buildShareQuery({ lengthMm: 268.4, widthMm: 107.2, sex: 'men', modelSlug: '나이키-페가수스42' })!;
+    // 소수 첫째 자리까지 그대로 복원된다 (반올림해서 등급이 바뀌지 않는다)
     expect(parseShareParams(`?${q}`)).toEqual({
-      lengthMm: 268,
-      widthMm: 107,
+      lengthMm: 268.4,
+      widthMm: 107.2,
       sex: 'men',
       modelSlug: '나이키-페가수스42',
     });
@@ -83,16 +97,85 @@ describe('share-link — 내 발 측정 결과 공유 링크', () => {
     expect(parseShareParams('?len=268&gender=m')).toBeNull();
     // 알 수 없는 gender
     expect(parseShareParams('?len=268&width=107&gender=x')).toBeNull();
-    // 숫자가 아닌 값·소수·음수·긴 숫자
-    for (const bad of ['abc', '268.5', '-268', '0268', '9999', '1234', '1e2', '268mm', '']) {
+    // 숫자가 아닌 값·소수 둘째 자리·음수·긴 숫자
+    for (const bad of ['abc', '268.55', '268.567', '268.', '.5', '-268', '0268', '9999', '1234', '1e2', '268mm', '']) {
       expect(parseShareParams(`?len=${encodeURIComponent(bad)}&width=107&gender=m`)).toBeNull();
     }
+    // 소수 첫째 자리까지는 받는다 (예: 268.4)
+    expect(parseShareParams('?len=268.4&width=107&gender=m')?.lengthMm).toBe(268.4);
+    expect(parseShareParams('?len=268&width=101.2&gender=m')?.widthMm).toBe(101.2);
     // 범위 밖
     expect(parseShareParams('?len=150&width=80&gender=m')).toBeNull();
     expect(parseShareParams('?len=268&width=0&gender=m')).toBeNull();
     expect(parseShareParams('?len=268&width=268&gender=m')).toBeNull();
     expect(parseShareParams('?len=340&width=107&gender=m')).toBeNull();
     expect(parseShareParams('?len=268&width=200&gender=m')).toBeNull();
+  });
+
+  it('공유 링크는 소수 첫째 자리까지 보존한다 — 235/101.2(넓음)가 101mm로 반올림돼 보통으로 바뀌지 않는다', () => {
+    // 반올림하면 등급이 바뀌는 경계 사례: 235mm·101.2mm는 넓음(2E), 101mm는 보통(D)
+    expect(classifyWidth(235, 101.2, 'men').grade).toBe('wide');
+    expect(classifyWidth(235, 101, 'men').grade).toBe('standard');
+
+    const q = buildShareQuery({ lengthMm: 235, widthMm: 101.2, sex: 'men' })!;
+    expect(q).toBe('len=235&width=101.2&gender=m');
+    const parsed = parseShareParams(`?${q}`)!;
+    expect(parsed.widthMm).toBe(101.2);
+    expect(parsed.lengthMm).toBe(235);
+    // 파싱·직렬화 왕복에서 등급이 그대로다
+    expect(classifyWidth(parsed.lengthMm, parsed.widthMm, parsed.sex).grade).toBe(
+      classifyWidth(235, 101.2, 'men').grade,
+    );
+    // 다시 query로 만들어도 같은 값이다
+    expect(buildShareQuery(parsed)).toBe(q);
+
+    // 268/107.2도 소수 첫째 자리까지 보존된다 (이전에는 107로 깎였다)
+    expect(buildShareQuery({ lengthMm: 268, widthMm: 107.2, sex: 'men' })).toBe('len=268&width=107.2&gender=m');
+    // 정수로 떨어지는 값은 소수점 없이 쓴다
+    expect(formatShareMm(101.0)).toBe('101');
+    expect(formatShareMm(101.25)).toBe('101.3');
+    expect(roundShareMm(101.24)).toBe(101.2);
+  });
+
+  it('경계 부근의 소수 발볼을 왕복해도 등급이 바뀌지 않는다 (남/여·길이별 표본)', () => {
+    // 길이별 보통·넓음·아주 넓음 기준값 근처 ±0.4mm·±0.1mm를 훑어 왕복 뒤 등급이 같은지 본다.
+    let checked = 0;
+    for (const sex of ['men', 'women'] as const) {
+      const lengths = sex === 'men' ? [235, 250, 268, 270, 290, 310] : [225, 240, 250, 260, 270];
+      for (const lengthMm of lengths) {
+        const base = classifyWidth(lengthMm, 100, sex).thresholds;
+        for (const threshold of [base.standard, base.wide, base.extraWide]) {
+          for (const delta of [-0.4, -0.1, 0.1, 0.4]) {
+            const probe = Math.round((threshold + delta) * 10) / 10;
+            if (!(probe > 65 && probe < 140 && probe < lengthMm)) continue;
+            const before = classifyWidth(lengthMm, probe, sex).grade;
+            const q = buildShareQuery({ lengthMm, widthMm: probe, sex });
+            if (!q) continue;
+            const back = parseShareParams(`?${q}`)!;
+            expect(back.widthMm).toBe(probe);
+            expect(classifyWidth(back.lengthMm, back.widthMm, back.sex).grade).toBe(before);
+            checked += 1;
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(20);
+  });
+
+  it('공유 조회 전용 모드 — 모드 이름과 자동 저장 판정, 안내 문구가 분리돼 있다', () => {
+    expect(SHARED_READONLY_MODE).toBe('shared');
+    expect(isReadOnlyShareMode('shared')).toBe(true);
+    for (const mode of ['idle', 'photo', 'demo', 'manual']) expect(isReadOnlyShareMode(mode)).toBe(false);
+    // 공유 링크로 열면 자동 저장하지 않는다 — 명시적 저장 버튼을 눌러 manual이 될 때만 저장한다
+    expect(shouldAutoSaveMeasurement('shared')).toBe(false);
+    expect(shouldAutoSaveMeasurement('idle')).toBe(false);
+    expect(shouldAutoSaveMeasurement('manual')).toBe(true);
+    expect(shouldAutoSaveMeasurement('photo')).toBe(true);
+    expect(shouldAutoSaveMeasurement('demo')).toBe(true);
+    // 공유 화면 안내는 사진 추정·줄자 값을 단정하지 않는다
+    expect(SHARED_MEASURE_NOTE).toBe('공유된 측정값으로 계산했어요.');
+    expect(SHARED_MEASURE_NOTE).not.toContain('줄자로 직접 잰');
+    expect(SHARED_SAVE_LABEL).toBe('이 결과 내 기록에 저장');
   });
 
   it('모델 slug는 안전한 글자(한글·영문·숫자·하이픈·밑줄·점)의 200자 이하만 받는다', () => {

@@ -17,6 +17,8 @@ export const CARD_IMAGE_FONT_FAMILY = 'Pretendard, "Apple SD Gothic Neo", "Noto 
 export interface CardImageMeta {
   weekBadge: string;
   sex: Sex;
+  /** 개인화 한 줄 요약 — 예: 'AI 추천 28개 중 내 넓음(2E) 발에 맞는 신발 13개'. 없으면 생략 */
+  personalLine?: string | null;
 }
 
 export interface CardImageContent {
@@ -25,6 +27,8 @@ export interface CardImageContent {
   weekBadge: string;
   measurementLine: string;
   sizeLine: string | null;
+  /** 측정값 아래 강조 상자에 넣는 개인화 한 줄 요약 (없으면 null) */
+  personalLine: string | null;
   sayLabel: string;
   say: string;
   fallback: string | null;
@@ -90,6 +94,7 @@ const STYLE = {
   badge: { size: 14, weight: 700, color: CARD_COLORS.accentStrong, lineHeight: 20 },
   measure: { size: 30, weight: 850, color: CARD_COLORS.ink, lineHeight: 40 },
   size: { size: 15, weight: 600, color: CARD_COLORS.soft, lineHeight: 23 },
+  personal: { size: 19, weight: 800, color: CARD_COLORS.accentStrong, lineHeight: 28 },
   label: { size: 13.5, weight: 750, color: CARD_COLORS.soft, lineHeight: 20 },
   say: { size: 28, weight: 800, color: CARD_COLORS.ink, lineHeight: 38 },
   fallback: { size: 16, weight: 450, color: CARD_COLORS.soft, lineHeight: 24 },
@@ -111,6 +116,7 @@ export function buildCardImageContent(card: StoreCardContent, meta: CardImageMet
     weekBadge: meta.weekBadge,
     measurementLine: card.measurementLine,
     sizeLine: card.sizeLine,
+    personalLine: meta.personalLine ?? null,
     sayLabel: '말해 보세요',
     say: card.say,
     fallback: card.fallback,
@@ -219,6 +225,29 @@ export function layoutCardImage(
 
   addParagraph(content.measurementLine, STYLE.measure, innerX, innerW, 2);
   if (content.sizeLine) addParagraph(content.sizeLine, STYLE.size, innerX, innerW, 0);
+
+  // 개인화 한 줄 요약 — 'AI 추천 28개 중 내 넓음(2E) 발에 맞는 신발 13개' (강조 상자)
+  if (content.personalLine) {
+    cursor += 8;
+    const personalWrapped = wrapCardText(content.personalLine, innerW - 28, STYLE.personal, measure);
+    const boxH = personalWrapped.length * STYLE.personal.lineHeight + 18;
+    addBox({
+      x: innerX,
+      y: cursor,
+      w: innerW,
+      h: boxH,
+      radius: 12,
+      fill: CARD_COLORS.accentSoft,
+      stroke: CARD_COLORS.accentLine,
+      lineWidth: 1,
+    });
+    cursor += 9;
+    for (const line of personalWrapped) {
+      lines.push({ text: line, x: innerX + 14, y: cursor + Math.round(STYLE.personal.size * 0.92), style: STYLE.personal });
+      cursor += STYLE.personal.lineHeight;
+    }
+    cursor += 9;
+  }
 
   cursor += 14;
   addRule(cursor);

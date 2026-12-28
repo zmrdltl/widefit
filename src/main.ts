@@ -23,10 +23,11 @@ import {
   type StorageLike,
 } from './lib/storage';
 import { homePath, parseRoute, replaceRoute, routeTitle, type RouteState } from './lib/url-state';
-import { buildShareUrl, parseShareParams } from './lib/share-link';
+import { buildShareUrl, parseShareParams, shouldAutoSaveMeasurement } from './lib/share-link';
 import { qs, qsa } from './ui/dom';
 import { mountAiReport } from './ui/ai-report';
 import { mountBrandReport } from './ui/brand-report';
+import { mountCompareTabs } from './ui/compare-tabs';
 import { mountCrossTable, rowAnchorId } from './ui/cross-table';
 import { mountInsight } from './ui/insight';
 import { mountMeasureView } from './ui/measure-view';
@@ -86,6 +87,9 @@ function safeLocalStorage(): StorageLike | null {
 
 const storage = safeLocalStorage();
 const initialStore = readStore(storage);
+// 공유 링크(?len=&width=&gender=&model=)로 열었는지 먼저 확인한다.
+// 공유 조회는 수신자 개인 기록을 바꾸지 않는 read-only 모드다 — 아래 seen 기준선 갱신도 건너뛴다.
+const sharedResult = parseShareParams(window.location.search);
 
 function seenOf(s: Snapshot): SeenSnapshot {
   return {
@@ -123,7 +127,7 @@ const state: AppState = {
 //  - 구버전 저장값(legacy_missing — edition은 유효하고 weekStart만 빠짐)이면 이번 스냅샷을 새 기준선으로 옮긴다.
 //    이때는 seen만 바꾸고 measurements·favorites·cards는 그대로 둔다(이미 본 스냅샷이므로 새 주 알림도 없다).
 //  - 오래된 캐시(older)·충돌(conflict)·형식 손상(invalid)이면 기존 기록을 보존한다.
-if (shouldReplaceSeen(initialStore.seen, currentSeen)) {
+if (!sharedResult && shouldReplaceSeen(initialStore.seen, currentSeen)) {
   state.store = { ...state.store, seen: currentSeen };
   writeStore(state.store, storage);
 }
@@ -684,6 +688,40 @@ const storeView = mountStoreCard(qs(document, '#store-card-root'), snapshot, {
   onShareLink: () => shareResultLink(),
 });
 
+/**
+ * 데모 클릭 뒤 착지 목표 — 발 재기 결과(측정값·등급이 나오는 readout)로 바로 맞춘다.
+ * 웹폰트가 로드되기 전에 스크롤하면 폰트 적용 후 레이아웃이 줄어 착지가 어긋나므로,
+ * document.fonts.ready 뒤에 한 번 더 레이아웃을 잡고 즉시(instant) 스크롤한다.
+ */
+function scrollToMeasureResult(): void {
+  const target = document.querySelector<HTMLElement>('#measure-root .readout');
+  if (!target) {
+    document.getElementById('measure')?.scrollIntoView({ block: 'start' });
+    return;
+  }
+  const go = () => target.scrollIntoView({ block: 'start', behavior: 'instant' });
+  const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+  if (fonts && fonts.status === 'loading') {
+    fonts.ready.then(() => requestAnimationFrame(go));
+  } else {
+    requestAnimationFrame(go);
+  }
+}
+
+/** 브랜드 줄 클릭 뒤 착지 목표 — 목록 상단이 아니라 적용된 브랜드 필터 칩으로 맞춘다. */
+function scrollToBrandFilter(): void {
+  const chip = document.querySelector<HTMLElement>('#cross-table-root [data-out="brandFilter"]');
+  if (!chip || chip.hidden) {
+    document.getElementById('cross')?.scrollIntoView({ block: 'start' });
+    return;
+  }
+  chip.setAttribute('tabindex', '-1');
+  requestAnimationFrame(() => {
+    chip.scrollIntoView({ block: 'center', behavior: 'instant' });
+    chip.focus({ preventScroll: true });
+  });
+}
+
 function render(): void {
   const requestedSizeMm = state.measurement ? suggestShoeSizes(state.measurement.lengthMm)[0] : null;
   const model = activeModel();
@@ -762,7 +800,8 @@ const measureView = mountMeasureView(qs(document, '#measure-root'), {
     render();
 
     // 측정 숫자만 이 기기에 저장하고, 지난 측정과 비교한다.
-    if (mode !== 'idle') {
+    // 공유 링크로 연 화면('shared')은 조회 전용이라 자동 저장하지 않는다 — '이 결과 내 기록에 저장'을 눌렀을 때만 저장한다.
+    if (shouldAutoSaveMeasurement(mode)) {
       const res = addMeasurement(state.store, {
         lengthMm: measurement.lengthMm,
         widthMm: measurement.widthMm,
@@ -779,12 +818,28 @@ const measureView = mountMeasureView(qs(document, '#measure-root'), {
       }
     }
   },
+  onSaveShared: () => {
+    if (!state.measurement || !state.grade) return false;
+    const res = addMeasurement(state.store, {
+      lengthMm: state.measurement.lengthMm,
+      widthMm: state.measurement.widthMm,
+      sex: state.grade.sex,
+      gradeLabel: state.grade.label,
+      gradeCode: state.grade.gradeCode,
+      source: 'manual',
+      weekLabel: snapshot.meta.weekLabel,
+      edition: snapshot.meta.edition,
+    });
+    applyStore(res.data);
+    render();
+    return true;
+  },
 });
 
-// 첫 화면의 '데모 사진으로 바로 해보기' 버튼
+// 첫 화면의 '데모 사진으로 바로 해보기' 버튼 — 누르면 데모를 시작하고 발 재기 결과로 착지한다.
 qs(document, '[data-act="hero-demo"]').addEventListener('click', () => {
   measureView.startDemo();
-  document.getElementById('measure')?.scrollIntoView({ block: 'start' });
+  scrollToMeasureResult();
 });
 
 mountInsight(qs(document, '#insight-root'), snapshot);
@@ -793,9 +848,10 @@ mountBrandReport(qs(document, '#brand-report-root'), snapshot, {
   onSelectBrand: (brand) => {
     state.brandFilter = brand;
     render();
-    document.getElementById('cross')?.scrollIntoView({ block: 'start' });
+    scrollToBrandFilter();
   },
 });
+mountCompareTabs(qs(document, '#compare-root'));
 mountUnspoken(qs(document, '#unspoken-root'), snapshot);
 mountStatus(
   qs(document, '#status-root'),
@@ -822,7 +878,7 @@ storeView.update({ measurement: null, grade: null, model: null, alternate: null,
 render();
 
 // 공유 링크(?len=&width=&gender=&model=)로 열면 같은 측정값·등급·추천·매장 카드를 복원한다.
-const sharedResult = parseShareParams(window.location.search);
+// 단, 수신자의 개인 이력(localStorage)에는 자동 저장하지 않는 조회 전용(shared) 모드다.
 if (sharedResult) {
   if (sharedResult.modelSlug) {
     const sharedModel = snapshot.models.find((m) => m.entitySlug === sharedResult.modelSlug);
@@ -834,7 +890,7 @@ if (sharedResult) {
       state.route = { ...state.route, modelSlug: null };
     }
   }
-  measureView.applySaved({ lengthMm: sharedResult.lengthMm, widthMm: sharedResult.widthMm, sex: sharedResult.sex });
+  measureView.applyShared({ lengthMm: sharedResult.lengthMm, widthMm: sharedResult.widthMm, sex: sharedResult.sex });
 }
 
 // 주소로 열린 모델 행으로 스크롤 (공유 링크로 열면 측정 결과 자리로)
@@ -844,7 +900,7 @@ if (routedModel && !sharedResult) {
   if (row) row.scrollIntoView({ block: 'center' });
 }
 if (sharedResult) {
-  document.getElementById('measure')?.scrollIntoView({ block: 'start' });
+  scrollToMeasureResult();
 } else if (initialRoute.brandSlug || initialRoute.widthKey) {
   document.getElementById('cross')?.scrollIntoView({ block: 'start' });
 }

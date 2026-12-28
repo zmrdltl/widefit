@@ -80,7 +80,8 @@ export interface CrossTableView {
   update: (state: CrossTableState) => void;
 }
 
-const COLLAPSED_LIMIT = 10;
+/** 처음에는 상위 4개만 보여 주고 나머지는 '더 보기'로 펼친다 — 모바일 페이지 길이를 줄이면서 전체 28개는 그대로 볼 수 있다. */
+const COLLAPSED_LIMIT = 4;
 
 /** 발볼 필터 버튼의 말 — 측정한 등급의 실제 코드(남성 2E·4E / 여성 D·2E)를 그대로 쓴다. */
 export function filterButtonLabel(grade: GradeResult | null): string {
