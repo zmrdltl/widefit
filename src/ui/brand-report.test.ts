@@ -39,8 +39,9 @@ describe('brandReportOf — 브랜드별 발볼 사각지대 비교', () => {
 
   it('각 줄의 확인 수 = 제조사 공식·판매처·과거 확인 합이고, 분모 = 다섯 등급 합이다', () => {
     const d = brandReportOf(live);
+    const brandNameOf = (m: (typeof live.models)[number]) => String(m.brand ?? '').trim() || '브랜드 미상';
     for (const row of d.rows) {
-      const models = live.models.filter((m) => m.brand === row.brand);
+      const models = live.models.filter((m) => brandNameOf(m) === row.brand);
       const c = evidenceCountsForGrade(models, 'men', 'wide');
       expect(row.total).toBe(models.length);
       expect(row.confirmed).toBe(c.official + c.retailer + c.past_record);

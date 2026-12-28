@@ -162,14 +162,20 @@ describe('근거 등급 — 제조사 공식 5 / 판매처 참고 7 / 과거 확
     expect(note).toContain(`응답 시간 초과 ${l.timeout}개`);
   });
 
-  it('모든 모델에 sourceUrl·checkedAt이 있고 미확인 모델은 verified=false다 [일반]', () => {
+  it('확인한 모델은 https 근거 URL·확인일이 있고, 미확인 모델은 verified=false·옵션 없음이다 [일반]', () => {
     for (const m of live.models) {
-      expect(typeof m.wide.sourceUrl).toBe('string');
-      expect(m.wide.sourceUrl!.length).toBeGreaterThan(10);
-      expect(m.wide.checkedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const options = m.wide.options.filter((o) => o.trim().length > 0);
+      if (m.wide.verified) {
+        expect(typeof m.wide.sourceUrl).toBe('string');
+        expect(m.wide.sourceUrl!.length).toBeGreaterThan(10);
+        expect(m.wide.checkedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      }
       if (m.wide.sourceKind === 'none') {
         expect(m.wide.verified).toBe(false);
-        expect(m.wide.options.filter((o) => o.trim().length > 0)).toEqual([]);
+        expect(options).toEqual([]);
+        // 이번 주에 새로 등장해 아직 확인표에 없는 모델은 근거 URL·확인일이 없을 수 있다(있으면 형식은 지킨다)
+        if (m.wide.sourceUrl != null) expect(m.wide.sourceUrl).toMatch(/^https:\/\//);
+        if (m.wide.checkedAt != null) expect(m.wide.checkedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       } else {
         expect(m.wide.verified).toBe(true);
       }

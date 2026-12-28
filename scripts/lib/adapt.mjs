@@ -22,6 +22,32 @@ const GEAR_RE = /벨트|양말|모자|장갑|물통|조끼|시계|이어폰|헤�
 const WIDE_NAMED_RE = /와이드|wide|(^|[^a-z0-9])[24]e([^a-z0-9]|$)/i;
 
 /**
+ * 발볼 옵션 확인표(data/wide-options.json)에 아직 없는 새 모델의 브랜드 이름을
+ * 모델 이름 앞부분에서만 읽어 브랜드별 비교·목록이 '브랜드 미상'으로 뭉치지 않게 한다.
+ * 확인표에 brand가 있으면 그 값을 먼저 쓰고, 없을 때만 이 함수를 쓴다.
+ */
+const BRAND_NAME_PATTERNS = [
+  [/^(?:아식스|asics)(?=\s|$)/i, 'ASICS'],
+  [/^(?:나이키|nike)(?=\s|$)/i, '나이키'],
+  [/^(?:아디다스|adidas)(?=\s|$)/i, '아디다스'],
+  [/^(?:뉴발란스|new balance)(?=\s|$)/i, '뉴발란스'],
+  [/^(?:호카|hoka)(?=\s|$)/i, '호카'],
+  [/^(?:리복|reebok)(?=\s|$)/i, '리복'],
+  [/^(?:브룩스|brooks)(?=\s|$)/i, '브룩스'],
+  [/^(?:미즈노|mizuno)(?=\s|$)/i, '미즈노'],
+  [/^(?:노스랜드)(?=\s|$)/, '노스랜드'],
+  [/^(?:온|on)(?=\s)/i, '온'],
+];
+
+export function inferBrandFromName(name) {
+  const s = String(name ?? '').trim();
+  for (const [re, brand] of BRAND_NAME_PATTERNS) {
+    if (re.test(s)) return brand;
+  }
+  return '';
+}
+
+/**
  * 답 원문에서 화면에 보여 줄 발췌(요약이 아니라 원문 일부)를 뽑는다.
  * - 마크다운 장식(**·##·링크·URL)을 걷어내고
  * - 2E·4E 표기(GRADE) → 발볼·넓은 사이즈(WIDE) → 첫 문장 순으로 그 말이 나온 문장을 고른다.
@@ -518,7 +544,10 @@ export function adaptToSnapshot(input) {
       return {
         id: entry.id,
         name: entry.name,
-        brand: typeof optionRecord?.brand === 'string' ? optionRecord.brand : '',
+        brand:
+          typeof optionRecord?.brand === 'string' && optionRecord.brand.trim().length > 0
+            ? optionRecord.brand
+            : inferBrandFromName(entry.name),
         entitySlug: entry.slug,
         url: entityPublicUrl(entry.slug),
         aiCount: entry.models.size,

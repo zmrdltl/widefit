@@ -3,6 +3,7 @@ import {
   adaptToSnapshot,
   editionLabelFromStart,
   excerptOf,
+  inferBrandFromName,
   mentionsWide,
   mentionsWideGrade,
   weekLabelFromStart,
@@ -119,6 +120,22 @@ function makeInput() {
     },
   };
 }
+
+describe('inferBrandFromName — 확인표에 없는 새 모델의 브랜드 이름 읽기', () => {
+  it('한글·영문 모델 이름 앞부분의 브랜드만 읽고, 모르는 브랜드는 빈 문자열이다', () => {
+    expect(inferBrandFromName('Nike Vomero 18')).toBe('나이키');
+    expect(inferBrandFromName('아식스 젤 카야노')).toBe('ASICS');
+    expect(inferBrandFromName('아디다스 슈퍼노바 라이즈 2')).toBe('아디다스');
+    expect(inferBrandFromName('HOKA Bondi')).toBe('호카');
+    expect(inferBrandFromName('호카 클리프턴')).toBe('호카');
+    expect(inferBrandFromName('뉴발란스 프레시폼 1080 시리즈')).toBe('뉴발란스');
+    expect(inferBrandFromName('미즈노 웨이브 라이더 30')).toBe('미즈노');
+    expect(inferBrandFromName('Brandless Shoe')).toBe('');
+    expect(inferBrandFromName('')).toBe('');
+    // 이름 중간에 우연히 들어간 브랜드 글자로 오판하지 않는다
+    expect(inferBrandFromName('가벼운 나이키풍 신발')).toBe('');
+  });
+});
 
 describe('mentionsWide / mentionsWideGrade', () => {
   it("'발볼·와이드·2E/4E' 를 잡는다", () => {

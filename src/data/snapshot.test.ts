@@ -715,7 +715,7 @@ describe('실제 응답 스냅샷 일반 불변조건 (측정 주가 바뀌어�
     }
   });
 
-  it('발볼 근거: 확인한 모델은 https 근거 URL·확인일이 있고, 옵션이 있는 모델에만 입증 범위 메모가 있다 · 원본 확인표와 같다', () => {
+  it('발볼 근거: 확인한 모델은 https 근거 URL·확인일이 있고, 옵션이 있는 모델에는 입증 범위 메모가 있다 · 원본 확인표와 같다', () => {
     const verified = live.models.filter((m) => m.wide.verified);
     expect(verified.length).toBeGreaterThan(0);
     for (const m of verified) {
@@ -726,7 +726,10 @@ describe('실제 응답 스냅샷 일반 불변조건 (측정 주가 바뀌어�
     for (const m of live.models) {
       if (m.wide.linkStatus != null) expect(knownStatus.has(m.wide.linkStatus)).toBe(true);
       const hasScope = typeof m.wide.evidenceScope === 'string' && m.wide.evidenceScope.length > 0;
-      expect(hasScope).toBe(m.wide.options.some((o) => o.trim().length > 0));
+      const hasOptions = m.wide.options.some((o) => o.trim().length > 0);
+      // 입증 범위 메모는 옵션이 있는 모델에만 붙는다
+      if (hasScope) expect(hasOptions).toBe(true);
+      if (hasOptions) expect(hasScope).toBe(true);
     }
     // 원본 확인표(data/wide-options.json)와 스냅샷의 링크 상태·범위·메모·등급이 같다
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -738,7 +741,16 @@ describe('실제 응답 스냅샷 일반 불변조건 (측정 주가 바뀌어�
     };
     for (const m of live.models) {
       const rec = audit.models[m.entitySlug as string];
-      expect(rec).toBeDefined();
+      if (!rec) {
+        // 이번 주에 새로 등장해 아직 확인표에 없는 모델 — 미확인 기본값이어야 한다
+        expect(m.wide.verified).toBe(false);
+        expect(m.wide.sourceKind).toBe('none');
+        expect(m.wide.options.filter((o) => o.trim().length > 0)).toEqual([]);
+        expect(m.wide.evidenceScope ?? null).toBeNull();
+        expect(m.wide.optionTier ?? null).toBeNull();
+        expect(m.wide.optionEvidence ?? null).toBeNull();
+        continue;
+      }
       expect(rec?.linkStatus ?? null).toBe(m.wide.linkStatus ?? null);
       expect(rec?.evidenceScope ?? null).toBe(m.wide.evidenceScope ?? null);
       expect(rec?.note ?? null).toBe(m.wide.note ?? null);

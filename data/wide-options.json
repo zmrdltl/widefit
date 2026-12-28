@@ -555,6 +555,7 @@
       "checkedAt": "2026-12-25",
       "note": "브룩스 공식 D·2E·4E 폭 옵션 확인. KR 2E 250~300(플릿러너).",
       "sourceKind": "third_party",
+      "evidenceScope": "남성 2E·4E(브룩스 남성 페이지 기준)",
       "optionTier": {
         "2E": {
           "men": "retailer"

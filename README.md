@@ -64,7 +64,7 @@ npm run build                                                # 메타·sitemap·
 1. `GENRANK_API_KEY` 시크릿으로 `node scripts/weekly-refresh.mjs`를 실행해 `scripts/fetch-genrank.mjs`가 최신 완료 주를 받아 `data/genrank-<주>.snapshot.json`을 만들어요.
 2. 새 주(`weekStart`가 지금 스냅샷보다 뒤)일 때만 `src/data/snapshot.json`을 바꾸고 `npm run build`로 `public/sitemap.xml`·`snapshot-meta.json`·정적 페이지를 다시 만들어요. 같은 주이거나 오래된 주면 아무것도 커밋하지 않아요.
 3. 새 스냅샷으로 `npm test`가 통과하면 `github-actions[bot]`이 스냅샷·메타·sitemap을 커밋·푸시하고, `gh workflow run deploy-pages.yml`로 Pages 배포를 이어서 실행해요. `GITHUB_TOKEN` 푸시는 다른 워크플로를 깨우지 않아서 배포를 따로 호출해요.
-4. `npm test`가 실패하면 main에는 커밋하지 않고, 새 스냅샷을 `genrank-snapshot-<주>` 아티팩트로 남겨요. 고정 수치 회귀 테스트는 2026-52주 기준선(`skipIf`)에서만 돌고, 일반 불변조건 테스트(스키마·집계 정합·정적 생성 일치)는 새 주에서도 그대로 돌아서 정상적인 새 주 데이터(`2026-53주` 등)면 그대로 통과해요. prebuild가 `index.html`의 설명·OG·JSON-LD도 새 스냅샷 수치로 맞추고 커밋에 포함해요.
+4. `npm test`가 실패하면 main에는 커밋하지 않고, 새 스냅샷을 `genrank-snapshot-<주>` 아티팩트로 남겨요. 고정 수치 회귀 테스트는 2026-52주 기준선(`skipIf`)에서만 돌고, 일반 불변조건 테스트(스키마·집계 정합·정적 생성 일치)는 새 주에서도 그대로 돌아서 정상적인 새 주 데이터(`2026-53주` 등)면 그대로 통과해요. 확인표(`data/wide-options.json`)에 아직 없는 새 모델이 들어오면 wide는 `확인 못 함`·빈 옵션으로 두고, 브랜드는 모델 이름 앞부분에서 읽어요(확인표 `brand` 값이 있으면 그것을 먼저 씀). prebuild가 `index.html`의 설명·OG·JSON-LD도 새 스냅샷 수치로 맞추고 커밋에 포함해요.
 5. `--week` 입력은 일요일 날짜(실제 달력)만 받고, 값 없는 `--week`·`--week=`·알 수 없는 인자는 API 호출·파일 쓰기 전에 종료 코드 2로 바로 끝나요. `fetch-genrank.mjs`가 실제로 새로 쓴 스냅샷 파일 경로 하나만 임시 경로 파일로 돌려받아 그 파일에 요청 주차를 직접 대조해요(data 폴더 전체를 다시 훑지 않음). 요청한 주차와 새로 받은 스냅샷의 `weekStart`가 다르면 스냅샷을 바꾸지 않고 실패로 끝나요. 후보 스냅샷은 `weekStart`(일요일)·`edition`(YYYY-NN주, 연도 일치)·모델·질문 배열이 비어 있지 않아야 해요.
 6. 커밋·푸시는 `github.ref == 'refs/heads/main'`일 때만 해요. 다른 브랜치에서 `workflow_dispatch`를 돌리면 안내만 남기고 `HEAD:main`으로 푸시하지 않아요.
 7. `GENRANK_API_KEY` 시크릿이 없으면 건너뛰고 안내만 남겨요. GenRank API v2는 키 없이 401을 돌려줘서 공개 엔드포인트로 대체할 수 없어요. Settings → Secrets and variables → Actions → New repository secret에 `GENRANK_API_KEY`를 등록해 주세요.
@@ -75,10 +75,10 @@ npm run build                                                # 메타·sitemap·
 
 ```
 Test Files  29 passed (29)
-Tests       387 passed (387)
+Tests       388 passed (388)
 ```
 
-`npm test` 기준이에요. 공개 CI에서는 `tests/fetch-from-raw.test.mjs`의 raw 원문 파일(로컬 보관, `.gitignore`)이 없어 그 1건만 건너뛰어 **29 files · 386 passed + 1 skipped**로 돌아요.
+`npm test` 기준이에요. 공개 CI에서는 `tests/fetch-from-raw.test.mjs`의 raw 원문 파일(로컬 보관, `.gitignore`)이 없어 그 1건만 건너뛰어 **29 files · 387 passed + 1 skipped**로 돌아요.
 
 ---
 
@@ -186,7 +186,7 @@ AI 6곳 중 2곳 이상이 언급한 모델 28개 중, 각 AI가 부른 모델�
 ```bash
 npm ci
 npm run dev          # http://127.0.0.1:5173
-npm test             # Vitest 29 files / 387 tests
+npm test             # Vitest 29 files / 388 tests
 npm run build        # prebuild(메타·sitemap) → tsc --noEmit → vite build → postbuild(정적 페이지 43개: 모델 28·질문 8·발볼 2·브랜드 5 + 404.html) → dist/
 npm run preview      # http://127.0.0.1:4173/widefit/ (dist 미리보기)
 npm run refresh:weekly  # GENRANK_API_KEY=<키> 필요 — 최신 주 확인 후 새 주일 때만 스냅샷 교체
@@ -415,10 +415,10 @@ widefit/
 
 ```
 Test Files  29 passed (29)
-Tests       387 passed (387)
+Tests       388 passed (388)
 ```
 
-공개 CI에서는 raw 원문 파일이 없어 `tests/fetch-from-raw.test.mjs` 1건이 건너뛰어져 `386 passed + 1 skipped`예요. 고정 수치 회귀 48건은 2026-52주 기준선에서만 돌고(`skipIf`), 일반 불변조건·회귀 339건은 새 주 데이터(`2026-53주` 시뮬레이션 339 passed + 48 skipped)에서도 돌아요.
+공개 CI에서는 raw 원문 파일이 없어 `tests/fetch-from-raw.test.mjs` 1건이 건너뛰어져 `387 passed + 1 skipped`예요. 고정 수치 회귀 48건은 2026-52주 기준선에서만 돌고(`skipIf`), 일반 불변조건·회귀 340건은 새 주 데이터(`2026-53주` 시뮬레이션 340 passed + 48 skipped)에서도 돌아요.
 
 - `src/lib/storage.test.ts` — localStorage 읽기·쓰기·깨진 값 복구, 최근 5개 유지, 같은 측정 중복 방지, 지난 측정 비교, 찜 토글, 카드 저장·삭제, 새 주 변화 비교, 구버전 seen(`legacy_missing`) 기준선 복구 → 2027-01 → 2027-02 새 주 알림 회귀, 구버전 2027-02(weekStart 누락)에 2026-52·2027-01 역행 캐시가 와도 older로 보존하고 2027-03에서만 조용히 복구
 - `src/lib/edition.test.ts` — edition·weekStart 분류(같음·이전·다음·연말연초·잘못된 날짜·충돌·구버전 누락 `legacy_missing`), 구버전 저장본 역순 3단계(2026-52 → 2027-01 → 2027-03에서만 legacy_missing)와 정상 순서 2026-51 → 2026-52 → 2027-01 → 2027-02

@@ -359,7 +359,7 @@ export function mountCrossTable(
     const questionCount = model.appearances.length;
     const firstAppearance = model.appearances[0] ?? null;
     const metaParts: string[] = [];
-    if (model.brand) metaParts.push(model.brand);
+    metaParts.push(model.brand?.trim() || '브랜드 미상');
     metaParts.push(questionCount === 1 ? '질문 1개 답변에서 언급' : `질문 ${questionCount}개 답변에서 언급`);
     if (model.bestRank != null) metaParts.push(`최고 ${model.bestRank}위`);
 
@@ -524,7 +524,7 @@ export function mountCrossTable(
     const afterQuestion = questionId
       ? snapshot.models.filter((m) => m.appearances.some((a) => a.questionId === questionId))
       : snapshot.models;
-    let base = brand ? afterQuestion.filter((m) => m.brand === brand) : afterQuestion;
+    let base = brand ? afterQuestion.filter((m) => (m.brand?.trim() || '브랜드 미상') === brand) : afterQuestion;
     const widthDef = state.widthKey ? widthDefByKey(state.widthKey) : null;
     if (widthDef) {
       const okIds = new Set(modelsForGrade(base, 'men', widthDef.grade).map((m) => m.id));
