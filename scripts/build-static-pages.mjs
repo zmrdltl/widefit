@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
- * 빌드 뒤(postbuild) dist/ 안에 모델 28개·질문 8개의 정적 HTML을 만든다.
+ * 빌드 뒤(postbuild) dist/ 안에 모델 28개·질문 8개·발볼 등급 2개·주요 브랜드 5개의 정적 HTML을 만든다.
  *   dist/model/<entitySlug>/index.html
  *   dist/question/<slug>/index.html
+ *   dist/width/<2e|4e>/index.html  (발볼 등급 랜딩)
+ *   dist/brand/<brandSlug>/index.html (모델 2개 이상인 주요 브랜드 랜딩)
  *   dist/404.html (없는 slug 안내용 — 루트 앱을 그대로 쓴다)
  *
  * 각 페이지는 dist/index.html(빌드된 루트)을 바탕으로
@@ -15,16 +17,29 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   SITE_URL,
+  WIDTH_LANDING_PAGES,
   absenceValueOf,
+  brandPageUrl,
+  buildBrandDescription,
+  buildBrandTitle,
   buildModelDescription,
   buildModelTitle,
   buildQuestionDescription,
   buildQuestionTitle,
+  buildWidthDescription,
+  buildWidthTitle,
+  evidenceCountsForGrade,
   evidenceViewOf,
   GENRANK_FIXED_SOURCE_NOTE,
+  majorBrandRows,
+  modelsForGrade,
   optionTierPhrase,
   sizeRangeLabel,
+  widthPageUrl,
 } from './lib/page-meta.mjs';
+
+/** GenRank.com 러닝화 및 러닝 장비 카테고리 — 랜딩 페이지가 출처로 연결하는 공개 페이지. */
+const GENRANK_RUNNING_CATEGORY_URL = 'https://www.genrank.com/ko-kr/c/products-sports-running';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -44,6 +59,14 @@ export function modelCanonical(entitySlug) {
 
 export function questionCanonical(slug) {
   return `${SITE_URL}question/${encodeURIComponent(slug)}/`;
+}
+
+export function widthCanonical(key) {
+  return widthPageUrl(key);
+}
+
+export function brandCanonical(slug) {
+  return brandPageUrl(slug);
 }
 
 /** 정규식 하나가 정확히 한 곳에서 바뀌는지 확인하며 치환한다. */
@@ -130,6 +153,59 @@ function webPageGraph({ title, description, canonical, about }) {
   };
   if (about) page.about = about;
   return { '@context': 'https://schema.org', '@graph': [page] };
+}
+
+/** 랜딩 페이지의 모델 목록을 ItemList 구조화 데이터로 남긴다. */
+function itemListGraph(name, models) {
+  return {
+    '@type': 'ItemList',
+    name,
+    numberOfItems: models.length,
+    itemListElement: models.map((m, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: m.name,
+      url: modelCanonical(m.entitySlug ?? m.id),
+    })),
+  };
+}
+
+/** 모델 한 줄의 발볼 넓은 사이즈 문장 — 옵션이 있으면 옵션과 입증 등급, 없으면 부재 판정. */
+function modelWideLine(model) {
+  const options = (model.wide?.options ?? []).map((o) => String(o).trim()).filter(Boolean);
+  if (options.length > 0) {
+    const view = evidenceViewOf(model.wide, 'men', 'wide');
+    return `발볼 넓은 사이즈: ${options.join(' · ')} (${view.tierLabel})`;
+  }
+  return `발볼 넓은 사이즈: ${absenceValueOf(model.wide)}`;
+}
+
+/** 랜딩 페이지의 첫 HTML 모델 목록 — 스크립트 없이도 모델 이름·옵션·GenRank 링크가 읽힌다. */
+function landingModelListHtml(models) {
+  return models
+    .map((m) => {
+      const slug = m.entitySlug ?? m.id;
+      return (
+        `<li>` +
+        `<a class="inline-link" href="${escapeHtml(modelCanonical(slug))}">${escapeHtml(m.name)}</a>` +
+        `<span class="landing-meta">${escapeHtml(modelWideLine(m))} · ` +
+        `<a class="inline-link" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer">GenRank.com 모델 페이지 ↗</a></span>` +
+        `</li>`
+      );
+    })
+    .join('');
+}
+
+function evidenceBreakdownLine(c) {
+  const parts = [
+    `제조사 공식 ${c.official}개`,
+    `판매처 참고 ${c.retailer}개`,
+    `과거 확인 ${c.past_record}개`,
+    `확인 못 함 ${c.unconfirmed}개`,
+    `없음 ${c.none}개`,
+  ];
+  if (c.otherWide > 0) parts.push(`다른 폭 옵션만 ${c.otherWide}개`);
+  return parts.join(' · ');
 }
 
 function modelSummaryHtml(model, snapshot) {
@@ -221,6 +297,81 @@ function questionSummaryHtml(question, snapshot) {
   );
 }
 
+function widthSummaryHtml(def, snapshot) {
+  const list = modelsForGrade(snapshot.models ?? [], 'men', def.grade);
+  const c = evidenceCountsForGrade(snapshot.models ?? [], 'men', def.grade);
+  const panel = snapshot.panel?.length ?? snapshot.models?.[0]?.aiTotal ?? 6;
+  const other = WIDTH_LANDING_PAGES.find((d) => d.key !== def.key);
+  const metaText = `남성 ${def.code}(${def.name}) 기준 · AI ${panel}곳 중 2곳 이상이 언급한 러닝화 ${snapshot.models?.length ?? 0}개 중 · 측정 주 ${snapshot.meta?.weekStart ?? ''}`;
+  const lead = `발볼 넓은 사이즈가 확인된 모델 ${list.length}개예요. ${evidenceBreakdownLine(c)}.`;
+  return (
+    `<section class="route-panel" data-route-kind="width" aria-labelledby="route-title">` +
+    `<p class="micro">발볼 등급 전용 주소</p>` +
+    `<h3 id="route-title" class="route-title">${escapeHtml(`${def.code}(${def.name}) 러닝화 — 발볼 넓은 사이즈가 확인된 모델 ${list.length}개`)}</h3>` +
+    `<p class="route-meta">${escapeHtml(metaText)}</p>` +
+    `<p class="route-note">${escapeHtml(lead)}</p>` +
+    `<ul class="landing-list">${landingModelListHtml(list)}</ul>` +
+    `<div class="route-actions">` +
+    (other ? `<a class="inline-link" href="${escapeHtml(widthCanonical(other.key))}">${escapeHtml(`${other.code}(${other.name})로 보기`)}</a>` : '') +
+    `<a class="inline-link" href="/widefit/">전체 목록으로</a>` +
+    `<a class="model-link" href="${escapeHtml(GENRANK_RUNNING_CATEGORY_URL)}" target="_blank" rel="noopener noreferrer">GenRank.com 러닝화 카테고리 ↗</a>` +
+    `</div>` +
+    `<p class="route-note route-source-note">${escapeHtml(GENRANK_FIXED_SOURCE_NOTE)}</p>` +
+    `</section>`
+  );
+}
+
+function brandSummaryHtml(row, snapshot) {
+  const panel = snapshot.panel?.length ?? snapshot.models?.[0]?.aiTotal ?? 6;
+  const metaText = `${row.brand} 러닝화 ${row.total}개 · 남성 2E 기준 확인 ${row.confirmed}개(${row.pct}%) · AI ${panel}곳 중 2곳 이상이 언급한 러닝화 ${snapshot.models?.length ?? 0}개 안에서 · 측정 주 ${snapshot.meta?.weekStart ?? ''}`;
+  const breakdown = `제조사 공식 ${row.official}개 · 판매처 참고 ${row.retailer}개 · 과거 확인 ${row.pastRecord}개 · 확인 못 함 ${row.unconfirmed}개 · 없음 ${row.none}개`;
+  return (
+    `<section class="route-panel" data-route-kind="brand" aria-labelledby="route-title">` +
+    `<p class="micro">브랜드 전용 주소</p>` +
+    `<h3 id="route-title" class="route-title">${escapeHtml(`${row.brand} 러닝화 — 발볼 넓은 사이즈 확인 ${row.confirmed}/${row.total}`)}</h3>` +
+    `<p class="route-meta">${escapeHtml(metaText)}</p>` +
+    `<p class="route-note">${escapeHtml(breakdown)}</p>` +
+    `<ul class="landing-list">${landingModelListHtml(row.models)}</ul>` +
+    `<div class="route-actions">` +
+    `<a class="inline-link" href="/widefit/">전체 목록으로</a>` +
+    `<a class="model-link" href="${escapeHtml(GENRANK_RUNNING_CATEGORY_URL)}" target="_blank" rel="noopener noreferrer">GenRank.com 러닝화 카테고리 ↗</a>` +
+    `</div>` +
+    `<p class="route-note route-source-note">${escapeHtml(GENRANK_FIXED_SOURCE_NOTE)}</p>` +
+    `</section>`
+  );
+}
+
+export function renderWidthPage(rootHtml, def, snapshot) {
+  const list = modelsForGrade(snapshot.models ?? [], 'men', def.grade);
+  const canonical = widthCanonical(def.key);
+  const title = buildWidthTitle(def, list.length);
+  const description = buildWidthDescription(def, list.length, snapshot);
+  const jsonLd = webPageGraph({
+    title,
+    description,
+    canonical,
+    about: { '@type': 'Thing', name: `${def.code}(${def.name}) 발볼 · 러닝화` },
+  });
+  jsonLd['@graph'].push(breadcrumb(`${def.code}(${def.name}) 러닝화`, canonical));
+  jsonLd['@graph'].push(itemListGraph(title, list));
+  return injectSummary(applyHead(rootHtml, { title, description, canonical, jsonLd }), widthSummaryHtml(def, snapshot));
+}
+
+export function renderBrandPage(rootHtml, row, snapshot) {
+  const canonical = brandCanonical(row.slug);
+  const title = buildBrandTitle(row);
+  const description = buildBrandDescription(row, snapshot);
+  const jsonLd = webPageGraph({
+    title,
+    description,
+    canonical,
+    about: { '@type': 'Brand', name: row.brand },
+  });
+  jsonLd['@graph'].push(breadcrumb(`${row.brand} 러닝화`, canonical));
+  jsonLd['@graph'].push(itemListGraph(title, row.models));
+  return injectSummary(applyHead(rootHtml, { title, description, canonical, jsonLd }), brandSummaryHtml(row, snapshot));
+}
+
 export function renderModelPage(rootHtml, model, snapshot) {
   const slug = model.entitySlug ?? model.id;
   const canonical = modelCanonical(slug);
@@ -256,7 +407,7 @@ export function buildStaticPages(distDir = DIST, snapshotPath = SNAPSHOT) {
     throw new Error('dist/index.html이 루트 기준 자산 경로(/widefit/assets/)를 쓰지 않아요 — vite base 설정을 확인해 주세요.');
   }
   const snapshot = JSON.parse(readFileSync(snapshotPath, 'utf8'));
-  for (const dir of ['model', 'question']) {
+  for (const dir of ['model', 'question', 'width', 'brand']) {
     const target = path.join(distDir, dir);
     if (existsSync(target)) rmSync(target, { recursive: true, force: true });
   }
@@ -276,11 +427,35 @@ export function buildStaticPages(distDir = DIST, snapshotPath = SNAPSHOT) {
     writeFileSync(path.join(outDir, 'index.html'), renderQuestionPage(rootHtml, question, snapshot), 'utf8');
     pages += 1;
   }
+  let widths = 0;
+  for (const def of WIDTH_LANDING_PAGES) {
+    const outDir = path.join(distDir, 'width', def.key);
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(path.join(outDir, 'index.html'), renderWidthPage(rootHtml, def, snapshot), 'utf8');
+    widths += 1;
+    pages += 1;
+  }
+  let brands = 0;
+  for (const row of majorBrandRows(snapshot)) {
+    const outDir = path.join(distDir, 'brand', row.slug);
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(path.join(outDir, 'index.html'), renderBrandPage(rootHtml, row, snapshot), 'utf8');
+    brands += 1;
+    pages += 1;
+  }
   writeFileSync(path.join(distDir, '404.html'), renderNotFoundPage(rootHtml), 'utf8');
-  return { models: (snapshot.models ?? []).length, questions: (snapshot.questions ?? []).length, pages };
+  return {
+    models: (snapshot.models ?? []).length,
+    questions: (snapshot.questions ?? []).length,
+    widths,
+    brands,
+    pages,
+  };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const res = buildStaticPages();
-  console.log(`dist/ 정적 페이지 ${res.pages}개 (모델 ${res.models} + 질문 ${res.questions}) · 404.html 생성`);
+  console.log(
+    `dist/ 정적 페이지 ${res.pages}개 (모델 ${res.models} + 질문 ${res.questions} + 발볼 ${res.widths} + 브랜드 ${res.brands}) · 404.html 생성`,
+  );
 }

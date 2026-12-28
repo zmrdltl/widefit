@@ -7,14 +7,31 @@ import liveJson from './snapshot.json';
 import type { Snapshot } from './types';
 import { buildRobots, buildSitemap, buildSnapshotMeta, SITE_URL } from '../../scripts/write-seo-files.mjs';
 import {
+  WIDTH_LANDING_PAGES,
+  brandSlug,
+  brandWideStats,
+  buildBrandDescription,
+  buildBrandTitle,
   buildModelDescription,
   buildModelTitle,
   buildQuestionDescription,
   buildQuestionTitle,
   buildSiteDescription,
+  buildWidthDescription,
+  buildWidthTitle,
+  majorBrandRows,
+  modelsForGrade,
   wideOptionStats,
 } from '../../scripts/lib/page-meta.mjs';
-import { renderModelPage, renderNotFoundPage, renderQuestionPage } from '../../scripts/build-static-pages.mjs';
+import {
+  brandCanonical,
+  renderBrandPage,
+  renderModelPage,
+  renderNotFoundPage,
+  renderQuestionPage,
+  renderWidthPage,
+  widthCanonical,
+} from '../../scripts/build-static-pages.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const live = liveJson as unknown as Snapshot;
@@ -34,14 +51,22 @@ describe('검색·공유 파일 (public/)', () => {
     expect(robots.toLowerCase()).not.toContain('noindex');
   });
 
-  it('sitemap.xml — 첫 화면 + 모델 28개(/model/<slug>/) + 질문 8개(/question/<slug>/) = 37개 정적 주소', () => {
+  it('sitemap.xml — 첫 화면 + 발볼 등급 2 + 주요 브랜드 5 + 모델 28 + 질문 8 = 44개 정적 주소', () => {
     const sitemap = pub('sitemap.xml');
     expect(sitemap).toBe(buildSitemap(live));
     expect(sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-    expect(locs.length).toBe(1 + live.models.length + live.questions.length);
-    expect(locs.length).toBe(37);
+    expect(locs.length).toBe(1 + WIDTH_LANDING_PAGES.length + majorBrandRows(live).length + live.models.length + live.questions.length);
+    expect(locs.length).toBe(44);
     expect(locs[0]).toBe(SITE_URL);
+    for (const def of WIDTH_LANDING_PAGES) {
+      expect(locs).toContain(widthCanonical(def.key));
+    }
+    for (const row of majorBrandRows(live)) {
+      expect(locs).toContain(brandCanonical(row.slug));
+    }
+    // 모델이 1개뿐인 브랜드는 전용 페이지를 만들지 않는다
+    expect(locs).not.toContain(brandCanonical(brandSlug('리복')));
     for (const m of live.models) {
       expect(locs).toContain(modelUrlOf(m.entitySlug ?? m.id));
     }
@@ -354,6 +379,102 @@ describe('정적 모델·질문 HTML — 고유 제목·canonical·OG·JSON-LD·
     expect(page).toContain('<meta name="robots" content="noindex" />');
     expect(page).toContain('<div id="route-root"></div>');
     expect(page).toContain('id="measure"');
+  });
+});
+
+describe('발볼 등급·브랜드 정적 랜딩 페이지 — 고유 제목·canonical·OG·JSON-LD·첫 HTML 모델 요약', () => {
+  const summaryOf = (page: string) => page.slice(page.indexOf('<div id="route-root">'), page.indexOf('<div id="cross-table-root">'));
+  const def2E = WIDTH_LANDING_PAGES.find((d) => d.key === '2e')!;
+  const def4E = WIDTH_LANDING_PAGES.find((d) => d.key === '4e')!;
+
+  it('발볼 등급 페이지 — 2E 13개 · 4E 5개, 실제 모델 요약과 GenRank.com 링크가 첫 HTML에 있다', () => {
+    const list2E = modelsForGrade(live.models, 'men', 'wide');
+    const list4E = modelsForGrade(live.models, 'men', 'extraWide');
+    expect(list2E.length).toBe(13);
+    expect(list4E.length).toBe(5);
+    expect(list4E.map((m) => m.name).sort()).toEqual(
+      ['아식스 젤 님버스 28', '나이키 페가수스 41', '뉴발란스 1080 v15', '호카 가비오타 6', '호카 본디 9'].sort(),
+    );
+
+    const page2E = renderWidthPage(html, def2E, live);
+    const title2E = buildWidthTitle(def2E, 13);
+    const desc2E = buildWidthDescription(def2E, 13, live);
+    expect(page2E).toContain(`<title>${title2E}</title>`);
+    expect(page2E).toContain(`<meta name="description" content="${desc2E}" />`);
+    expect(page2E).toContain(`<link rel="canonical" href="${widthCanonical('2e')}" />`);
+    expect(page2E).toContain(`<meta property="og:url" content="${widthCanonical('2e')}" />`);
+    expect(desc2E).toContain('남성 2E(넓음) 기준');
+    expect(desc2E).toContain('모델 13개');
+    expect(title2E).toContain('2E(넓음) 러닝화 13개');
+    const ld = JSON.parse(page2E.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]!) as { '@graph': Array<Record<string, unknown>> };
+    expect(ld['@graph'].find((g) => g['@type'] === 'WebPage')!.url).toBe(widthCanonical('2e'));
+    const list = ld['@graph'].find((g) => g['@type'] === 'ItemList') as { numberOfItems: number; itemListElement: Array<{ name: string }> };
+    expect(list.numberOfItems).toBe(13);
+    const summary = summaryOf(page2E);
+    expect(summary).toContain('발볼 등급 전용 주소');
+    expect(summary).toContain('2E(넓음) 러닝화 — 발볼 넓은 사이즈가 확인된 모델 13개');
+    expect(summary).toContain('제조사 공식 5개');
+    for (const m of list2E) {
+      expect(summary).toContain(m.name);
+      expect(summary).toContain(`/widefit/model/${encodeURIComponent(m.entitySlug ?? m.id)}/`);
+    }
+    // 2E·발볼 넓은 사이즈가 없는 모델은 넣지 않는다
+    expect(summary).not.toContain('나이키 하이브리드 RN');
+    expect(summary).toContain('https://www.genrank.com/ko-kr/c/products-sports-running');
+    expect(summary).toContain('GenRank.com 러닝화 카테고리');
+    expect(summary).toContain('/widefit/width/4e/');
+    expect(summary).toContain('4E(아주 넓음)로 보기');
+
+    const page4E = renderWidthPage(html, def4E, live);
+    expect(page4E).toContain(`<title>${buildWidthTitle(def4E, 5)}</title>`);
+    expect(page4E).toContain(`<link rel="canonical" href="${widthCanonical('4e')}" />`);
+    const summary4E = summaryOf(page4E);
+    expect(summary4E).toContain('4E(아주 넓음) 러닝화 — 발볼 넓은 사이즈가 확인된 모델 5개');
+    expect(summary4E).toContain('호카 본디 9');
+    expect(summary4E).toContain('나이키 페가수스 41');
+    expect(summary4E).not.toContain('아식스 노바블라스트5');
+    expect(summary4E).toContain('https://www.genrank.com/ko-kr/c/products-sports-running');
+    expect(summary4E).not.toMatch(/습니다|입니다/);
+  });
+
+  it('브랜드 페이지 — 호카(3/3)·ASICS(asics slug) 고유 제목·canonical·모델 목록·GenRank 링크', () => {
+    const rows = brandWideStats(live);
+    expect(majorBrandRows(live).map((r) => r.brand)).toEqual(['호카', '나이키', 'ASICS', '뉴발란스', '아디다스']);
+    const hoka = rows.find((r) => r.brand === '호카')!;
+    const page = renderBrandPage(html, hoka, live);
+    const title = buildBrandTitle(hoka);
+    const desc = buildBrandDescription(hoka, live);
+    expect(title).toBe('호카 러닝화 발볼 넓은 사이즈 — 3개 중 3개 확인 · 한치수');
+    expect(page).toContain(`<title>${title}</title>`);
+    expect(page).toContain(`<meta name="description" content="${desc}" />`);
+    expect(page).toContain(`<link rel="canonical" href="${brandCanonical('호카')}" />`);
+    expect(page).toContain(`<meta property="og:url" content="${brandCanonical('호카')}" />`);
+    expect(desc).toContain('남성 2E 기준');
+    expect(desc).toContain('호카 러닝화 3개 중');
+    const ld = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]!) as { '@graph': Array<Record<string, unknown>> };
+    expect(ld['@graph'].find((g) => g['@type'] === 'WebPage')!.url).toBe(brandCanonical('호카'));
+    expect((ld['@graph'].find((g) => g['@type'] === 'ItemList') as { numberOfItems: number }).numberOfItems).toBe(3);
+    const summary = summaryOf(page);
+    expect(summary).toContain('브랜드 전용 주소');
+    expect(summary).toContain('호카 러닝화 — 발볼 넓은 사이즈 확인 3/3');
+    expect(summary).toContain('제조사 공식 0개 · 판매처 참고 2개 · 과거 확인 1개');
+    for (const name of ['호카 본디 9', '호카 가비오타 6', '호카 클리프턴']) expect(summary).toContain(name);
+    expect(summary).toContain('GenRank.com 모델 페이지');
+    expect(summary).toContain('https://www.genrank.com/ko-kr/c/products-sports-running');
+    expect(summary).not.toContain('뉴발란스 1080 v15');
+
+    // ASICS는 영문 브랜드 이름을 소문자 slug로 쓴다
+    const asics = rows.find((r) => r.brand === 'ASICS')!;
+    expect(asics.slug).toBe('asics');
+    expect(brandCanonical(asics.slug)).toBe(`${SITE_URL}brand/asics/`);
+    const asicsPage = renderBrandPage(html, asics, live);
+    expect(asicsPage).toContain(`<title>${buildBrandTitle(asics)}</title>`);
+    expect(asicsPage).toContain('/brand/asics/');
+    expect(summaryOf(asicsPage)).toContain('ASICS 러닝화 — 발볼 넓은 사이즈 확인 3/6');
+
+    // 모든 주요 브랜드 페이지에 공통으로 남는 것은 없고, 제목은 모두 다르다
+    const titles = majorBrandRows(live).map((r) => buildBrandTitle(r));
+    expect(new Set(titles).size).toBe(titles.length);
   });
 });
 

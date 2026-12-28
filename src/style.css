@@ -3011,3 +3011,238 @@ html.evidence-open body {
 .foot-status[data-connection='offline']::before {
   background: var(--alert);
 }
+
+/* ── 브랜드별 발볼 사각지대 비교 ─────────────────────────── */
+.brand-report {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 18px 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.brand-report-head {
+  display: grid;
+  gap: 4px;
+}
+
+.brand-report-title {
+  margin: 0;
+  font-size: clamp(20px, 5.4vw, 27px);
+  font-weight: 820;
+  line-height: 1.32;
+  letter-spacing: -0.03em;
+}
+
+.brand-report-lede {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.brand-report-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.brand-report-open {
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: grid;
+  gap: 8px;
+}
+
+.brand-report-open:hover {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.brand-report-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.brand-report-rank {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.brand-report-row:first-child .brand-report-rank {
+  background: var(--accent);
+}
+
+.brand-report-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.brand-report-score {
+  text-align: right;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.brand-report-score b {
+  font-size: 14px;
+  font-weight: 850;
+  color: var(--ink);
+}
+
+.brand-report-pct {
+  font-weight: 800;
+  color: var(--accent-strong);
+}
+
+.brand-report-track {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: #e6eaf1;
+  overflow: hidden;
+}
+
+.brand-report-fill {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: #64748b;
+}
+
+.brand-report-fill.is-top {
+  background: var(--accent);
+}
+
+.brand-report-sub {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.brand-report-more {
+  color: var(--accent-strong);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.brand-report-insight {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+.brand-report-basis {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.brand-report-pages {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.brand-report-source {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+/* 브랜드 필터 줄 — '내 발에 맞는 신발' 목록 위 */
+.cross-brand {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.cross-brand[hidden] {
+  display: none;
+}
+
+/* 랜딩 페이지(브랜드·발볼 등급)의 첫 HTML 모델 목록 */
+.landing-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+
+.landing-meta {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+/* 발 재기 결과 공유 줄 */
+.result-share {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.result-share[hidden] {
+  display: none;
+}
+
+/* 매장 말하기 카드: 결과 링크 복사 버튼 */
+.btn-share-link {
+  width: 100%;
+}
+
+.btn-share-link[data-state='copied'] {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}

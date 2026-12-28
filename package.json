@@ -16,6 +16,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "fetch:genrank": "node scripts/fetch-genrank.mjs",
+    "refresh:weekly": "node scripts/weekly-refresh.mjs",
     "probe:genrank": "node scripts/fetch-genrank.mjs --probe",
     "screenshots": "python3 scripts/screenshots.py",
     "snapshot:from-raw": "node scripts/fetch-genrank.mjs --from-raw data/genrank-2026-12-20.raw.json"

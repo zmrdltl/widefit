@@ -4,7 +4,7 @@
 
 집에서 신용카드(가로 85.6mm) 옆에 발을 두고 사진 한 장만 찍으면 발 길이·발볼·발볼 등급이 나와요.
 내 발볼에 맞는 신발만 남기고, 매장에서 보여 줄 "말하기 카드" 문구까지 복사해 줘요.
-**AI 6곳이 각각 추천한 신발 중 발볼 넓은 사이즈가 실제로 있는 비율을 비교한 'AI 성적표'**, **숫자를 누르면 열리는 답변별 근거 드로어**, **매장 카드를 PNG 이미지로 저장**까지 들어 있어요.
+**AI 6곳이 각각 추천한 신발 중 발볼 넓은 사이즈가 실제로 있는 비율을 비교한 'AI 성적표'**, **숫자를 누르면 열리는 답변별 근거 드로어**, **브랜드별 발볼 사각지대 비교**, **매장 카드를 PNG 이미지로 저장**, **내 측정 결과 공유 링크**(`?len=268&width=107&gender=m`), **발볼 등급(2E·4E)·브랜드 정적 랜딩 페이지**, **주간 자동 갱신 GitHub Actions**까지 들어 있어요.
 
 - **라이브**: https://zmrdltl.github.io/widefit/
 - **시연 영상**: https://youtu.be/wCvm2zuojsA
@@ -45,7 +45,7 @@
 
 1. 일요일마다 새 측정 주가 올라와요. `scripts/fetch-genrank.mjs`가 `GET /runs`로 최신 `completed` 주를 먼저 찾아요.
 2. 그 주의 질문 8개 결과를 받아 `src/data/snapshot.json`을 새로 써요(API 키는 환경변수로만).
-3. `npm run build`가 `public/snapshot-meta.json`·`sitemap.xml`(정적 주소 37개)을 스냅샷에서 같이 만들고, 빌드 뒤 `dist/model/<slug>/index.html` 28개·`dist/question/<slug>/index.html` 8개·`dist/404.html`을 생성해요.
+3. `npm run build`가 `public/snapshot-meta.json`·`sitemap.xml`(정적 주소 44개)을 스냅샷에서 같이 만들고, 빌드 뒤 `dist/model/<slug>/index.html` 28개·`dist/question/<slug>/index.html` 8개·`dist/width/<2e|4e>/index.html` 2개·`dist/brand/<slug>/index.html` 5개·`dist/404.html`을 생성해요.
 4. `main`에 푸시하면 GitHub Actions가 `npm test` → `npm run build` → GitHub Pages 배포까지 해요.
 5. 화면은 열릴 때 `snapshot-meta.json`을 한 번 확인해요. edition과 weekStart(실제 달력 날짜)를 함께 비교해서 더 새 주일 때만 "새 주 측정이 나왔어요" 안내와 새로고침 버튼을 띄우고,
    지난 방문에 본 추천 목록과 비교해 새로 들어온·빠진 모델을 보여 줘요. 오래된 응답·잘못된 날짜·충돌이면 새 주로 오표시하지 않고 기존 기록을 보존해요.
@@ -57,14 +57,26 @@ cp data/genrank-<주>.snapshot.json src/data/snapshot.json    # 화면용 스냅
 npm run build                                                # 메타·sitemap·og 포함 빌드 (prebuild에서 생성)
 ```
 
+## 주간 자동 갱신
+
+매주 월요일 09:00 KST(00:00 UTC)에 `.github/workflows/weekly-genrank-refresh.yml`이 돌아요. `workflow_dispatch`로 수동 실행할 수 있고, `week` 입력에 측정 주 시작일(`YYYY-MM-DD`)을 넣으면 그 주를 지정해 확인해요.
+
+1. `GENRANK_API_KEY` 시크릿으로 `node scripts/weekly-refresh.mjs`를 실행해 `scripts/fetch-genrank.mjs`가 최신 완료 주를 받아 `data/genrank-<주>.snapshot.json`을 만들어요.
+2. 새 주(`weekStart`가 지금 스냅샷보다 뒤)일 때만 `src/data/snapshot.json`을 바꾸고 `npm run build`로 `public/sitemap.xml`·`snapshot-meta.json`·정적 페이지를 다시 만들어요. 같은 주이거나 오래된 주면 아무것도 커밋하지 않아요.
+3. 새 스냅샷으로 `npm test`가 통과하면 `github-actions[bot]`이 스냅샷·메타·sitemap을 커밋·푸시하고, `gh workflow run deploy-pages.yml`로 Pages 배포를 이어서 실행해요. `GITHUB_TOKEN` 푸시는 다른 워크플로를 깨우지 않아서 배포를 따로 호출해요.
+4. `npm test`가 실패하면 main에는 커밋하지 않고, 새 스냅샷을 `genrank-snapshot-<주>` 아티팩트로 남겨요. 새 주에서 모델 수가 바뀌면 테스트의 고정 수치(모델 28개·확인 13개·정적 주소 44개 등)를 새 주에 맞게 고친 뒤 수동 실행하면 돼요.
+5. `GENRANK_API_KEY` 시크릿이 없으면 건너뛰고 안내만 남겨요. GenRank API v2는 키 없이 401을 돌려줘서 공개 엔드포인트로 대체할 수 없어요. Settings → Secrets and variables → Actions → New repository secret에 `GENRANK_API_KEY`를 등록해 주세요.
+
+로컬에서 같은 일을 하려면 `GENRANK_API_KEY=<키> npm run refresh:weekly` (또는 `-- --week 2026-12-27`)를 실행해요.
+
 ## 테스트
 
 ```
-Test Files  23 passed (23)
-Tests       299 passed (299)
+Test Files  26 passed (26)
+Tests       324 passed (324)
 ```
 
-`npm test` 기준이에요. 공개 CI에서는 `tests/fetch-from-raw.test.mjs`의 raw 원문 파일(로컬 보관, `.gitignore`)이 없어 그 1건만 건너뛰어 **23 files · 298 passed + 1 skipped**로 돌아요.
+`npm test` 기준이에요. 공개 CI에서는 `tests/fetch-from-raw.test.mjs`의 raw 원문 파일(로컬 보관, `.gitignore`)이 없어 그 1건만 건너뛰어 **26 files · 323 passed + 1 skipped**로 돌아요.
 
 ---
 
@@ -115,6 +127,20 @@ AI 6곳 중 2곳 이상이 언급한 모델 28개 중, 각 AI가 부른 모델�
 - 한 줄 인사이트: `이 28개 모델 안에서, 언급 모델 중 발볼 넓은 사이즈가 확인된 비율이 가장 높은 AI는 Naver AI Briefing(14개 중 7개, 50%)이고, 비율이 가장 낮은 AI는 Gemini 3.5 Flash-Lite(13개 중 4개, 31%)예요. (확인된 모델 개수는 Claude Haiku 5.5가 8개로 가장 많아요.)` — 비율과 절대 개수를 구분하고 이 28개 표본 밖으로 일반화하지 않아요.
 - 분모 합 85 = 모델별 `aiCount` 합 85. 각 줄을 누르면 그 AI의 러닝화 답변 6편(질문·발췌·언급 모델·GenRank 링크)이 열려요.
 
+### 브랜드별 발볼 사각지대 (2026-52주 · 남성 2E 기준 · 모델 2개 이상 브랜드)
+
+같은 28개 모델을 브랜드로 나눠 모델 수(분모)와 발볼 넓은 사이즈가 확인된 모델 수(분자)를 비교한 값이에요. 확인 수 = 제조사 공식 + 판매처 참고 + 과거 확인.
+
+| 브랜드 | 모델 수 | 확인 | 비율 | 제조사 공식 | 판매처 참고 | 과거 확인 | 확인 못 함 | 없음 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 호카 | 3 | 3 | 100% | 0 | 2 | 1 | 0 | 0 |
+| 나이키 | 8 | 4 | 50% | 2 | 2 | 0 | 2 | 2 |
+| ASICS | 6 | 3 | 50% | 2 | 1 | 0 | 1 | 2 |
+| 뉴발란스 | 4 | 2 | 50% | 1 | 1 | 0 | 2 | 0 |
+| 아디다스 | 4 | 1 | 25% | 0 | 1 | 0 | 3 | 0 |
+
+모델이 1개뿐인 3곳(리복 0/1 없음 · 온 0/1 확인 못 함 · 노스랜드 0/1 확인 못 함)은 비교에서 빼고 따로 적어요. 호카 3/3에는 과거 확인(본디 9)이 1개 포함돼요. 이 28개 표본 안에서만 집계한 값이라 브랜드 전체 제품군 비교가 아니에요.
+
 ### 발볼 넓은 사이즈 확인 현황 (2026-12-28 옵션·성별 근거 레코드 `optionEvidence` 일원화 · 단일 집계)
 
 러닝화 추천 엔티티 29개 중 같은 모델 별칭 1건(`뉴발란스 프레시폼 1080 v15` = `뉴발란스 1080 v15`와 같은 품번)을 추천 목록에서 제외해, 화면에는 **고유 모델 28개**가 나와요.
@@ -148,18 +174,20 @@ AI 6곳 중 2곳 이상이 언급한 모델 28개 중, 각 AI가 부른 모델�
 2. **01 발 재기** — 평평한 바닥에 발과 신용카드를 나란히 두고 위에서 찍어요(또는 "데모 사진으로 해보기"). 사진 위 점 8개(카드 네 모서리 A–D, 발점 4개)를 맞추면 발 길이·발볼·±오차·발볼 등급이 나와요. 카메라 권한이 없으면 **줄자로 잰 값 직접 입력**.
 3. **02 내 발에 맞는 신발** — 측정하면 `발볼 넓은 버전(2E)이 나오는 신발` 필터가 자동으로 켜져요(버튼 문구는 남성 넓음 `2E`, 아주 넓음 `4E`, 여성은 `여성 ... D`·`2E`). 남성 2E·넓음 기준이면 전체 28개 중 **13개**, 남성 4E·아주 넓음 기준이면 **5개**만 남아요. 모델마다 `GenRank.com 모델 페이지 ↗`와 `모델 전용 주소`, `찜` 버튼, 그리고 옵션·성별별 근거 레코드의 링크(실제 대상 이름, 직접 링크가 없으면 `참고 근거 원문 미확인` + `다른 옵션 참고: …`)(등급·품번·확인일 2026-12-26)와 `링크 입증 범위: …`·`현재 링크 상태: …`·`과거 기록상 확인(실제 재고 미확인)` 메모가 붙어요. 필터가 켜지면 그 등급(2E·4E)에 맞는 옵션의 입증 등급을 보여 줘요. 요청 사이즈가 확인 범위 밖이면 "확인 범위를 넘어 추천에서 뺀 모델"로 따로 모아요.
 4. **03 구매 전 꼭 확인할 것** — 위 실측 수치와 인용 출처 요약.
-5. **04 매장 말하기 카드** — 측정값·사이즈 후보·"말해 보세요" 문구·확인 질문 3~4개를 한 장에 담았어요. `카드 문구 복사`와 `이 카드 저장하기` 버튼이 있어요.
+5. **04 매장 말하기 카드** — 측정값·사이즈 후보·"말해 보세요" 문구·확인 질문 3~4개를 한 장에 담았어요. `카드 문구 복사`·`카드 이미지 저장 (PNG)`·`이 카드 저장하기`·`결과 링크 복사` 버튼이 있어요. `결과 링크 복사`는 발 재기 결과 화면에도 있고, 숫자(발 길이·발볼 mm)·성별·고른 모델 slug만 주소에 담아요(`?len=268&width=107&gender=m&model=…` — 사진·이름 없음). 그 주소를 열면 같은 측정값·등급·추천·매장 카드가 그대로 복원돼요.
 6. **다시 오면 이어서** — 최근 측정 숫자(최대 5개), 찜한 모델, 저장한 매장 카드(최대 6장)를 이 기기 브라우저에만 저장해요. 지난 측정과 비교한 변화와, 새 주 측정이 나왔을 때 바뀐 모델을 알려 줘요(오래된 캐시·충돌·날짜 누락이면 새 주 알림과 추가·삭제 목록을 만들지 않아요). 예전 버전처럼 weekStart만 빠진 기록은 알림 없이 지금 측정 주를 기준선으로 조용히 맞추고, 측정 기록·찜·카드는 그대로 둬요.
-7. **모델·질문 전용 주소** — 모델마다 `/widefit/model/<slug>/`, 질문마다 `/widefit/question/<slug>/` 정적 페이지가 따로 열려요(새로고침·직접 접근 OK, 예전 `?model=<slug>`·`?question=<slug>` 주소도 호환). 각 페이지에 고유 `<title>`·`description`·`canonical`·`OG`·`Twitter`·`JSON-LD`·첫 HTML 요약이 들어가고, 없는 slug는 안내와 `전체 목록으로`를 보여 줘요. `sitemap.xml`에 정적 주소 37개(첫 화면 + 모델 28 + 질문 8)가 들어 있어요.
+7. **모델·질문·브랜드·발볼 등급 전용 주소** — 모델마다 `/widefit/model/<slug>/`, 질문마다 `/widefit/question/<slug>/`, 발볼 등급마다 `/widefit/width/2e/`·`/widefit/width/4e/`, 주요 브랜드마다 `/widefit/brand/<slug>/`(모델 2개 이상인 5곳: 호카·나이키·ASICS·아디다스·뉴발란스) 정적 페이지가 따로 열려요(새로고침·직접 접근 OK, 예전 `?model=<slug>`·`?question=<slug>` 주소도 호환). 각 페이지에 고유 `<title>`·`description`·`canonical`·`OG`·`Twitter`·`JSON-LD`·첫 HTML 요약(실제 모델 목록·GenRank.com 링크)이 들어가고, 없는 slug는 안내와 `전체 목록으로`를 보여 줘요. `sitemap.xml`에 정적 주소 44개(첫 화면 + 발볼 등급 2 + 주요 브랜드 5 + 모델 28 + 질문 8)가 들어 있어요.
+8. **브랜드별 발볼 사각지대 비교** — AI 6곳 중 2곳 이상이 언급한 모델 28개를 브랜드로 나눠, 모델 수와 남성 2E 기준 발볼 넓은 사이즈가 확인된 모델 수·비율을 비교해요(모델 2개 이상 5곳만 비교, 1개뿐인 3곳은 따로 적음). 줄을 누르면 `내 발에 맞는 신발` 목록이 그 브랜드만 남고, `전체 브랜드 보기`로 돌아와요. 표본 28개 안에서만 집계하고 남성 2E 기준이라고 적어요.
 
 ### 로컬 실행
 
 ```bash
 npm ci
 npm run dev          # http://127.0.0.1:5173
-npm test             # Vitest 23 files / 299 tests
-npm run build        # prebuild(메타·sitemap) → tsc --noEmit → vite build → postbuild(정적 모델·질문 36개 + 404.html) → dist/
+npm test             # Vitest 26 files / 324 tests
+npm run build        # prebuild(메타·sitemap) → tsc --noEmit → vite build → postbuild(정적 페이지 43개: 모델 28·질문 8·발볼 2·브랜드 5 + 404.html) → dist/
 npm run preview      # http://127.0.0.1:4173/widefit/ (dist 미리보기)
+npm run refresh:weekly  # GENRANK_API_KEY=<키> 필요 — 최신 주 확인 후 새 주일 때만 스냅샷 교체
 npm run screenshots  # 헤드리스 Chromium 390×844 · 1440×900 캡처 + 검증 (Playwright Python 필요)
 npm run og           # public/og-image.png (1200×630) 다시 만들기
 ```
@@ -235,13 +263,14 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 
 ## 6. 핵심 3 — 화면과 디자인
 
-순서: **AI 추천에 빠진 것 → AI 성적표 → 다시 오면 이어서 → 01 발 재기 → 02 내 발에 맞는 신발 → 03 구매 전 꼭 확인할 것 → 04 매장 말하기 카드**.
+순서: **AI 추천에 빠진 것 → 브랜드별 발볼 사각지대 비교 → AI 성적표 → 다시 오면 이어서 → 01 발 재기 → 02 내 발에 맞는 신발 → 03 구매 전 꼭 확인할 것 → 04 매장 말하기 카드**.
 
 - **디자인**: 화이트·쿨그레이·차콜 + 코발트(`#2563EB`) 한 점. 배경 `#F8F9FB`, 카드 `#FFFFFF`, 본문 `#111318`, 보조 `#5E6673`, 선 `#E5E7EB`. Pretendard 가변 폰트 자체 호스팅. 그라데이션 0 · 유리 효과 0 · 이모지 0. WCAG 2.1 AA 명도 대비 320·390px 전수 확인 미달 0건, 탭 대상 44px 이상.
 - **첫 화면**: `신용카드로 발볼 재고, 발볼 넓은 사이즈 있는 신발만 골라 줘요` + `매장에서 볼 모델과 확인 질문은 이 카드 한 장만 보여 주세요.` 두 문장, `내 발 재기 시작`·`데모 사진으로 바로 해보기` 버튼, 01~04 바로가기, `지난 측정·찜한 모델 다시 보기` 링크.
 - **AI 추천에 빠진 것(`06-insight.png`)**: 답변 36편 중 발볼 언급 28/36(78%) vs 2E·4E 표기 5/36(14%) 막대 2개, 추천 28개 = 제조사 공식 5 · 판매처 참고 7 · 과거 확인 1 · 확인 못 함 10 · 없음 5 누적 막대. 두 숫자(`발볼·넓은 사이즈를 말한 답`, `그중 2E·4E 폭 표기까지 말한 답`)를 누르면 그 숫자를 만든 실제 답변 목록(28편· 5편)이 근거 드로어로 열려요.
 - **AI 6곳 발볼 넓은 신발 추천 성적표(`11-ai-report.png`)**: AI 6곳 중 2곳 이상이 언급한 모델 28개 안에서, 각 AI가 부른 모델 중 남성 2E 기준 발볼 넓은 사이즈가 확인된 모델(제조사 공식·판매처 참고·과거 확인)의 개수와 비율을 막대로 비교해요. 스냅샷에서 계산한 실제 값만 써요 — Naver AI Briefing 7/14개(50%) · Google AI Overviews 7/15개(47%) · Naver AI Tab 5/11개(45%) · Claude Haiku 5.5 8/19개(42%) · GPT-6 Luna 5/13개(38%) · Gemini 3.5 Flash-Lite 4/13개(31%), 한 줄 인사이트 `이 28개 모델 안에서, 언급 모델 중 발볼 넓은 사이즈가 확인된 비율이 가장 높은 AI는 Naver AI Briefing(14개 중 7개, 50%)이고, 비율이 가장 낮은 AI는 Gemini 3.5 Flash-Lite(13개 중 4개, 31%)예요. (확인된 모델 개수는 Claude Haiku 5.5가 8개로 가장 많아요.)` 각 줄을 누르면 그 AI의 러닝화 답변 6편이 근거 드로어로 열려요.
 - **답변 근거 드로어(`12-evidence-drawer.png`)**: 인사이트의 28편·5편과 AI 성적표의 각 숫자를 누르면 `<dialog>` 하단 드로어가 열려, 스냅샷 `answers`(러닝화 답변 36편 각각의 AI·질문·발볼 언급·2E·4E 표기·언급 모델·원문 발췌)를 보여 줘요. 항목마다 AI 이름·질문과 `GenRank.com 질문 페이지 ↗`·`이 질문 전용 주소`·원문 발췌·언급 모델(근거 등급과 `GenRank.com` 모델 링크·`앱에서 보기`)이 붙어요. 발췌는 지어낸 요약이 아니라 `response_text`에서 2E·4E → 발볼·넓은 사이즈 → 첫 문장 순으로 고른 원문 일부이고, 줄인 부분은 말줄임표로 표시해요.
+- **브랜드별 발볼 사각지대 비교**: AI 6곳 중 2곳 이상이 언급한 모델 28개를 브랜드로 나눠 모델 수와 남성 2E 기준 발볼 넓은 사이즈가 확인된 모델 수·비율을 막대로 비교해요 — 호카 3/3개(100%) · 나이키 4/8개(50%) · ASICS 3/6개(50%) · 뉴발란스 2/4개(50%) · 아디다스 1/4개(25%), 1개뿐인 브랜드 3곳(리복·온·노스랜드)은 비교에서 빼요. 한 줄 인사이트 `이 28개 모델 안에서, 모델이 2개 이상인 브랜드 5곳 중 발볼 넓은 사이즈(남성 2E 기준)가 확인된 비율이 가장 높은 브랜드는 호카(3개 중 3개, 100%)이고, 가장 낮은 브랜드는 아디다스(4개 중 1개, 25%)예요. 나머지 나이키·ASICS·뉴발란스도 50%예요.` 줄을 누르면 `내 발에 맞는 신발` 목록이 그 브랜드만 남고, `브랜드 전용 주소: …` 링크로 `/widefit/brand/<slug>/`에 가요.
 - **측정 주 배지**: 인사이트 카드·AI 성적표·교차표 상단·매장 카드의 본문 바로 옆에 `2026-52주 (2026-12-20 기준)`을 선명한 배지로 붙여요(`weekBadgeText` 한 곳에서 만들어요).
 - **매장 카드 PNG 저장**: `카드 이미지 저장 (PNG)` 버튼을 누르면 외부 라이브러리 없이 Canvas 2D로 `한치수-매장카드-2026-52주.png`(1440×1290, 2배 해상도)를 그려 내려받아요. 화면 카드와 같은 측정값·말해 보세요 문장·확인 질문·근거 한 줄·발볼 표기·`출처: GenRank.com · 2026-52주 (2026-12-20 기준)`을 담아요. 결과는 `docs/screenshots/card-export.png`.
 - **꼬리말 데이터 연결 상태 줄**: 화면 맨 아래에 `정상 연결 · 2026-52주 · 오프라인/지연 시 자동 안내`를 항상 보여 주고, 첫 확인 전에는 `연결 확인 중 · …`, 지연·오프라인·확인 필요 상태면 그 자리에서 `응답 지연 확인 중 · …`·`오프라인 · … · 연결되면 자동으로 다시 확인해요`·`연결 확인 필요 · …`으로 바뀌어요(`connectionLineText`). 오프라인이 되면 진행 중인 확인 요청을 취소하고, 늦게 도착한 이전 응답이 상태를 되돌리지 않아요.
@@ -250,8 +279,10 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 - **모델·질문 전용 주소**: `/widefit/model/<entitySlug>/`는 모델 패널(이름·브랜드·AI 언급 수·발볼 넓은 사이즈와 출처 등급·확인일·근거 링크·링크 입증 범위·링크 상태·메모·`GenRank.com 모델 페이지 ↗`·`이 모델 주소 복사`·`매장 말하기 카드에 담기`)과 강조 행을 보여 줘요. `/widefit/question/<slug>/`는 질문 요약과 그 질문 답변에 나온 모델만 보여 줘요. 정적 페이지마다 고유 `<title>`·`meta description`·`canonical`·`OG`·`Twitter`·`JSON-LD`·첫 HTML 요약이 있고, 예전 `?model=`·`?question=` 주소도 그대로 읽어요.
 - **근거 링크**: 옵션·성별별 근거 레코드(`optionEvidence`)의 `url`·`label`·`sku`·`checkedAt`·`linkStatus`·`tier`·`note`를 교차표 행·모델 상세·정적 모델 페이지·매장 카드가 같은 `resolveOptionEvidence()`로 읽어요. 링크 이름은 실제 이동 대상 이름(예: `남성 2E 공식몰`) 또는 `참고 근거 원문 미확인`이고, 다른 옵션·성별 링크는 `다른 옵션 참고: 여성 와이드 공식몰`처럼 구분해요. 남성·넓음 기준 제조사 공식 5개 / 판매처 참고 7개 / 과거 확인 1개 / 확인 못 함 10개 / 없음 5개를 나누고, 확인 못 함은 검증 근거가 아니라 참고 링크로 표시해요. 링크가 직접 입증하는 범위(`evidenceScope`)와 링크 응답 상태(`linkStatus`: 스토어 운영 종료 안내·접근 차단(403)·응답 시간 초과)를 `링크 입증 범위: …`·`현재 링크 상태: …` 줄로 따로 적고, 과거 기록·접근 불가 레코드는 `과거 기록상 확인(실제 재고 미확인)` 줄을 따로 붙여요. GenRank 모델·질문 링크는 현재 공개 페이지이고 `당시 스냅샷 기준 · 고정 원문 링크 미확보`를 함께 적어요.
 - **GenRank.com 연결**: 모델 행마다 `GenRank.com 모델 페이지 ↗`, 질문 목록마다 `GenRank.com 질문 페이지 ↗`와 `이 질문 전용 주소`, 꼬리말에 질문 8개·카테고리 2개 직행 링크(첫 HTML에 그대로 있음).
-- **검색·공유**: `index.html` 4곳(description·og:description·twitter:description·JSON-LD)이 스냅샷에서 계산한 같은 문장(`러닝화 28개 중 발볼 넓은 사이즈 옵션이 있는 13개 모델(제조사 공식 5개·판매처 참고 7개·과거 확인 1개, 이 중 2E 5개·4E 2개 중복 포함)`)을 써요. `og:image`(1200×630 `public/og-image.png`)·`twitter:card`·`JSON-LD(WebApplication)`; 모델·질문 정적 페이지마다 고유 canonical·OG·JSON-LD; `public/robots.txt`(전체 허용 + 사이트맵), `public/sitemap.xml`(정적 주소 37개).
-- **매장 말하기 카드**: 측정값, 사이즈 후보, 말해 보세요 문구, 대안 모델, 확인 질문 3~4개. 등급 경계 사진 추정값이면 작은 회색 한 줄. `카드 문구 복사`·`카드 이미지 저장 (PNG)`·`이 카드 저장하기`.
+- **검색·공유**: `index.html` 4곳(description·og:description·twitter:description·JSON-LD)이 스냅샷에서 계산한 같은 문장(`러닝화 28개 중 발볼 넓은 사이즈 옵션이 있는 13개 모델(제조사 공식 5개·판매처 참고 7개·과거 확인 1개, 이 중 2E 5개·4E 2개 중복 포함)`)을 써요. `og:image`(1200×630 `public/og-image.png`)·`twitter:card`·`JSON-LD(WebApplication)`; 모델·질문·발볼 등급·브랜드 정적 페이지마다 고유 canonical·OG·JSON-LD(ItemList 포함); `public/robots.txt`(전체 허용 + 사이트맵), `public/sitemap.xml`(정적 주소 44개).
+- **결과 공유 링크**: `결과 링크 복사` 버튼(발 재기 결과 화면·매장 카드)이 `https://zmrdltl.github.io/widefit/?len=268&width=107&gender=m&model=나이키-페가수스42` 형태의 주소를 만들어요. `src/lib/share-link.ts`가 숫자(180~330mm·65~140mm·발볼 < 길이)와 성별(m·w), 안전한 모델 slug만 받아요. 주소를 열면 측정값·등급·추천·매장 카드를 복원하고, 값이 빠졌거나 범위 밖·이상하면 아무것도 복원하지 않아요. 사진·이름은 링크에 넣지 않아요.
+- **정적 랜딩 페이지**: `/widefit/width/2e/`(남성 2E 기준 확인 13개)·`/widefit/width/4e/`(남성 4E 기준 확인 5개)·`/widefit/brand/<slug>/`(모델 2개 이상 주요 브랜드 5곳)가 첫 HTML에 실제 모델 목록(옵션·근거 등급·모델 전용 주소·GenRank.com 링크)을 담아요. 브랜드·발볼 등급 페이지를 열면 `내 발에 맞는 신발` 목록도 그 브랜드/등급 기준으로 맞춰 보여 줘요.
+- **매장 말하기 카드**: 측정값, 사이즈 후보, 말해 보세요 문구, 대안 모델, 확인 질문 3~4개. 등급 경계 사진 추정값이면 작은 회색 한 줄. `카드 문구 복사`·`카드 이미지 저장 (PNG)`·`이 카드 저장하기`·`결과 링크 복사`.
 - **04 카드 자간 수정**: Pretendard 가변 글꼴(굵기 780 이상)에서 앞에 따옴표가 오면 글꼴 `kern` 기능이 `A`–`S`를 벌려 `"A SICS`처럼 보이던 문제를, `.talk-say`에 `font-feature-settings: 'kern' 0`을 적용해 고쳤어요.
 - **문체**: 화면 문구는 해요체. 03번 실측 문장(`snapshot.json`)은 데이터라 원문 그대로예요.
 - **폴백·빌드**: 정적 빌드 `dist/` (index.html + JS 126KB/gzip 37KB + CSS 29KB/gzip 5.9KB + 폰트 + og-image). `mode: MOCK` 스냅샷이면 `[샘플 데이터 — API 프로브 대기]` 배지.
@@ -312,10 +343,11 @@ widefit/
 ├── index.html                     정적 뼈대(히어로·섹션·meta·JSON-LD·GenRank 직행 링크)
 ├── package.json / vite.config.ts / tsconfig.json
 ├── .github/workflows/deploy-pages.yml   GitHub Pages 배포(npm ci → test → build → deploy)
+├── .github/workflows/weekly-genrank-refresh.yml   주간 자동 갱신(월 09:00 KST cron + workflow_dispatch)
 ├── public/
 │   ├── favicon.svg
 │   ├── og-image.png               1200×630 공유 그림 (scripts/make-og-image.py)
-│   ├── robots.txt · sitemap.xml   37개 주소 (scripts/write-seo-files.mjs)
+│   ├── robots.txt · sitemap.xml   44개 주소 (scripts/write-seo-files.mjs)
 │   └── snapshot-meta.json         측정 주 비교용 (scripts/write-seo-files.mjs)
 ├── docs/screenshots/              README용 대표 스크린샷 (모바일 11 · 데스크톱 5)
 ├── src/
@@ -330,9 +362,11 @@ widefit/
 │   │   ├── recommend.ts           발볼 넓은 사이즈 해석 · 필터 · 정렬 · 요약 문구
 │   │   ├── store-card.ts          매장 말하기 카드 문구(화면·복사 공용)
 │   │   ├── storage.ts             이 기기 저장(localStorage) · 지난 측정 비교 · 새 주 비교
-│   │   └── url-state.ts           모델·질문 전용 주소 해석·생성
+│   │   ├── share-link.ts          결과 공유 링크(?len=&width=&gender=&model=) 생성·검증
+│   │   └── url-state.ts           모델·질문·브랜드·발볼 등급 전용 주소 해석·생성
 │   ├── ui/
 │   │   ├── insight.ts             AI 추천에 빠진 것 (78% vs 14% · 근거 등급 5·7·1·10·5)
+│   │   ├── brand-report.ts        브랜드별 발볼 사각지대 비교 (모델 수 vs 남성 2E 확인 수·비율)
 │   │   ├── revisit.ts             다시 오면 이어서 (측정·찜·카드·새 주)
 │   │   ├── status.ts              느린 응답·오프라인·최신 주 확인·화면 오류 배너
 │   │   ├── measure-view.ts        촬영·앨범·데모 사진으로 시작해 핸들 8개 조정
@@ -346,7 +380,9 @@ widefit/
 │       ├── snapshot.ts / types.ts / *.test.ts
 ├── scripts/
 │   ├── fetch-genrank.mjs          수집 CLI(--probe / 전체 / --from-raw)
+│   ├── weekly-refresh.mjs         주간 자동 갱신 — 새 주일 때만 스냅샷 교체
 │   ├── write-seo-files.mjs        robots.txt · sitemap.xml · snapshot-meta.json 생성
+│   ├── build-static-pages.mjs     모델·질문·발볼 등급·브랜드 정적 HTML 생성
 │   ├── make-og-image.py           og-image.png 생성 (Playwright)
 │   ├── lib/genrank-client.mjs · rate-limit.mjs · adapt.mjs (+ 테스트)
 │   └── screenshots.py             헤드리스 검증 + 모바일·데스크톱 캡처
@@ -361,23 +397,26 @@ widefit/
 ## 8. 테스트
 
 ```
-Test Files  23 passed (23)
-Tests       299 passed (299)
+Test Files  26 passed (26)
+Tests       324 passed (324)
 ```
 
-공개 CI에서는 raw 원문 파일이 없어 `tests/fetch-from-raw.test.mjs` 1건이 건너뛰어져 `298 passed + 1 skipped`예요.
+공개 CI에서는 raw 원문 파일이 없어 `tests/fetch-from-raw.test.mjs` 1건이 건너뛰어져 `323 passed + 1 skipped`예요.
 
 - `src/lib/storage.test.ts` — localStorage 읽기·쓰기·깨진 값 복구, 최근 5개 유지, 같은 측정 중복 방지, 지난 측정 비교, 찜 토글, 카드 저장·삭제, 새 주 변화 비교, 구버전 seen(`legacy_missing`) 기준선 복구 → 2027-01 → 2027-02 새 주 알림 회귀, 구버전 2027-02(weekStart 누락)에 2026-52·2027-01 역행 캐시가 와도 older로 보존하고 2027-03에서만 조용히 복구
 - `src/lib/edition.test.ts` — edition·weekStart 분류(같음·이전·다음·연말연초·잘못된 날짜·충돌·구버전 누락 `legacy_missing`), 구버전 저장본 역순 3단계(2026-52 → 2027-01 → 2027-03에서만 legacy_missing)와 정상 순서 2026-51 → 2026-52 → 2027-01 → 2027-02
-- `src/lib/url-state.test.ts` — `?model=`·`?question=` 해석·생성, 기록 갱신, 페이지 제목
+- `src/lib/url-state.test.ts` — `/model/`·`/question/`·`/brand/`·`/width/2e|4e/` 경로와 `?model=`·`?question=`·공유 query 해석·생성, 기록 갱신, 페이지 제목
+- `src/lib/share-link.test.ts` — 결과 공유 링크 생성(숫자·성별·모델 slug만, 사진·이름 0건) · 왕복 복원 · 범위 밖·빠진 값·이상한 값 방어(8종)
+- `src/ui/brand-report.test.ts` — 브랜드별 발볼 사각지대 집계(호카 3/3 · 나이키 4/8 · ASICS 3/6 · 뉴발란스 2/4 · 아디다스 1/4) · 확인 수 합 13 · 한 줄 인사이트 · 표본 28개 안·남성 2E 기준 · 샘플 폴백
 - `src/ui/insight.test.ts` — 78% vs 14%, 근거 등급 5·7·1·10·5(합 28)
 - `src/ui/ai-report.test.ts` — AI 6곳 성적표 계산(분모·분자·비율·정렬·1위/꼴찌 통찰·aiIds 정합·샘플 폴백)
 - `src/ui/evidence.test.ts` — 답변 36편 중 발볼 언급 28편·2E·4E 표기 5편, 발췌의 2E·4E 포함, AI별 6편 모델 합집합 = 분모, GenRank 링크
 - `src/lib/card-image.test.ts` — 카드 PNG 문구·레이아웃 폭·줄바꿈·그리기 호출·파일 이름
 - `src/ui/week-badge.test.ts` — 측정 주 배지 `2026-52주 (2026-12-20 기준)`
 - `src/ui/revisit.test.ts` — 찜한 모델 한 줄 요약(옵션 있는 모델만 `발볼 넓은 사이즈 …`, 없는 모델은 `없음 (제조사 공식)`·`확인 못 함 (링크 차단 403)`) · `발볼 넓은 사이즈 발볼 넓은 사이즈` 0건
-- `src/ui/status.test.ts` — 최신 주 안내 파일 해석(같음·새 주·잘못된 값) · 꼬리말 연결 상태 줄(확인 중·정상·지연·오프라인·확인 필요) · 본문 대기 중 offline 전환·다시 확인 뒤 역순 완료·navigator.onLine 재검사 회귀 4건
-- `src/data/seo.test.ts` — robots·sitemap(37주소)·snapshot-meta·og-image(1200×630 PNG)·index.html 메타·JSON-LD·GenRank 직행 링크·정적 모델 페이지의 링크 입증 범위·현재 링크 상태·3개 모델 `참고 근거 원문 미확인`/`다른 옵션 참고: …` 링크 이름과 대상 일치
+- `src/ui/status.test.ts` — 최신 주 안내 파일 해석(같음·새 주·잘못된 값) · 꼬리말 연결 상태 줄(확인 중·정상·지연·오프라인·확인 필요) · 본문 대기 중 offline 전환·다시 확인 뒤 역순 완료·navigator.onLine 재검사 회귀 4건 · 전체 본문까지 slow/deadline 유지 회귀 · 화면 오류(`error`·`unhandledrejection`)가 slow 뒤에 나도 진행 요청을 즉시 취소하고 deadline 뒤까지 새로고침 오류 배너를 유지하는 회귀 2건
+- `src/data/seo.test.ts` — robots·sitemap(44주소)·snapshot-meta·og-image(1200×630 PNG)·index.html 메타·JSON-LD·GenRank 직행 링크·정적 모델 페이지의 링크 입증 범위·현재 링크 상태·3개 모델 `참고 근거 원문 미확인`/`다른 옵션 참고: …` 링크 이름과 대상 일치 · 발볼 등급(2E 13개·4E 5개)·브랜드 랜딩 페이지의 제목·canonical·ItemList·첫 HTML 모델 요약
+- `scripts/lib/weekly-refresh.test.mjs` — 주간 자동 갱신 판정(newer만 changed · same/older/무효 거부) · data 스냅샷 읽기 · 워크플로 계약(cron `0 0 * * 1`·workflow_dispatch·시크릿·빌드·테스트·커밋·배포·키 없을 때 건너뜀) · README 절
 - `src/lib/homography.test.ts` · `measure.test.ts` · `grade.test.ts` · `recommend.test.ts` · `store-card.test.ts` — 측정·등급·필터·카드 회귀
 - `src/data/snapshot.test.ts` — 실측 스냅샷 불변식·회귀(링크 상태 4건·입증 범위 13개·확인표와 스냅샷 optionTier·optionEvidence 일치·남성 270mm/2E 5버킷 합 28·본디 9/레볼루션 8/님버스 28 제조사 공식 아님·아디다스 차단 2건 확인 못 함·optionEvidence 링크/대상 일치·레벨 v4 2E 270mm `과거 기록상 270mm 포함(실제 재고 미확인)` 분리·매장 카드 같은 레코드)
 - `scripts/lib/*.test.mjs` · `src/ui/cross-table.test.ts` · `tests/fetch-from-raw.test.mjs` — 수집·레이트리밋·어댑터·문구 회귀

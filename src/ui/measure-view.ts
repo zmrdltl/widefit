@@ -166,6 +166,11 @@ const TEMPLATE = `
   </details>
 
   <button type="button" class="btn btn-ghost btn-reset" data-act="reset" hidden>처음부터 다시</button>
+
+  <div class="result-share" data-out="shareRow" hidden>
+    <button type="button" class="btn btn-small" data-act="share-result">결과 링크 복사</button>
+    <p class="copy-status" data-out="shareStatus" role="status" aria-live="polite"></p>
+  </div>
 </div>
 `;
 
@@ -204,7 +209,11 @@ function defaultHandles(w: number, h: number): { card: CardQuad; foot: FootLandm
 
 export function mountMeasureView(
   root: HTMLElement,
-  options: { onChange: (change: MeasureChange) => void },
+  options: {
+    onChange: (change: MeasureChange) => void;
+    /** '결과 링크 복사' — 성공하면 true. 링크에는 숫자·성별·모델 slug만 들아간다. */
+    onShareResult?: () => Promise<boolean>;
+  },
 ): MeasureViewHandle {
   root.innerHTML = TEMPLATE;
 
@@ -226,7 +235,10 @@ export function mountMeasureView(
     hint: qs(root, '[data-out="hint"]'),
     lenDelta: qs(root, '[data-out="lenDelta"]'),
     widDelta: qs(root, '[data-out="widDelta"]'),
+    shareRow: qs(root, '[data-out="shareRow"]'),
+    shareStatus: qs(root, '[data-out="shareStatus"]'),
   };
+  const shareButton = qs<HTMLButtonElement>(root, '[data-act="share-result"]');
   const panelAdjust = qs(root, '[data-panel="adjust"]') as HTMLDetailsElement;
   const sliderLength = qs<HTMLInputElement>(root, '[data-input="lenDelta"]');
   const sliderWidth = qs<HTMLInputElement>(root, '[data-input="widDelta"]');
@@ -555,6 +567,12 @@ export function mountMeasureView(
 
     panelAdjust.hidden = !(mode === 'photo' || mode === 'demo');
     resetButton.hidden = !reading;
+    const canShare = Boolean(measurement && grade);
+    out.shareRow.hidden = !canShare;
+    if (!canShare) {
+      out.shareStatus.textContent = '';
+      shareButton.dataset.state = '';
+    }
 
     out.lenDelta.textContent = formatSigned(state.adjust.lengthDeltaMm);
     out.widDelta.textContent = formatSigned(state.adjust.widthDeltaMm);
@@ -649,6 +667,17 @@ export function mountMeasureView(
   qs(root, '[data-act="library"]').addEventListener('click', () => inputLibrary.click());
   qs(root, '[data-act="demo"]').addEventListener('click', () => startDemo());
   resetButton.addEventListener('click', () => resetAll());
+  shareButton.addEventListener('click', async () => {
+    if (!state.measurement || !state.grade || !options.onShareResult) return;
+    const ok = await options.onShareResult();
+    shareButton.dataset.state = ok ? 'copied' : 'failed';
+    out.shareStatus.textContent = ok
+      ? '결과 링크를 클립보드에 복사했어요. 열면 같은 측정값·추천·매장 카드가 복원돼요.'
+      : '복사가 막혔어요. 이 화면을 캡처하거나 주소창의 주소를 복사해 주세요.';
+    window.setTimeout(() => {
+      if (shareButton.dataset.state === 'copied') shareButton.dataset.state = '';
+    }, 2600);
+  });
   qs(root, '[data-act="reset-adjust"]').addEventListener('click', () => {
     state.adjust = { lengthDeltaMm: 0, widthDeltaMm: 0 };
     sliderLength.value = '0';

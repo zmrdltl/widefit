@@ -29,6 +29,8 @@ import {
   evidenceLinkCounts,
   evidenceViewOf,
   GENRANK_FIXED_SOURCE_NOTE,
+  modelsForGrade,
+  widthDefByKey,
 } from '../../scripts/lib/page-meta.mjs';
 import { modelPagePath, questionPagePath } from '../lib/url-state';
 import { weekBadgeEl } from './week-badge';
@@ -45,12 +47,18 @@ export interface CrossTableState {
   questionId?: string | null;
   /** `?model=<slug>` 페이지일 때 그 모델 entitySlug — 행을 강조한다 */
   modelSlug?: string | null;
+  /** 브랜드별 비교 카드에서 고른 브랜드 — 이 브랜드 모델만 보여 준다 */
+  brand?: string | null;
+  /** 발볼 등급 랜딩(/width/2e|4e/) — 그 등급 기준으로 확인된 모델만 보여 준다 */
+  widthKey?: string | null;
 }
 
 export interface CrossTableCallbacks {
   onToggleFilter: (mine: boolean) => void;
   onSelect: (modelId: string) => void;
   onToggleFavorite?: (modelId: string) => void;
+  /** 브랜드 필터를 해제해 전체 브랜드를 본다 */
+  onClearBrand?: () => void;
 }
 
 /** 모델 행에 붙는 HTML id — `?model=` 페이지에서 이 행으로 스크롤할 때 찾는다. */
@@ -184,6 +192,8 @@ export function mountCrossTable(
         <button type="button" class="seg-btn" data-filter="all" aria-pressed="true">전체</button>
       </div>
       <p class="cross-count" data-out="count"></p>
+      <p class="cross-brand" data-out="brandFilter" hidden></p>
+      <p class="cross-brand" data-out="widthFilter" hidden></p>
       <p class="cross-wide-summary" data-out="wideSummaryLine" hidden></p>
       <p class="cross-notice" data-out="notice" hidden></p>
     </div>
@@ -213,6 +223,8 @@ export function mountCrossTable(
   const btnMine = qs<HTMLButtonElement>(root, '[data-filter="mine"]');
   const btnAll = qs<HTMLButtonElement>(root, '[data-filter="all"]');
   const countEl = qs(root, '[data-out="count"]');
+  const brandFilterEl = qs(root, '[data-out="brandFilter"]');
+  const widthFilterEl = qs(root, '[data-out="widthFilter"]');
   const wideSummaryEl = qs(root, '[data-out="wideSummaryLine"]');
   const noticeEl = qs(root, '[data-out="notice"]');
   const listEl = qs<HTMLOListElement>(root, '[data-out="list"]');
@@ -264,6 +276,9 @@ export function mountCrossTable(
     callbacks.onToggleFilter(true);
   });
   btnAll.addEventListener('click', () => callbacks.onToggleFilter(false));
+  brandFilterEl.addEventListener('click', (ev) => {
+    if ((ev.target as HTMLElement).closest('[data-act="clear-brand"]')) callbacks.onClearBrand?.();
+  });
   btnMore.addEventListener('click', () => {
     showAll = !showAll;
     lastState && update(lastState);
@@ -504,10 +519,33 @@ export function mountCrossTable(
     const requestedSizeMm = state.requestedSizeMm ?? null;
     // `?question=` 페이지면 그 질문 답변에 나온 모델만 먼저 고른다.
     const questionId = state.questionId ?? null;
-    const base = questionId
+    const brand = (state.brand ?? '').trim() || null;
+    const afterQuestion = questionId
       ? snapshot.models.filter((m) => m.appearances.some((a) => a.questionId === questionId))
       : snapshot.models;
+    let base = brand ? afterQuestion.filter((m) => m.brand === brand) : afterQuestion;
+    const widthDef = state.widthKey ? widthDefByKey(state.widthKey) : null;
+    if (widthDef) {
+      const okIds = new Set(modelsForGrade(base, 'men', widthDef.grade).map((m) => m.id));
+      base = base.filter((m) => okIds.has(m.id));
+    }
     const total = base.length;
+
+    widthFilterEl.hidden = !widthDef;
+    widthFilterEl.textContent = widthDef
+      ? `발볼 기준: 남성 ${widthDef.code}(${widthDef.name}) 기준으로 발볼 넓은 사이즈가 확인된 모델만 보는 중 · 전체 ${snapshot.models.length}개 중 ${total}개`
+      : '';
+
+    // 브랜드 필터가 켜져 있으면 무엇만 보는지 알려 주고 해제 버튼을 둔다.
+    brandFilterEl.hidden = !brand;
+    if (brand) {
+      brandFilterEl.replaceChildren(
+        el('span', {}, ['브랜드: ', el('b', {}, [brand]), `만 보는 중 · 전체 ${snapshot.models.length}개 중 ${total}개`]),
+        el('button', { type: 'button', class: 'btn btn-small', 'data-act': 'clear-brand' }, ['전체 브랜드 보기']),
+      );
+    } else {
+      brandFilterEl.replaceChildren();
+    }
     const result = gradeInfo
       ? partitionModelsForFoot(base, {
           sex: gradeInfo.sex,

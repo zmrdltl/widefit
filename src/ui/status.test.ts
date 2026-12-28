@@ -428,4 +428,99 @@ describe('mountStatus — 전체 본문까지 타이머 유지·화면 오류 �
     expect(bannerText(root)).toContain('화면을 그리는 데 문제가 생겼어요');
     expect(connectionEl.dataset.connection).not.toBe('ok');
   });
+
+  it('slow 타이머가 지난 뒤 window.error가 나면 진행 요청을 바로 취소하고, deadline이 지나도 새로고침 오류 배너를 유지한다', async () => {
+    vi.useFakeTimers();
+    try {
+      const env = setupEnv();
+      const body = deferred<unknown>();
+      let signal: AbortSignal | undefined;
+      const fetchMock = vi.fn((_url: string, init?: RequestInit): Promise<FakeResponse> => {
+        signal = init?.signal ?? undefined;
+        return Promise.resolve({ ok: true, status: 200, json: () => body.promise });
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      const root = new FakeElement('div');
+      const connectionEl = new FakeElement('p');
+      mountStatus(root as unknown as HTMLElement, statusMeta, {
+        metaUrl,
+        connectionEl: connectionEl as unknown as HTMLElement,
+        slowMs: 30,
+        timeoutMs: 75,
+      });
+      await vi.advanceTimersByTimeAsync(0); // 헤더 도착, 본문 대기
+      expect(signal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(45); // slow(30ms) 경과 → 지연 안내
+      expect(root.dataset.tone).toBe('info');
+      expect(bannerText(root)).toContain('응답이 조금 느려요');
+      env.win.dispatch('error');
+      // 오류가 나면 진행 요청을 즉시 취소한다
+      expect(signal?.aborted).toBe(true);
+      expect(root.dataset.tone).toBe('error');
+      expect(bannerText(root)).toContain('화면을 그리는 데 문제가 생겼어요');
+      expect(root.children[0]?.children[1]?.textContent).toBe('새로고침');
+      // deadline(75ms)이 지나도 slow·deadline 타이머가 오류 배너를 info/warn으로 덮지 않는다
+      await vi.advanceTimersByTimeAsync(60);
+      expect(root.dataset.tone).toBe('error');
+      expect(root.hidden).toBe(false);
+      expect(bannerText(root)).toContain('화면을 그리는 데 문제가 생겼어요');
+      expect(bannerText(root)).not.toContain('응답이 조금 느려요');
+      expect(root.children[0]?.children[1]?.textContent).toBe('새로고침');
+      expect(connectionEl.dataset.connection).not.toBe('ok');
+      // 늦은 본문·online 이벤트도 오류 배너를 덮지 않고, 새 요청도 시작하지 않는다
+      body.resolve(sameWeek);
+      await vi.advanceTimersByTimeAsync(0);
+      env.win.dispatch('online');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(root.dataset.tone).toBe('error');
+      expect(bannerText(root)).toContain('화면을 그리는 데 문제가 생겼어요');
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
+  });
+
+  it('slow 타이머가 지난 뒤 unhandledrejection이 나도 deadline 뒤까지 새로고침 오류 배너를 유지한다', async () => {
+    vi.useFakeTimers();
+    try {
+      const env = setupEnv();
+      const body = deferred<unknown>();
+      let signal: AbortSignal | undefined;
+      const fetchMock = vi.fn((_url: string, init?: RequestInit): Promise<FakeResponse> => {
+        signal = init?.signal ?? undefined;
+        return Promise.resolve({ ok: true, status: 200, json: () => body.promise });
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      const root = new FakeElement('div');
+      const connectionEl = new FakeElement('p');
+      mountStatus(root as unknown as HTMLElement, statusMeta, {
+        metaUrl,
+        connectionEl: connectionEl as unknown as HTMLElement,
+        slowMs: 30,
+        timeoutMs: 75,
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(45);
+      expect(root.dataset.tone).toBe('info');
+      env.win.dispatch('unhandledrejection');
+      expect(signal?.aborted).toBe(true);
+      expect(root.dataset.tone).toBe('error');
+      expect(root.children[0]?.children[1]?.textContent).toBe('새로고침');
+      await vi.advanceTimersByTimeAsync(60);
+      expect(root.dataset.tone).toBe('error');
+      expect(root.hidden).toBe(false);
+      expect(bannerText(root)).toContain('화면을 그리는 데 문제가 생겼어요');
+      expect(root.children[0]?.children[1]?.textContent).toBe('새로고침');
+      expect(connectionEl.dataset.connection).not.toBe('ok');
+      body.resolve(sameWeek);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(root.dataset.tone).toBe('error');
+      expect(bannerText(root)).toContain('화면을 그리는 데 문제가 생겼어요');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
+  });
 });

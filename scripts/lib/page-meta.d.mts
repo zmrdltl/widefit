@@ -108,3 +108,36 @@ export declare function evidenceLinkStatusLabel(wide: unknown): string | null;
 export declare function evidenceScopeNote(wide: unknown): string | null;
 export declare function evidenceLinkCounts(snapshot: unknown): { normal: number; closed: number; blocked: number; timeout: number };
 export declare const GENRANK_FIXED_SOURCE_NOTE: string;
+export declare function brandSlug(brand: unknown): string;
+export declare function brandPageUrl(slug: string): string;
+export interface BrandWideRow {
+  brand: string;
+  slug: string;
+  total: number;
+  confirmed: number;
+  pct: number;
+  official: number;
+  retailer: number;
+  pastRecord: number;
+  unconfirmed: number;
+  none: number;
+  otherWide: number;
+  major: boolean;
+  models: unknown[];
+}
+export declare function brandWideStats(snapshot: unknown): BrandWideRow[];
+export declare function majorBrandRows(snapshot: unknown): BrandWideRow[];
+export declare function buildBrandTitle(row: { brand: string; total: number; confirmed: number }): string;
+export declare function buildBrandDescription(row: BrandWideRow, snapshot: unknown): string;
+export interface WidthLandingDef {
+  key: string;
+  grade: string;
+  code: string;
+  name: string;
+}
+export declare const WIDTH_LANDING_PAGES: WidthLandingDef[];
+export declare function widthPageUrl(key: string): string;
+export declare function widthDefByKey(key: string): WidthLandingDef | null;
+export declare function modelsForGrade<T>(models: T[], sex?: string, grade?: string): T[];
+export declare function buildWidthTitle(def: WidthLandingDef, count: number): string;
+export declare function buildWidthDescription(def: WidthLandingDef, count: number, snapshot: unknown): string;

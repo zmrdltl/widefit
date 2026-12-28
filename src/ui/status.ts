@@ -157,6 +157,9 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
   }
 
   function set(next: BannerState | null): void {
+    // 화면 오류 배너가 뜨면 그 뒤의 비-오류 쓰기(slow·deadline·info·null)는 모두 거부한다.
+    // 타이머 콜백이 직접 set()을 부르더라도 오류 배너와 새로고침 버튼을 덮지 못한다.
+    if (runtimeError && next?.tone !== 'error') return;
     state = next;
     currentAction = next?.onAction ?? null;
     paint();
@@ -302,6 +305,8 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
 
   function showRuntimeError(): void {
     runtimeError = true;
+    // 진행 중인 확인 요청·slow/deadline 타이머를 바로 취소하고 seq를 올려 늦은 응답·타이머를 무효화한다.
+    invalidateInFlight();
     set({
       tone: 'error',
       text: `화면을 그리는 데 문제가 생겼어요. 새로고침해 주세요. 지금은 ${current.weekStart} (${current.edition}) 측정 자료예요.`,
@@ -316,8 +321,8 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
     showOffline();
   });
   window.addEventListener('online', () => check());
-  window.addEventListener('error', showRuntimeError);
-  window.addEventListener('unhandledrejection', showRuntimeError);
+  window.addEventListener('error', () => showRuntimeError());
+  window.addEventListener('unhandledrejection', () => showRuntimeError());
 
   paint();
   void check();

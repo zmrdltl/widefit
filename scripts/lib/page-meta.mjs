@@ -556,3 +556,117 @@ export function evidenceLinkCounts(snapshot) {
 
 /** GenRank 모델·질문 링크가 최신 공개 페이지라는 것과 2026-52 고정 원문 링크가 없다는 안내. */
 export const GENRANK_FIXED_SOURCE_NOTE = 'GenRank.com 링크는 현재 공개 페이지예요. 당시 스냅샷 기준 · 고정 원문 링크 미확보';
+
+// ── 브랜드별 발볼 넓은 사이즈 비교 (표본 28개 안 · 남성 2E 기준) ─────────────
+
+/** 브랜드 이름 → 주소용 slug. 한글 브랜드는 그대로 쓰고, 영문 브랜드는 소문자·공백을 하이픈으로 바꾼다. */
+export function brandSlug(brand) {
+  return String(brand ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-');
+}
+
+/** 브랜드 한 곳의 정적 페이지 주소(/widefit/brand/<slug>/). */
+export function brandPageUrl(slug) {
+  return `${SITE_URL}brand/${encodeURIComponent(slug)}/`;
+}
+
+/** 브랜드별 집계 — 그 브랜드 모델 수(분모), 남성 2E 기준 발볼 넓은 사이즈 확인 수(분자)·비율·근거 등급.
+ *  확인 수 = 제조사 공식 + 판매처 참고 + 과거 확인. 확인 못 함과 없음은 분모에만 들어간다. */
+export function brandWideStats(snapshot) {
+  const models = Array.isArray(snapshot?.models) ? snapshot.models : [];
+  const groups = new Map();
+  for (const m of models) {
+    const brand = String(m?.brand ?? '').trim() || '브랜드 미상';
+    if (!groups.has(brand)) groups.set(brand, []);
+    groups.get(brand).push(m);
+  }
+  const rows = [];
+  for (const [brand, list] of groups) {
+    const c = evidenceCountsForGrade(list, 'men', 'wide');
+    const confirmed = c.official + c.retailer + c.past_record;
+    rows.push({
+      brand,
+      slug: brandSlug(brand),
+      total: list.length,
+      confirmed,
+      pct: list.length > 0 ? Math.round((confirmed / list.length) * 100) : 0,
+      official: c.official,
+      retailer: c.retailer,
+      pastRecord: c.past_record,
+      unconfirmed: c.unconfirmed,
+      none: c.none,
+      otherWide: c.otherWide,
+      /** 모델이 2개 이상인 브랜드만 비교·전용 페이지 대상으로 삼는다(1개 표본은 일반화 금지). */
+      major: list.length >= 2,
+      models: list,
+    });
+  }
+  rows.sort(
+    (a, b) =>
+      b.pct - a.pct || b.confirmed - a.confirmed || b.total - a.total || a.brand.localeCompare(b.brand, 'ko'),
+  );
+  return rows;
+}
+
+/** 주요 브랜드(모델 2개 이상)만 — 브랜드 전용 정적 페이지·sitemap 대상. */
+export function majorBrandRows(snapshot) {
+  return brandWideStats(snapshot).filter((r) => r.major);
+}
+
+export function buildBrandTitle(row) {
+  return `${row.brand} 러닝화 발볼 넓은 사이즈 — ${row.total}개 중 ${row.confirmed}개 확인 · 한치수`;
+}
+
+export function buildBrandDescription(row, snapshot) {
+  const panel = panelCount(snapshot);
+  return (
+    `${row.brand} 러닝화 ${row.total}개 중 남성 2E 기준 발볼 넓은 사이즈가 확인된 모델은 ${row.confirmed}개(${row.pct}%)예요. ` +
+    `제조사 공식 ${row.official}개·판매처 참고 ${row.retailer}개·과거 확인 ${row.pastRecord}개·확인 못 함 ${row.unconfirmed}개·없음 ${row.none}개. ` +
+    `GenRank.com AI ${panel}곳 추천 모델 안에서 집계한 표본이에요. 출처: GenRank.com`
+  );
+}
+
+// ── 발볼 등급(2E·4E) 정적 랜딩 페이지 ─────────────────────────────
+
+/** 2E(넓음)는 앱의 '넓음(2E)' 기준 그대로, 4E(아주 넓음)는 4E·엑스트라 와이드 옵션 기준. */
+export const WIDTH_LANDING_PAGES = [
+  { key: '2e', grade: 'wide', code: '2E', name: '넓음' },
+  { key: '4e', grade: 'extraWide', code: '4E', name: '아주 넓음' },
+];
+
+export function widthPageUrl(key) {
+  return `${SITE_URL}width/${key}/`;
+}
+
+export function widthDefByKey(key) {
+  return WIDTH_LANDING_PAGES.find((d) => d.key === key) ?? null;
+}
+
+/** 성별·등급 기준으로 발볼 넓은 사이즈가 확인된 모델 목록 — 앱 fitsFoot과 같은 기준(입증 등급 unconfirmed는 뺀다). */
+export function modelsForGrade(models, sex = 'men', grade = 'wide') {
+  const out = [];
+  for (const m of Array.isArray(models) ? models : []) {
+    const options = cleanOptions(m?.wide);
+    if (options.length === 0) continue;
+    const matched = matchedOptionsForGrade(options, grade);
+    if (matched.length === 0) continue;
+    if (optionTierOf(m.wide, matched[0], sex) === 'unconfirmed') continue;
+    out.push(m);
+  }
+  return out;
+}
+
+export function buildWidthTitle(def, count) {
+  return `${def.code}(${def.name}) 러닝화 ${count}개 — 발볼 넓은 사이즈가 확인된 모델 · 한치수`;
+}
+
+export function buildWidthDescription(def, count, snapshot) {
+  const panel = panelCount(snapshot);
+  const total = Array.isArray(snapshot?.models) ? snapshot.models.length : 0;
+  return (
+    `GenRank.com AI ${panel}곳이 추천한 러닝화 ${total}개 중 남성 ${def.code}(${def.name}) 기준 발볼 넓은 사이즈가 확인된 모델 ${count}개를 모았어요. ` +
+    `모델별 옵션·근거 등급·사이즈 범위를 나란히 보고, 신용카드로 내 발볼을 재서 걸러 보세요. 출처: GenRank.com`
+  );
+}

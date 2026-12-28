@@ -23,8 +23,10 @@ import {
   type StorageLike,
 } from './lib/storage';
 import { homePath, parseRoute, replaceRoute, routeTitle, type RouteState } from './lib/url-state';
+import { buildShareUrl, parseShareParams } from './lib/share-link';
 import { qs, qsa } from './ui/dom';
 import { mountAiReport } from './ui/ai-report';
+import { mountBrandReport } from './ui/brand-report';
 import { mountCrossTable, rowAnchorId } from './ui/cross-table';
 import { mountInsight } from './ui/insight';
 import { mountMeasureView } from './ui/measure-view';
@@ -33,13 +35,22 @@ import { mountStatus } from './ui/status';
 import { copyToClipboard, mountStoreCard } from './ui/store-card-view';
 import { mountUnspoken } from './ui/unspoken';
 import {
+  brandPageUrl as brandPageUrlOf,
+  brandWideStats,
+  buildBrandDescription,
+  buildBrandTitle,
   buildModelDescription,
   buildQuestionDescription,
   buildSiteDescription,
+  buildWidthDescription,
+  buildWidthTitle,
   evidenceViewOf,
   GENRANK_FIXED_SOURCE_NOTE,
+  modelsForGrade,
   ROOT_TITLE,
   SITE_URL,
+  widthDefByKey,
+  widthPageUrl as widthPageUrlOf,
 } from '../scripts/lib/page-meta.mjs';
 
 interface AppState {
@@ -55,6 +66,8 @@ interface AppState {
   /** 첫 방문과 비교용 — 이번에 본 스냅샷과 지난 방문의 차이 */
   seenDiff: SeenDiff;
   store: StoreData;
+  /** 브랜드별 비교 카드를 눌러 고른 브랜드 — 모델 목록을 이 브랜드만 남긴다 */
+  brandFilter: string | null;
 }
 
 const BASE_TITLE = ROOT_TITLE;
@@ -88,6 +101,10 @@ function seenOf(s: Snapshot): SeenSnapshot {
 const currentSeen = seenOf(snapshot);
 const initialSeenDiff = diffSeen(initialStore.seen, currentSeen);
 
+const BRAND_ROWS = brandWideStats(snapshot);
+const initialRoute = parseRoute(window.location.search, window.location.pathname);
+const initialBrand = initialRoute.brandSlug ? BRAND_ROWS.find((r) => r.slug === initialRoute.brandSlug) ?? null : null;
+
 const state: AppState = {
   measurement: null,
   grade: null,
@@ -95,9 +112,10 @@ const state: AppState = {
   filterMine: false,
   selectedId: null,
   selectedByUser: false,
-  route: parseRoute(window.location.search, window.location.pathname),
+  route: initialRoute,
   seenDiff: initialSeenDiff,
   store: initialStore,
+  brandFilter: initialBrand?.brand ?? null,
 };
 
 // 지난 방문 기록을 이번 스냅샷으로 갱신해 둔다(다음 방문에서 새 주 변화를 비교할 수 있게).
@@ -162,6 +180,16 @@ function activeQuestion() {
   return snapshot.questions.find((q) => q.slug === state.route.questionSlug || q.id === state.route.questionSlug) ?? null;
 }
 
+function activeBrand() {
+  if (!state.route.brandSlug) return null;
+  return BRAND_ROWS.find((r) => r.slug === state.route.brandSlug) ?? null;
+}
+
+function activeWidthDef() {
+  if (!state.route.widthKey) return null;
+  return widthDefByKey(state.route.widthKey);
+}
+
 if (state.route.modelSlug && activeModel()) {
   state.selectedId = activeModel()!.id;
   state.selectedByUser = true;
@@ -189,13 +217,17 @@ const crossView = mountCrossTable(qs(document, '#cross-table-root'), snapshot, {
     state.selectedByUser = true;
     const model = snapshot.models.find((m) => m.id === modelId);
     if (model) {
-      state.route = { ...state.route, modelSlug: model.entitySlug };
-      replaceRouteIntoHistory({ modelSlug: model.entitySlug });
+      state.route = { ...state.route, modelSlug: model.entitySlug, brandSlug: null, widthKey: null };
+      replaceRouteIntoHistory({ modelSlug: model.entitySlug, brandSlug: null, widthKey: null });
     }
     render();
   },
   onToggleFavorite: (modelId) => {
     applyStore(toggleFavorite(state.store, modelId));
+    render();
+  },
+  onClearBrand: () => {
+    state.brandFilter = null;
     render();
   },
 });
@@ -244,21 +276,31 @@ function replaceRouteIntoHistory(next: Partial<RouteState>, hash: string | null 
 function updateDocMeta(): void {
   const model = activeModel();
   const question = activeQuestion();
-  const title = routeTitle(state.route, model?.name ?? null, question?.text ?? null);
+  const brand = activeBrand();
+  const widthDef = activeWidthDef();
+  const title = model || question ? routeTitle(state.route, model?.name ?? null, question?.text ?? null) : brand ? buildBrandTitle(brand) : widthDef ? buildWidthTitle(widthDef, modelsForGrade(snapshot.models, 'men', widthDef.grade).length) : null;
   document.title = title ?? BASE_TITLE;
   const descText = model
     ? buildModelDescription(model, snapshot)
     : question
       ? buildQuestionDescription(question)
-      : BASE_DESCRIPTION;
+      : brand
+        ? buildBrandDescription(brand, snapshot)
+        : widthDef
+          ? buildWidthDescription(widthDef, modelsForGrade(snapshot.models, 'men', widthDef.grade).length, snapshot)
+          : BASE_DESCRIPTION;
   const desc = document.querySelector('meta[name="description"]');
   if (desc) desc.setAttribute('content', descText);
-  // 화면 안에서 모델·질문·홈으로 옮길 때 공유·검색 메타도 함께 맞춘다.
+  // 화면 안에서 모델·질문·브랜드·발볼 등급·홈으로 옮길 때 공유·검색 메타도 함께 맞춘다.
   const canonical = model
     ? new URL(`model/${encodeURIComponent(model.entitySlug ?? model.id)}/`, SITE_URL).toString()
     : question
       ? new URL(`question/${encodeURIComponent(question.slug ?? question.id)}/`, SITE_URL).toString()
-      : SITE_URL;
+      : brand
+        ? brandPageUrlOf(brand.slug)
+        : widthDef
+          ? widthPageUrlOf(widthDef.key)
+          : SITE_URL;
   document.querySelector('link[rel="canonical"]')?.setAttribute('href', canonical);
   setMeta('property', 'og:url', canonical);
   setMeta('property', 'og:title', document.title);
@@ -276,7 +318,12 @@ function renderRoutePanel(): void {
   const root = qs(document, '#route-root');
   const model = activeModel();
   const question = activeQuestion();
+  const brand = activeBrand();
+  const widthDef = activeWidthDef();
   let statusMsg = '';
+
+  // 브랜드·발볼 등급 랜딩 페이지: 빌드 때 넣어 둔 첫 HTML 요약을 그대로 둔다(같은 내용을 JS로 다시 그리지 않는다).
+  if (!model && !question && (brand || widthDef)) return;
 
   function buildModelPanel(m: RecommendationModel): HTMLElement {
     const panelSex = state.grade?.sex ?? state.sex ?? 'men';
@@ -419,8 +466,9 @@ function renderRoutePanel(): void {
     allLink.textContent = '전체 목록으로';
     allLink.addEventListener('click', (ev) => {
       ev.preventDefault();
-      state.route = { modelSlug: null, questionSlug: null };
-      replaceRouteIntoHistory({ modelSlug: null, questionSlug: null }, 'cross');
+      state.route = { modelSlug: null, questionSlug: null, brandSlug: null, widthKey: null };
+      state.brandFilter = null;
+      replaceRouteIntoHistory({ modelSlug: null, questionSlug: null, brandSlug: null, widthKey: null }, 'cross');
       state.selectedByUser = false;
       reconcileSelection();
       render();
@@ -505,8 +553,9 @@ function renderRoutePanel(): void {
     allLink.textContent = '전체 목록으로';
     allLink.addEventListener('click', (ev) => {
       ev.preventDefault();
-      state.route = { modelSlug: null, questionSlug: null };
-      replaceRouteIntoHistory({ modelSlug: null, questionSlug: null }, 'cross');
+      state.route = { modelSlug: null, questionSlug: null, brandSlug: null, widthKey: null };
+      state.brandFilter = null;
+      replaceRouteIntoHistory({ modelSlug: null, questionSlug: null, brandSlug: null, widthKey: null }, 'cross');
       render();
     });
 
@@ -560,6 +609,19 @@ function renderRoutePanel(): void {
     root.replaceChildren(missing);
     return;
   }
+  if (state.route.brandSlug && !brand) {
+    const missing = document.createElement('section');
+    missing.className = 'route-panel route-missing';
+    const p = document.createElement('p');
+    p.textContent = '주소에 적힌 브랜드를 찾지 못했어요. 측정 주가 바뀌면서 목록이 달라졌을 수 있어요.';
+    const a = document.createElement('a');
+    a.className = 'inline-link';
+    a.href = homePath();
+    a.textContent = '전체 목록으로';
+    missing.append(p, a);
+    root.replaceChildren(missing);
+    return;
+  }
   root.replaceChildren();
 }
 
@@ -574,8 +636,8 @@ const revisitView = mountRevisit(qs(document, '#revisit-root'), {
     state.selectedByUser = true;
     const model = snapshot.models.find((m) => m.id === modelId);
     if (model) {
-      state.route = { ...state.route, modelSlug: model.entitySlug };
-      replaceRouteIntoHistory({ modelSlug: model.entitySlug }, 'cross');
+      state.route = { ...state.route, modelSlug: model.entitySlug, brandSlug: null, widthKey: null };
+      replaceRouteIntoHistory({ modelSlug: model.entitySlug, brandSlug: null, widthKey: null }, 'cross');
     }
     render();
     document.getElementById('cross')?.scrollIntoView({ block: 'start' });
@@ -596,6 +658,19 @@ const revisitView = mountRevisit(qs(document, '#revisit-root'), {
   },
 });
 
+async function shareResultLink(): Promise<boolean> {
+  if (!state.measurement || !state.grade) return false;
+  const selected = snapshot.models.find((m) => m.id === state.selectedId) ?? null;
+  const url = buildShareUrl(window.location.href, {
+    lengthMm: state.measurement.lengthMm,
+    widthMm: state.measurement.widthMm,
+    sex: state.grade.sex,
+    modelSlug: selected?.entitySlug ?? null,
+  });
+  if (!url) return false;
+  return copyToClipboard(url);
+}
+
 const storeView = mountStoreCard(qs(document, '#store-card-root'), snapshot, {
   onSave: (card) => {
     const res = addCard(state.store, {
@@ -606,6 +681,7 @@ const storeView = mountStoreCard(qs(document, '#store-card-root'), snapshot, {
     applyStore(res.data);
     render();
   },
+  onShareLink: () => shareResultLink(),
 });
 
 function render(): void {
@@ -621,6 +697,8 @@ function render(): void {
     favorites: state.store.favorites,
     questionId: questionFilterId,
     modelSlug: model?.entitySlug ?? null,
+    brand: state.brandFilter,
+    widthKey: activeWidthDef()?.key ?? null,
   });
 
   const selectedModel = snapshot.models.find((m) => m.id === state.selectedId) ?? null;
@@ -659,6 +737,7 @@ function modeToSource(mode: string, m: MeasurementResult): MeasurementSource {
 }
 
 const measureView = mountMeasureView(qs(document, '#measure-root'), {
+  onShareResult: () => shareResultLink(),
   onChange: ({ measurement, grade, sex, mode }) => {
     const prevGrade = state.grade ? state.grade.grade : null;
     const nextGrade = grade ? grade.grade : null;
@@ -710,6 +789,13 @@ qs(document, '[data-act="hero-demo"]').addEventListener('click', () => {
 
 mountInsight(qs(document, '#insight-root'), snapshot);
 mountAiReport(qs(document, '#ai-report-root'), snapshot);
+mountBrandReport(qs(document, '#brand-report-root'), snapshot, {
+  onSelectBrand: (brand) => {
+    state.brandFilter = brand;
+    render();
+    document.getElementById('cross')?.scrollIntoView({ block: 'start' });
+  },
+});
 mountUnspoken(qs(document, '#unspoken-root'), snapshot);
 mountStatus(
   qs(document, '#status-root'),
@@ -729,15 +815,38 @@ crossView.update({
   favorites: state.store.favorites,
   questionId: !activeModel() && activeQuestion() ? activeQuestion()!.id : null,
   modelSlug: activeModel()?.entitySlug ?? null,
+  brand: state.brandFilter,
+  widthKey: activeWidthDef()?.key ?? null,
 });
 storeView.update({ measurement: null, grade: null, model: null, alternate: null, sex: 'men' });
 render();
 
-// 주소로 열린 모델 행으로 스크롤
+// 공유 링크(?len=&width=&gender=&model=)로 열면 같은 측정값·등급·추천·매장 카드를 복원한다.
+const sharedResult = parseShareParams(window.location.search);
+if (sharedResult) {
+  if (sharedResult.modelSlug) {
+    const sharedModel = snapshot.models.find((m) => m.entitySlug === sharedResult.modelSlug);
+    if (sharedModel) {
+      state.route = { ...state.route, modelSlug: sharedModel.entitySlug };
+      state.selectedId = sharedModel.id;
+      state.selectedByUser = true;
+    } else {
+      state.route = { ...state.route, modelSlug: null };
+    }
+  }
+  measureView.applySaved({ lengthMm: sharedResult.lengthMm, widthMm: sharedResult.widthMm, sex: sharedResult.sex });
+}
+
+// 주소로 열린 모델 행으로 스크롤 (공유 링크로 열면 측정 결과 자리로)
 const routedModel = activeModel();
-if (routedModel) {
+if (routedModel && !sharedResult) {
   const row = document.getElementById(rowAnchorId(routedModel.entitySlug ?? routedModel.id));
   if (row) row.scrollIntoView({ block: 'center' });
+}
+if (sharedResult) {
+  document.getElementById('measure')?.scrollIntoView({ block: 'start' });
+} else if (initialRoute.brandSlug || initialRoute.widthKey) {
+  document.getElementById('cross')?.scrollIntoView({ block: 'start' });
 }
 
 export { mock, MOCK_LABEL };

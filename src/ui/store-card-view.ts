@@ -34,6 +34,8 @@ export interface StoreCardSaved {
 export interface StoreCardCallbacks {
   /** '이 카드 저장하기' — 이 기기(localStorage)에 카드 문구를 남긴다 */
   onSave?: (card: StoreCardSaved) => void;
+  /** '결과 링크 복사' — 측정값·고른 모델이 담긴 링크를 클립보드에 복사한다. 성공하면 true */
+  onShareLink?: () => Promise<boolean>;
 }
 
 const COPY_LABEL = '카드 문구 복사';
@@ -42,6 +44,8 @@ const PNG_LABEL = '카드 이미지 저장 (PNG)';
 const PNG_DONE_LABEL = 'PNG로 저장됨';
 const SAVE_LABEL = '이 카드 저장하기';
 const SAVED_LABEL = '저장됨';
+const SHARE_LABEL = '결과 링크 복사';
+const SHARE_DONE_LABEL = '링크 복사됨';
 
 export async function copyToClipboard(text: string): Promise<boolean> {
   return copyText(text);
@@ -107,6 +111,7 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot, callbacks:
       <button type="button" class="btn btn-primary btn-copy" data-act="copy">${COPY_LABEL}</button>
       <button type="button" class="btn btn-png" data-act="png" disabled>${PNG_LABEL}</button>
       <button type="button" class="btn btn-save" data-act="save" disabled>${SAVE_LABEL}</button>
+      <button type="button" class="btn btn-share-link" data-act="share-link" disabled>${SHARE_LABEL}</button>
       <p class="copy-status" data-out="copyStatus" role="status" aria-live="polite"></p>
     </div>
   `;
@@ -128,6 +133,7 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot, callbacks:
   const copyBtn = qs<HTMLButtonElement>(root, '[data-act="copy"]');
   const pngBtn = qs<HTMLButtonElement>(root, '[data-act="png"]');
   const saveBtn = qs<HTMLButtonElement>(root, '[data-act="save"]');
+  const shareBtn = qs<HTMLButtonElement>(root, '[data-act="share-link"]');
 
   let current: StoreCardContent = buildStoreCard({
     measurement: null,
@@ -141,6 +147,7 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot, callbacks:
   let pngRevertTimer: number | null = null;
   let pngBusy = false;
   let saveRevertTimer: number | null = null;
+  let shareRevertTimer: number | null = null;
   let lastInput: StoreCardInput = { measurement: null, grade: null, model: null, alternate: null, mock, sex: 'men' };
 
   function update(state: StoreCardViewState): void {
@@ -156,6 +163,7 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot, callbacks:
     current = buildStoreCard(lastInput);
     saveBtn.disabled = !current.ready;
     pngBtn.disabled = !current.ready || pngBusy;
+    shareBtn.disabled = !current.ready;
     out.weekBadge.textContent = weekBadgeText(snapshot.meta);
 
     // '발 268mm · 발볼 107mm · 2E · 넓음' 을 토큰별로 나눠 줄바꿈이 항목 경계에서만 일어나게 한다.
@@ -255,6 +263,22 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot, callbacks:
       pngBtn.textContent = PNG_LABEL;
       pngBtn.dataset.state = '';
       pngRevertTimer = null;
+    }, 2600);
+  });
+
+  shareBtn.addEventListener('click', async () => {
+    if (!current.ready || !callbacks.onShareLink) return;
+    const ok = await callbacks.onShareLink();
+    shareBtn.dataset.state = ok ? 'copied' : 'failed';
+    if (ok) shareBtn.textContent = SHARE_DONE_LABEL;
+    out.copyStatus.textContent = ok
+      ? '결과 링크를 클립보드에 복사했어요. 링크에는 발 길이·발볼 숫자와 고른 모델만 담겨요.'
+      : '복사가 막혔어요. 주소를 직접 복사해 주세요.';
+    if (shareRevertTimer !== null) window.clearTimeout(shareRevertTimer);
+    shareRevertTimer = window.setTimeout(() => {
+      shareBtn.textContent = SHARE_LABEL;
+      shareBtn.dataset.state = '';
+      shareRevertTimer = null;
     }, 2600);
   });
 
