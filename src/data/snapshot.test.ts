@@ -377,6 +377,10 @@ describe('실제 응답 스냅샷 (snapshot.json, LIVE)', () => {
       expect(wideSourceTier(m.wide)).toBe('unconfirmed');
       expect(wideSummary(m.wide, false)).toBe('확인 못 함 (링크 차단 403)');
       expect(m.wide.verified).toBe(true); // 데이터는 그대로 두고 등급으로 분리
+      // 근거 메모가 현재 등급(확인 못 함 · 링크 차단 403)과 모순되지 않는다
+      expect(m.wide.note).toContain('확인 못 함 (링크 차단 403)');
+      expect(m.wide.note).not.toContain('없음으로 수정');
+      expect(m.wide.note).not.toContain('SKU 없음');
     }
     // 원본 wide-options.json의 optionTier·optionEvidence와 스냅샷의 값이 같다
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');

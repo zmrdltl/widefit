@@ -270,6 +270,11 @@ describe('정적 모델·질문 HTML — 고유 제목·canonical·OG·JSON-LD·
     const adios = summaryOf('아디다스-아디오스-프로-4');
     expect(adios).toContain('발볼 넓은 사이즈: 확인 못 함 (링크 차단 403)');
     expect(adios).not.toContain('발볼 넓은 사이즈 없음');
+    expect(adios).not.toContain('없음으로 수정');
+    expect(adios).toContain("'확인 못 함 (링크 차단 403)'으로 표시함");
+    const evoSl = summaryOf('adidas-adizero-evo-sl-2');
+    expect(evoSl).toContain('발볼 넓은 사이즈: 확인 못 함 (링크 차단 403)');
+    expect(evoSl).not.toContain('SKU 없음');
 
     // 레벨 v4 — 응답 시간 초과 + 품번 MFCXCN4·범위 반영, 과거 기록과 링크 상태를 별도 줄로 분리
     const level = summaryOf('뉴발란스-퓨어셀-레벨-v4');

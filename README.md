@@ -54,11 +54,11 @@ npm run build                                                # 메타·sitemap·
 ## 테스트
 
 ```
-Test Files  18 passed (18)
-Tests       260 passed (260)
+Test Files  19 passed (19)
+Tests       263 passed (263)
 ```
 
-`npm test` 기준이에요. 공개 CI에서는 `tests/fetch-from-raw.test.mjs`의 raw 원문 파일(로컬 보관, `.gitignore`)이 없어 그 1건만 건너뛰어 **18 files · 259 passed + 1 skipped**로 돌아요.
+`npm test` 기준이에요. 공개 CI에서는 `tests/fetch-from-raw.test.mjs`의 raw 원문 파일(로컬 보관, `.gitignore`)이 없어 그 1건만 건너뛰어 **19 files · 262 passed + 1 skipped**로 돌아요.
 
 ---
 
@@ -135,7 +135,7 @@ Tests       260 passed (260)
 ```bash
 npm ci
 npm run dev          # http://127.0.0.1:5173
-npm test             # Vitest 18 files / 260 tests
+npm test             # Vitest 19 files / 263 tests
 npm run build        # prebuild(메타·sitemap) → tsc --noEmit → vite build → postbuild(정적 모델·질문 36개 + 404.html) → dist/
 npm run preview      # http://127.0.0.1:4173/widefit/ (dist 미리보기)
 npm run screenshots  # 헤드리스 Chromium 390×844 · 1440×900 캡처 + 검증 (Playwright Python 필요)
@@ -323,16 +323,17 @@ widefit/
 ## 8. 테스트
 
 ```
-Test Files  18 passed (18)
-Tests       260 passed (260)
+Test Files  19 passed (19)
+Tests       263 passed (263)
 ```
 
-공개 CI에서는 raw 원문 파일이 없어 `tests/fetch-from-raw.test.mjs` 1건이 건너뛰어져 `259 passed + 1 skipped`예요.
+공개 CI에서는 raw 원문 파일이 없어 `tests/fetch-from-raw.test.mjs` 1건이 건너뛰어져 `262 passed + 1 skipped`예요.
 
 - `src/lib/storage.test.ts` — localStorage 읽기·쓰기·깨진 값 복구, 최근 5개 유지, 같은 측정 중복 방지, 지난 측정 비교, 찜 토글, 카드 저장·삭제, 새 주 변화 비교, 구버전 seen(`legacy_missing`) 기준선 복구 → 2027-01 → 2027-02 새 주 알림 회귀, 구버전 2027-02(weekStart 누락)에 2026-52·2027-01 역행 캐시가 와도 older로 보존하고 2027-03에서만 조용히 복구
 - `src/lib/edition.test.ts` — edition·weekStart 분류(같음·이전·다음·연말연초·잘못된 날짜·충돌·구버전 누락 `legacy_missing`), 구버전 저장본 역순 3단계(2026-52 → 2027-01 → 2027-03에서만 legacy_missing)와 정상 순서 2026-51 → 2026-52 → 2027-01 → 2027-02
 - `src/lib/url-state.test.ts` — `?model=`·`?question=` 해석·생성, 기록 갱신, 페이지 제목
 - `src/ui/insight.test.ts` — 78% vs 14%, 근거 등급 5·7·1·10·5(합 28)
+- `src/ui/revisit.test.ts` — 찜한 모델 한 줄 요약(옵션 있는 모델만 `발볼 넓은 사이즈 …`, 없는 모델은 `없음 (제조사 공식)`·`확인 못 함 (링크 차단 403)`) · `발볼 넓은 사이즈 발볼 넓은 사이즈` 0건
 - `src/ui/status.test.ts` — 최신 주 안내 파일 해석(같음·새 주·잘못된 값)
 - `src/data/seo.test.ts` — robots·sitemap(37주소)·snapshot-meta·og-image(1200×630 PNG)·index.html 메타·JSON-LD·GenRank 직행 링크·정적 모델 페이지의 링크 입증 범위·현재 링크 상태·3개 모델 `참고 근거 원문 미확인`/`다른 옵션 참고: …` 링크 이름과 대상 일치
 - `src/lib/homography.test.ts` · `measure.test.ts` · `grade.test.ts` · `recommend.test.ts` · `store-card.test.ts` — 측정·등급·필터·카드 회귀

@@ -140,7 +140,7 @@ export function mountInsight(root: HTMLElement, snapshot: Snapshot): void {
         stackBar,
         legend,
         el('p', { class: 'gap-note' }, [
-          `한치수가 하나씩 확인한 결과예요. 제조사 공식 ${d.official}개 · 판매처 참고 ${d.retailer}개 · 과거 확인 ${d.pastRecord}개 · 확인 못 함 ${d.unconfirmed}개 · 없음 ${d.none}개.`,
+          `한치수가 하나씩 확인한 결과예요. 제조사 공식 ${d.official}개 · 판매처 참고 ${d.retailer}개 · 과거 확인 ${d.pastRecord}개 · 확인 못 함 ${d.unconfirmed}개 · 없음 ${d.none}개 (남성 2E 기준).`,
         ]),
       ]),
       ]),

@@ -6,7 +6,7 @@
  */
 
 import type { RecommendationModel } from '../data/types';
-import { wideSummary } from '../lib/recommend';
+import { absenceValueOf, wideSummary } from '../lib/recommend';
 import {
   compareMeasurements,
   formatSavedAt,
@@ -42,6 +42,16 @@ export interface RevisitView {
 
 function modelNameOf(id: string, models: readonly RecommendationModel[]): string {
   return models.find((m) => m.id === id)?.name ?? '알 수 없는 모델';
+}
+
+/**
+ * 찜한 모델 한 줄 요약 — 옵션이 있는 모델만 '발볼 넓은 사이즈 …' 접두를 붙인다.
+ * 옵션이 없는 모델은 absenceValueOf()의 값('없음 (제조사 공식)'·'확인 못 함 (링크 차단 403)' 등)만 적어
+ * '발볼 넓은 사이즈 발볼 넓은 사이즈 없음'처럼 접두가 겹치지 않게 한다.
+ */
+export function favoriteOptionLine(model: RecommendationModel): string {
+  const hasOptions = model.wide.options.some((o) => o.trim().length > 0);
+  return hasOptions ? `발볼 넓은 사이즈 ${wideSummary(model.wide, false)}` : absenceValueOf(model.wide);
 }
 
 function namesLine(ids: string[], models: readonly RecommendationModel[]): string {
@@ -142,7 +152,7 @@ export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): Re
         el('div', { class: 'revisit-row-main' }, [
           el('p', { class: 'revisit-row-value' }, [model?.name ?? '알 수 없는 모델']),
           el('p', { class: 'revisit-row-sub' }, [
-            model ? `${model.brand} · 발볼 넓은 사이즈 ${wideSummary(model.wide, false)}` : '지금 목록에 없는 모델이에요',
+            model ? `${model.brand} · ${favoriteOptionLine(model)}` : '지금 목록에 없는 모델이에요',
           ]),
         ]),
         el('div', { class: 'revisit-row-actions' }, [
