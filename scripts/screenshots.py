@@ -102,6 +102,12 @@ OVERFLOW_JS = """
 
 
 def main() -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description='한치수 헤드리스 검증 + 스크린샷')
+    parser.add_argument('--base-url', default=None, help='라이브 주소(예: https://zmrdltl.github.io/widefit/)를 주면 로컬 서버 대신 그 주소로 확인해요')
+    args = parser.parse_args()
+
     try:
         from playwright.sync_api import sync_playwright
     except Exception as exc:  # noqa: BLE001
@@ -109,8 +115,12 @@ def main() -> int:
         return 1
 
     OUT.mkdir(exist_ok=True)
-    server, port = serve_dist()
-    base = f"http://127.0.0.1:{port}/widefit/"
+    server = None
+    if args.base_url:
+        base = args.base_url if args.base_url.endswith('/') else args.base_url + '/'
+    else:
+        server, port = serve_dist()
+        base = f"http://127.0.0.1:{port}/widefit/"
     report: dict = {"base": base, "viewport": "390x844", "console": [], "pageErrors": [], "failedRequests": []}
 
     env = dict(os.environ)
@@ -493,7 +503,8 @@ def main() -> int:
         dctx.close()
         browser.close()
 
-    server.shutdown()
+    if server is not None:
+        server.shutdown()
 
     errors = [c for c in report["console"] if c["type"] == "error"]
     report["summary"] = {
