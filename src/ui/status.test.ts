@@ -304,3 +304,128 @@ describe('mountStatus — 지연 본문·offline 전환·역순 완료 회귀', 
     expect(bannerText(root)).toContain('인터넷이 끊겼어요');
   });
 });
+
+describe('mountStatus — 전체 본문까지 타이머 유지·화면 오류 우선 회귀', () => {
+  it('헤더 200 뒤 본문이 지연되면 slow 안내를 보여 주고, deadline이 지나면 abort하며 늦은 본문을 무시한다', async () => {
+    vi.useFakeTimers();
+    try {
+      setupEnv();
+      const firstBody = deferred<unknown>();
+      const secondBody = deferred<unknown>();
+      let firstSignal: AbortSignal | undefined;
+      const fetchMock = vi
+        .fn()
+        .mockImplementationOnce((_url: string, init?: RequestInit): Promise<FakeResponse> => {
+          firstSignal = init?.signal ?? undefined;
+          return Promise.resolve({ ok: true, status: 200, json: () => firstBody.promise });
+        })
+        .mockImplementationOnce(
+          (): Promise<FakeResponse> => Promise.resolve({ ok: true, status: 200, json: () => secondBody.promise }),
+        );
+      vi.stubGlobal('fetch', fetchMock);
+      const root = new FakeElement('div');
+      const connectionEl = new FakeElement('p');
+      mountStatus(root as unknown as HTMLElement, statusMeta, {
+        metaUrl,
+        connectionEl: connectionEl as unknown as HTMLElement,
+        slowMs: 30,
+        timeoutMs: 75,
+      });
+      await vi.advanceTimersByTimeAsync(0); // 헤더 도착, 본문 대기
+      expect(firstSignal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(45);
+      expect(firstSignal?.aborted).toBe(false);
+      expect(connectionEl.dataset.connection).toBe('slow');
+      expect(root.dataset.tone).toBe('info');
+      expect(bannerText(root)).toContain('응답이 조금 느려요');
+      await vi.advanceTimersByTimeAsync(60); // 누적 105ms — deadline(75ms) 경과
+      expect(firstSignal?.aborted).toBe(true);
+      expect(connectionEl.dataset.connection).toBe('warn');
+      expect(root.hidden).toBe(false);
+      expect(root.dataset.tone).toBe('warn');
+      expect(bannerText(root)).toContain('최신 측정 주 확인이 늦어지고 있어요');
+      // 늦게 도착한 본문은 무시한다
+      firstBody.resolve(sameWeek);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(connectionEl.dataset.connection).toBe('warn');
+      expect(root.dataset.tone).toBe('warn');
+      expect(bannerText(root)).toContain('최신 측정 주 확인이 늦어지고 있어요');
+      // 다시 확인 버튼으로 재시도하면 새 요청으로 복구된다
+      const retryButton = root.children[0]?.children[1] as FakeElement | undefined;
+      expect(retryButton?.textContent).toBe('다시 확인');
+      retryButton?.click();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      secondBody.resolve(sameWeek);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(connectionEl.dataset.connection).toBe('ok');
+      expect(root.hidden).toBe(true);
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
+  });
+
+  it('본문 대기 중 window.error가 나면 늦은 같은 주 본문·offline·online 이벤트에도 오류 배너를 유지한다', async () => {
+    const env = setupEnv();
+    const body = deferred<unknown>();
+    const fetchMock = vi.fn((): Promise<FakeResponse> => Promise.resolve({ ok: true, status: 200, json: () => body.promise }));
+    vi.stubGlobal('fetch', fetchMock);
+    const root = new FakeElement('div');
+    const connectionEl = new FakeElement('p');
+    mountStatus(root as unknown as HTMLElement, statusMeta, {
+      metaUrl,
+      connectionEl: connectionEl as unknown as HTMLElement,
+    });
+    await flush(); // 헤더 도착, 본문 대기
+    env.win.dispatch('error');
+    expect(root.hidden).toBe(false);
+    expect(root.dataset.tone).toBe('error');
+    expect(bannerText(root)).toContain('화면을 그리는 데 문제가 생겼어요');
+    // 늦은 같은 주 본문이 완료돼도 오류 배너를 유지한다
+    body.resolve(sameWeek);
+    await flush();
+    expect(root.dataset.tone).toBe('error');
+    expect(root.hidden).toBe(false);
+    expect(bannerText(root)).toContain('화면을 그리는 데 문제가 생겼어요');
+    expect(connectionEl.dataset.connection).not.toBe('ok');
+    // offline·online 이벤트에도 오류 배너를 유지한다
+    env.setOnline(false);
+    env.win.dispatch('offline');
+    expect(root.dataset.tone).toBe('error');
+    expect(bannerText(root)).toContain('화면을 그리는 데 문제가 생겼어요');
+    env.setOnline(true);
+    env.win.dispatch('online');
+    await flush();
+    expect(root.dataset.tone).toBe('error');
+    expect(bannerText(root)).toContain('화면을 그리는 데 문제가 생겼어요');
+    expect(connectionEl.dataset.connection).not.toBe('ok');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('본문 대기 중 unhandledrejection이 나도 늦은 본문·offline·online 이벤트에 오류 배너를 유지한다', async () => {
+    const env = setupEnv();
+    const body = deferred<unknown>();
+    vi.stubGlobal('fetch', vi.fn((): Promise<FakeResponse> => Promise.resolve({ ok: true, status: 200, json: () => body.promise })));
+    const root = new FakeElement('div');
+    const connectionEl = new FakeElement('p');
+    mountStatus(root as unknown as HTMLElement, statusMeta, {
+      metaUrl,
+      connectionEl: connectionEl as unknown as HTMLElement,
+    });
+    await flush();
+    env.win.dispatch('unhandledrejection');
+    expect(root.dataset.tone).toBe('error');
+    body.resolve(sameWeek);
+    await flush();
+    env.setOnline(false);
+    env.win.dispatch('offline');
+    env.setOnline(true);
+    env.win.dispatch('online');
+    await flush();
+    expect(root.dataset.tone).toBe('error');
+    expect(root.hidden).toBe(false);
+    expect(bannerText(root)).toContain('화면을 그리는 데 문제가 생겼어요');
+    expect(connectionEl.dataset.connection).not.toBe('ok');
+  });
+});

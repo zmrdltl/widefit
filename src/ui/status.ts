@@ -112,9 +112,12 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
   let slowTimer: number | null = null;
   let currentAction: (() => void) | null = null;
   const connectionEl = options.connectionEl ?? null;
+  // 화면을 그리다 난 오류(window.error·unhandledrejection)는 페이지를 새로고침하기 전까지
+  // 늦게 끝난 상태 조회·offline·online 이벤트가 덮어쓰지 못하도록 잠근다.
+  let runtimeError = false;
 
   function setConnection(kind: ConnectionKind): void {
-    if (!connectionEl) return;
+    if (!connectionEl || runtimeError) return;
     connectionEl.dataset.connection = kind;
     connectionEl.textContent = connectionLineText(kind, current);
   }
@@ -174,6 +177,7 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
   const retry = () => check();
 
   function showOffline(): void {
+    if (runtimeError) return;
     setConnection('offline');
     set({
       tone: 'warn',
@@ -184,6 +188,7 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
   }
 
   function showFailure(message: string): void {
+    if (runtimeError) return;
     setConnection('warn');
     set({
       tone: 'warn',
@@ -213,6 +218,8 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
       activeController.abort();
       activeController = null;
     }
+    // 화면 오류가 난 뒤에는 자동 확인(online 등)이 오류 배너를 다시 덮지 않는다.
+    if (runtimeError) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       showOffline();
       return;
@@ -221,11 +228,14 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
     set({ tone: 'info', text: `최신 측정 주를 확인하는 중이에요… ${baseNote}`, actionLabel: null, onAction: null });
     const controller = new AbortController();
     activeController = controller;
-    let timedOut = false;
     abortTimer = window.setTimeout(() => {
       if (mySeq !== seq) return;
-      timedOut = true;
+      // deadline 뒤에는 이 요청을 무효화해 늦게 도착하는 본문이 상태를 덮지 못하게 한다.
+      seq += 1;
+      clearTimers();
+      activeController = null;
       controller.abort();
+      showFailure('최신 측정 주 확인이 늦어지고 있어요(응답 없음).');
     }, timeoutMs);
     slowTimer = window.setTimeout(() => {
       if (mySeq === seq && abortTimer !== null) {
@@ -242,21 +252,23 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
     try {
       const res = await fetch(metaUrl, { cache: 'no-store', signal: controller.signal });
       if (mySeq !== seq) return;
-      clearTimers();
       if (!res.ok) {
+        clearTimers();
         activeController = null;
         showFailure(`최신 측정 주를 확인하지 못했어요(응답 ${res.status}).`);
         return;
       }
+      // 본문 전체를 받을 때까지 slow·deadline 타이머를 유지한다.
       const payload: unknown = await res.json();
-      // 본문을 기다리는 동안 오프라인이 되거나 새 확인이 시작됐으면 이 응답은 버린다.
+      // 본문을 기다리는 동안 타임아웃·오프라인·새 확인이 시작됐으면 이 응답은 버린다.
       if (mySeq !== seq) return;
+      clearTimers();
+      activeController = null;
+      if (runtimeError) return;
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        activeController = null;
         showOffline();
         return;
       }
-      activeController = null;
       const result = classifyMetaCheck(current, payload);
       if (result.kind === 'same' || result.kind === 'older') {
         // 같은 주이거나 안내 파일이 지금 빌드보다 오래된 응답이면 새 주 알림을 하지 않는다.
@@ -283,12 +295,19 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
       if (mySeq !== seq) return;
       clearTimers();
       activeController = null;
-      if (timedOut) {
-        showFailure('최신 측정 주 확인이 늦어지고 있어요(응답 없음).');
-      } else {
-        showFailure('최신 측정 주를 확인하지 못했어요(연결 오류).');
-      }
+      if (runtimeError) return;
+      showFailure('최신 측정 주를 확인하지 못했어요(연결 오류).');
     }
+  }
+
+  function showRuntimeError(): void {
+    runtimeError = true;
+    set({
+      tone: 'error',
+      text: `화면을 그리는 데 문제가 생겼어요. 새로고침해 주세요. 지금은 ${current.weekStart} (${current.edition}) 측정 자료예요.`,
+      actionLabel: '새로고침',
+      onAction: reload,
+    });
   }
 
   // offline 이벤트: 진행 중인 요청·타이머를 취소하고 seq를 올려 늦게 오는 응답을 무시한다.
@@ -297,22 +316,8 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
     showOffline();
   });
   window.addEventListener('online', () => check());
-  window.addEventListener('error', () => {
-    set({
-      tone: 'error',
-      text: `화면을 그리는 데 문제가 생겼어요. 새로고침해 주세요. 지금은 ${current.weekStart} (${current.edition}) 측정 자료예요.`,
-      actionLabel: '새로고침',
-      onAction: reload,
-    });
-  });
-  window.addEventListener('unhandledrejection', () => {
-    set({
-      tone: 'error',
-      text: `화면을 그리는 데 문제가 생겼어요. 새로고침해 주세요. 지금은 ${current.weekStart} (${current.edition}) 측정 자료예요.`,
-      actionLabel: '새로고침',
-      onAction: reload,
-    });
-  });
+  window.addEventListener('error', showRuntimeError);
+  window.addEventListener('unhandledrejection', showRuntimeError);
 
   paint();
   void check();
