@@ -1,0 +1,110 @@
+name: Weekly GenRank refresh
+
+# 주간 자동 갱신 — 매주 월요일 09:00 KST(00:00 UTC)에 GenRank API v2로 새 측정 주를 확인하고,
+# 새 주가 있을 때만 스냅샷·메타·정적 페이지를 갱신해 테스트 → 빌드 → 커밋 → Pages 배포까지 이어서 해요.
+# 새 주가 없거나 GENRANK_API_KEY 시크릿이 없으면 아무것도 바꾸지 않아요.
+# 자세한 내용은 README의 '주간 자동 갱신' 절을 봐 주세요.
+
+on:
+  schedule:
+    - cron: '0 0 * * 1'
+  workflow_dispatch:
+    inputs:
+      week:
+        description: '측정 주 시작일(YYYY-MM-DD). 비우면 /runs의 최신 completed 주'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: weekly-genrank-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: GENRANK_API_KEY 시크릿 확인
+        id: keycheck
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+        run: |
+          if [ -z "$GENRANK_API_KEY" ]; then
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=GENRANK_API_KEY 없음::Settings → Secrets and variables → Actions에 GENRANK_API_KEY를 등록하면 주간 자동 갱신이 동작해요."
+            {
+              echo "## 주간 GenRank 갱신 — 건너뜀"
+              echo "- GENRANK_API_KEY 시크릿이 없어 이번 실행은 아무것도 바꾸지 않았어요."
+              echo "- 공개 GenRank API v2는 키 없이 401을 돌려줘요. Settings → Secrets and variables → Actions → New repository secret에 GENRANK_API_KEY를 등록해 주세요."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "has_key=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 최신 주 확인 · 새 주일 때만 스냅샷 갱신
+        id: refresh
+        if: steps.keycheck.outputs.has_key == 'true'
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+          WEEK_INPUT: ${{ inputs.week }}
+        run: |
+          if [ -n "$WEEK_INPUT" ]; then
+            node scripts/weekly-refresh.mjs --week "$WEEK_INPUT"
+          else
+            node scripts/weekly-refresh.mjs
+          fi
+
+      - name: 빌드 (prebuild 메타·sitemap → vite → postbuild 정적 페이지)
+        if: steps.refresh.outputs.changed == 'true'
+        run: npm run build
+
+      - name: 테스트 (새 스냅샷 계약 검증)
+        if: steps.refresh.outputs.changed == 'true'
+        run: npm test
+
+      - name: 자동 커밋 · 푸시
+        id: commit
+        if: steps.refresh.outputs.changed == 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/data/snapshot.json data/genrank-*.snapshot.json public/sitemap.xml public/snapshot-meta.json public/robots.txt
+          if git diff --cached --quiet; then
+            echo "커밋할 변경 없음"
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -m "한치수: 주간 자동 갱신 — ${{ steps.refresh.outputs.prevEdition }} → ${{ steps.refresh.outputs.edition }}"
+          git push origin HEAD:main
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Pages 배포 워크플로 실행 (GITHUB_TOKEN 푸시는 다른 워크플로를 깨우지 않아요)
+        if: steps.refresh.outputs.changed == 'true' && steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-pages.yml --ref main
+
+      - name: 테스트·빌드 실패 시 새 스냅샷 보관
+        if: failure() && steps.refresh.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: genrank-snapshot-${{ steps.refresh.outputs.weekStart }}
+          path: |
+            src/data/snapshot.json
+            data/genrank-${{ steps.refresh.outputs.weekStart }}.snapshot.json
+          if-no-files-found: ignore
