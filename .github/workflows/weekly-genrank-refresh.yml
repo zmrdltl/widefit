@@ -77,13 +77,27 @@ jobs:
         if: steps.refresh.outputs.changed == 'true'
         run: npm test
 
-      - name: 자동 커밋 · 푸시
-        id: commit
-        if: steps.refresh.outputs.changed == 'true'
+      - name: main 브랜치가 아니면 푸시하지 않음
+        if: steps.refresh.outputs.changed == 'true' && github.ref != 'refs/heads/main'
         run: |
+          echo "::warning title=main 브랜치가 아님::${GITHUB_REF}에서는 HEAD:main으로 푸시하지 않아요."
+          {
+            echo "## 주간 GenRank 갱신 — 푸시 건너뜀"
+            echo "- 지금 브랜치 ${GITHUB_REF}가 main이 아니라서 스냅샷을 커밋·푸시하지 않았어요."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 자동 커밋 · 푸시 (main 브랜치일 때만)
+        id: commit
+        if: steps.refresh.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "::warning title=main 브랜치가 아님::${GITHUB_REF}에서는 HEAD:main으로 푸시하지 않아요."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add src/data/snapshot.json data/genrank-*.snapshot.json public/sitemap.xml public/snapshot-meta.json public/robots.txt
+          git add src/data/snapshot.json data/genrank-*.snapshot.json public/sitemap.xml public/snapshot-meta.json public/robots.txt index.html
           if git diff --cached --quiet; then
             echo "커밋할 변경 없음"
             echo "pushed=false" >> "$GITHUB_OUTPUT"
@@ -94,7 +108,7 @@ jobs:
           echo "pushed=true" >> "$GITHUB_OUTPUT"
 
       - name: Pages 배포 워크플로 실행 (GITHUB_TOKEN 푸시는 다른 워크플로를 깨우지 않아요)
-        if: steps.refresh.outputs.changed == 'true' && steps.commit.outputs.pushed == 'true'
+        if: steps.refresh.outputs.changed == 'true' && github.ref == 'refs/heads/main' && steps.commit.outputs.pushed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy-pages.yml --ref main
