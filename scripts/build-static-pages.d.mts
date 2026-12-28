@@ -1,4 +1,5 @@
 export declare function escapeHtml(value: unknown): string;
+export declare function ogImageFor(canonical: string): string;
 export declare function modelCanonical(entitySlug: string): string;
 export declare function questionCanonical(slug: string): string;
 export declare function widthCanonical(key: string): string;

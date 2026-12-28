@@ -54,6 +54,7 @@ DOCS_COPY = {
     "mobile-390x844-12-evidence-drawer.png": "12-evidence-drawer.png",
     "mobile-390x844-14-slow-notice.png": "14-slow-notice.png",
     "mobile-390x844-15-week-diff.png": "15-week-diff.png",
+    "mobile-390x844-16-brand-report.png": "16-brand-report.png",
     "card-export.png": "card-export.png",
     "desktop-1440x900-01-first.png": "desktop-01-first.png",
     "desktop-1440x900-02-insight.png": "desktop-02-insight.png",
@@ -177,6 +178,8 @@ def main() -> int:
               legend: [...document.querySelectorAll('.stack-legend-item')].map((li) => li.textContent.replace(/\\s+/g, ' ').trim()),
               hasBar: document.querySelectorAll('.stack-seg').length,
               source: document.querySelector('.insight-source')?.textContent.replace(/\\s+/g, ' ').trim(),
+              inlineQuestionLinks: document.querySelectorAll('.gap-links a.gap-link').length,
+              inlineModelLinks: document.querySelectorAll('.stack-links a.gap-link').length,
             })"""
         )
         page.screenshot(path=str(OUT / "mobile-390x844-06-insight.png"))
@@ -189,6 +192,7 @@ def main() -> int:
               rows: [...document.querySelectorAll('.ai-report-row')].map((li) => li.innerText.replace(/\\s+/g, ' ').trim()),
               insight: document.querySelector('.ai-report-insight')?.textContent,
               badge: document.querySelector('.ai-report .week-badge')?.textContent,
+              inlineLinks: document.querySelectorAll('.ai-report-row a.ai-report-link').length,
             })"""
         )
         page.screenshot(path=str(OUT / "mobile-390x844-11-ai-report.png"))
@@ -237,8 +241,39 @@ def main() -> int:
         page.screenshot(path=str(OUT / "mobile-390x844-15b-week-diff-models.png"))
         page.locator('.wd-model-details summary').click()
         page.wait_for_timeout(120)
+
+        # 16 브랜드별 비교 탭 — 브랜드별 발볼 사각지대 + 모델 원문 링크
+        page.locator('[data-compare-tab="brand"]').click()
+        page.wait_for_timeout(300)
+        page.evaluate("() => { const el = document.getElementById('compare-root'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 8); }")
+        page.wait_for_timeout(200)
+        report["brandReport"] = page.evaluate(
+            """() => ({
+              visible: !document.getElementById('brand-report-root')?.hidden,
+              weekHidden: document.getElementById('week-diff-root')?.hidden,
+              selected: document.querySelector('[data-compare-tab="brand"]')?.getAttribute('aria-selected'),
+              rows: [...document.querySelectorAll('.brand-report-row')].map((li) => li.innerText.replace(/\\s+/g, ' ').trim().slice(0, 240)),
+              rowCount: document.querySelectorAll('.brand-report-row').length,
+              linkCount: document.querySelectorAll('.brand-report-row a.brand-report-link').length,
+            })"""
+        )
+        page.screenshot(path=str(OUT / "mobile-390x844-16-brand-report.png"))
+        page.locator('[data-compare-tab="ai"]').click()
+        page.wait_for_timeout(150)
         page.evaluate("() => window.scrollTo(0, 0)")
         page.wait_for_timeout(100)
+
+        # 첫 화면 예시 결과 카드(정적 스냅샷 기반)
+        report["exampleCard"] = page.evaluate(
+            """() => ({
+              visible: !!document.querySelector('#example-result .example-item'),
+              items: [...document.querySelectorAll('#example-result .example-item .example-name')].map((a) => a.textContent),
+              line: document.querySelector('#example-result .example-line')?.textContent,
+              inRange: document.querySelector('#example-result .example-confirmed')?.textContent,
+              openHref: document.querySelector('#example-result .example-more a')?.getAttribute('href'),
+              heroFinding: document.querySelector('.hero-finding')?.textContent.replace(/\\s+/g, ' ').trim(),
+            })"""
+        )
 
         # 02 데모 사진으로 발 재기 (필터·후보 자동 선택)
         page.evaluate("() => window.scrollTo(0, 0)")
@@ -451,6 +486,22 @@ def main() -> int:
         # 진행 중인 확인 요청이 취소돼 ERR_ABORTED가 실패 요청으로 잡힌다.
         page.wait_for_function("() => document.querySelector('[data-out=\"connectionStatus\"]')?.dataset.connection === 'ok'", timeout=4000)
 
+        # 첫 화면 '예시 결과 바로 보기' 주소(?len=268&width=107&gender=m#cross) — 02 목록이 필터된 채로 열린다
+        ectx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="ko-KR", timezone_id="Asia/Seoul")
+        epage = ectx.new_page()
+        epage.goto(base + "?len=268&width=107&gender=m#cross", wait_until="networkidle")
+        epage.wait_for_timeout(600)
+        report["exampleOpen"] = epage.evaluate(
+            """() => ({
+              count: document.querySelector('[data-out="count"]')?.textContent.trim(),
+              rows: document.querySelectorAll('.model-row').length,
+              filterPressed: document.querySelector('[data-filter="mine"]')?.getAttribute('aria-pressed'),
+              firstRow: document.querySelector('.model-row .model-name')?.textContent,
+              crossTop: Math.round(document.getElementById('cross').getBoundingClientRect().top),
+            })"""
+        )
+        ectx.close()
+
         # 14 느린 응답 안내 배너 — snapshot-meta.json 응답을 2.6초 늦춘 화면
         sctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="ko-KR", timezone_id="Asia/Seoul")
         spage = sctx.new_page()
@@ -579,6 +630,9 @@ def main() -> int:
     print("modelRoute:", report["modelRoute"])
     print("questionRoute:", report["questionRoute"])
     print("offline:", report["offline"])
+    print("exampleCard:", report.get("exampleCard"))
+    print("exampleOpen:", report.get("exampleOpen"))
+    print("brandReport links:", report.get("brandReport", {}).get("linkCount"))
     print("aiReport rows:", len(report.get("aiReport", {}).get("rows", [])))
     print("weekDiff:", {k: v for k, v in report.get("weekDiff", {}).items() if k not in ("aiRows", "basis", "insight")})
     print("weekDiff aiRows:", len(report.get("weekDiff", {}).get("aiRows", [])))
@@ -617,6 +671,15 @@ def main() -> int:
         and report.get("weekDiff", {}).get("badgeCount") == 6
         and report.get("png", {}).get("bytes", 0) > 20000
         and report.get("slow", {}).get("kind") == "slow"
+        and report.get("exampleCard", {}).get("visible") is True
+        and len(report.get("exampleCard", {}).get("items", [])) >= 3
+        and report.get("exampleOpen", {}).get("filterPressed") == "true"
+        and "8개" in (report.get("exampleOpen", {}).get("count") or "")
+        and report.get("exampleOpen", {}).get("crossTop", 999) >= -500
+        and report.get("insight", {}).get("inlineQuestionLinks", 0) > 0
+        and report.get("aiReport", {}).get("inlineLinks", 0) > 0
+        and report.get("brandReport", {}).get("visible") is True
+        and report.get("brandReport", {}).get("linkCount", 0) > 0
     )
     print("RESULT:", "PASS" if ok else "CHECK")
     return 0 if ok else 2

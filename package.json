@@ -19,7 +19,8 @@
     "refresh:weekly": "node scripts/weekly-refresh.mjs",
     "probe:genrank": "node scripts/fetch-genrank.mjs --probe",
     "screenshots": "python3 scripts/screenshots.py",
-    "snapshot:from-raw": "node scripts/fetch-genrank.mjs --from-raw data/genrank-2026-12-20.raw.json"
+    "snapshot:from-raw": "node scripts/fetch-genrank.mjs --from-raw data/genrank-2026-12-20.raw.json",
+    "og:pages": "node scripts/export-og-specs.mjs && python3 scripts/make-page-og.py"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

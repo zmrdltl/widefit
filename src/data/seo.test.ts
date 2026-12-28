@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import html from '../../index.html?raw';
 import liveJson from './snapshot.json';
 import type { Snapshot } from './types';
-import { buildRobots, buildSitemap, buildSnapshotMeta, syncIndexHtmlMeta, SITE_URL } from '../../scripts/write-seo-files.mjs';
+import { buildRobots, buildSitemap, buildSnapshotMeta, syncIndexHtmlMeta, SITE_URL, buildExampleResultHtml, buildHeroFindingHtml, examplePick } from '../../scripts/write-seo-files.mjs';
 import {
   BRAND_ALIASES,
   GENRANK_RUNNING_CATEGORY_URL,
@@ -27,6 +27,7 @@ import {
 } from '../../scripts/lib/page-meta.mjs';
 import {
   brandCanonical,
+  ogImageFor,
   renderBrandAliasPage,
   renderBrandPage,
   renderModelPage,
@@ -258,6 +259,7 @@ describe('index.html — 검색·공유 메타', () => {
     expect(hero).toContain('data-act="hero-demo"');
     expect(hero).toContain('데모 사진으로 바로 해보기');
     expect(hero).toContain('href="#revisit"');
+    expect(hero).toContain('예시 결과 바로 보기');
   });
 
   it('섹션 순서: 01 발 재기 도구가 데이터 카드(인사이트·비교)보다 먼저 나오고, 비교는 AI/브랜드 전환 탭 하나로 묶는다', () => {
@@ -708,3 +710,96 @@ describe('발볼 등급·브랜드 정적 랜딩 페이지 — 일반 불변조�
 function escapeAttr(value: string): string {
   return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
+
+describe('첫 화면 정적 예시 결과·한 줄 발견 (2026-12-29)', () => {
+  it('index.html 예시 결과 블록이 268mm·107mm → 남성 2E 기준 실제 스냅샷 모델과 근거·GenRank 링크를 담는다 [일반]', () => {
+    const block = html.match(/<!-- example-result:start -->([\s\S]*?)<!-- example-result:end -->/)?.[1] ?? '';
+    expect(block).toBe(buildExampleResultHtml(live));
+    expect(block).toContain('268mm · 발볼 107mm');
+    expect(block).toContain('남성 2E · 넓음');
+    const pick = examplePick(live, 268);
+    expect(block).toContain(`후보 ${pick.recommended.length}개`);
+    expect(block).toContain(`사이즈 범위 확인 ${pick.confirmed}개`);
+    const shown = pick.recommended.slice(0, 5);
+    expect(shown.length).toBe(Math.min(5, pick.recommended.length));
+    for (const item of shown) {
+      expect(block).toContain(item.model.name);
+      expect(block).toContain(item.model.url);
+      expect(block).toContain(item.model.brand);
+    }
+    for (const item of pick.recommended.filter((s: { status: string }) => s.status === 'ok')) {
+      expect(block).toContain(item.model.name);
+    }
+    expect(block).toContain('ASICS Novablast 6, 2E 270mm 있나요?');
+    expect(block).toContain('/widefit/?len=268&amp;width=107&amp;gender=m#cross');
+    expect(block).toContain('2E = 넓음 · 4E = 아주 넓음');
+    expect(block).not.toMatch(/습니다|입니다/);
+  });
+
+  it('예시 결과에 걸러진 모델은 지금 스냅샷의 남성 2E 확인 모델만이다 [일반]', () => {
+    const pick = examplePick(live, 268);
+    const allowed = new Set(modelsForGrade(live.models, 'men', 'wide').map((m) => m.id));
+    for (const item of pick.recommended) expect(allowed.has(item.model.id)).toBe(true);
+    expect(pick.recommended.length).toBeGreaterThan(0);
+  });
+
+  it('첫 화면 한 줄 발견이 실제 브랜드 대조 수치와 GenRank 원문 링크를 담고, 여는 순간 문장으로 시작한다 [일반]', () => {
+    const block = html.match(/<!-- hero-finding:start -->([\s\S]*?)<!-- hero-finding:end -->/)?.[1] ?? '';
+    expect(block).toBe(buildHeroFindingHtml(live));
+    expect(block).toContain(`발볼 넓은 사이즈가 확인된 모델은 ${wideOptionStats(live).wideYes}개`);
+    expect(block).toContain(GENRANK_RUNNING_CATEGORY_URL);
+    expect(html).toContain("내일 뛸 러닝화 주문하기 전날 밤, '발볼 넓은' 후기만 보며 고민할 때");
+    expect(block).not.toMatch(/습니다|입니다/);
+  });
+});
+
+describe('주소별 공유 그림(og:image) — 주소마다 다른 PNG', () => {
+  const manifest = JSON.parse(readFileSync(path.join(ROOT, 'scripts', 'page-og-manifest.json'), 'utf8')) as Record<string, string>;
+
+  it('현재 스냅샷의 모든 모델·질문·발볼·브랜드 주소가 매니페스트에 있고, 파일이 모두 다르고 실제 PNG 1200×630이다 [일반]', () => {
+    const canonicals: string[] = [];
+    for (const m of live.models) canonicals.push(modelUrlOf(m.entitySlug ?? m.id));
+    for (const q of live.questions) canonicals.push(questionUrlOf(q.slug ?? q.id));
+    for (const def of WIDTH_LANDING_PAGES) canonicals.push(widthCanonical(def.key));
+    for (const row of majorBrandRows(live)) canonicals.push(brandCanonical(row.slug));
+    const files = new Set<string>();
+    for (const c of canonicals) {
+      const f = manifest[c];
+      expect(f, c).toBeTruthy();
+      files.add(f!);
+      const buf = readFileSync(path.join(ROOT, 'public', 'og', f!));
+      expect([...buf.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      expect(buf.subarray(12, 16).toString('ascii')).toBe('IHDR');
+      expect(buf.readUInt32BE(16)).toBe(1200);
+      expect(buf.readUInt32BE(20)).toBe(630);
+    }
+    expect(files.size).toBe(canonicals.length);
+  });
+
+  it('정적 페이지가 주소별 og:image·twitter:image를 출력하고, 매니페스트에 없는 주소는 루트 그림으로 폴백한다 [일반]', () => {
+    const model = live.models[0]!;
+    const canonical = modelUrlOf(model.entitySlug ?? model.id);
+    const expected = ogImageFor(canonical);
+    expect(expected).toBe(`${SITE_URL}og/${manifest[canonical]}`);
+    const page = renderModelPage(html, model, live);
+    expect(page).toContain(`<meta property="og:image" content="${expected}" />`);
+    expect(page).toContain(`<meta name="twitter:image" content="${expected}" />`);
+
+    const fake = JSON.parse(JSON.stringify(model)) as typeof model;
+    fake.entitySlug = '새-모델-테스트';
+    const fakePage = renderModelPage(html, fake, live);
+    expect(fakePage).toContain(`<meta property="og:image" content="${SITE_URL}og-image.png" />`);
+
+    const q = live.questions[0]!;
+    const qPage = renderQuestionPage(html, q, live);
+    expect(qPage).toContain(`<meta property="og:image" content="${ogImageFor(questionUrlOf(q.slug ?? q.id))}" />`);
+    const def = WIDTH_LANDING_PAGES[0]!;
+    const wPage = renderWidthPage(html, def, live);
+    expect(wPage).toContain(`<meta property="og:image" content="${ogImageFor(widthCanonical(def.key))}" />`);
+    const brand = majorBrandRows(live)[0]!;
+    const bPage = renderBrandPage(html, brand, live);
+    expect(bPage).toContain(`<meta property="og:image" content="${ogImageFor(brandCanonical(brand.slug))}" />`);
+    // 모델·질문·발볼·브랜드 그림 주소가 서로 다르다
+    expect(new Set([expected, ogImageFor(questionUrlOf(q.slug ?? q.id)), ogImageFor(widthCanonical(def.key)), ogImageFor(brandCanonical(brand.slug))]).size).toBe(4);
+  });
+});

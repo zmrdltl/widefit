@@ -5,6 +5,7 @@
 
 import type { Snapshot } from '../data/types';
 import { el } from './dom';
+import { unspokenLinks, type GenrankLinkItem } from './genrank-links';
 
 /** 인용 유형 키(GenRank API 영문 값)를 화면에 보여 줄 한국어 이름으로 바꾼다. */
 const CITATION_TYPE_KO: Record<string, string> = {
@@ -25,12 +26,31 @@ export function mountUnspoken(root: HTMLElement, snapshot: Snapshot): void {
   const list = el('ol', { class: 'unspoken-list' });
   const basisList = el('ol', { class: 'fact-basis-list' });
 
+  // 수치 바로 옆에 그 수치를 만든 GenRank 원문 링크를 붙인다(fact.id 별로 질문·카테고리 주소가 다르다).
+  const linksLine = (items: GenrankLinkItem[]) => {
+    if (items.length === 0) return null;
+    const parts: Array<Node | string> = [el('span', { class: 'fact-links-label' }, ['GenRank.com 원문: '])];
+    items.forEach((item, i) => {
+      if (i > 0) parts.push(document.createTextNode(' · '));
+      parts.push(
+        el('a', { class: 'inline-link fact-link', href: item.url, target: '_blank', rel: 'noopener noreferrer' }, [
+          item.label,
+          ...(item.countText ? [` ${item.countText}`] : []),
+          el('span', { 'aria-hidden': 'true' }, [' ↗']),
+        ]),
+      );
+    });
+    return el('p', { class: 'fact-links' }, parts);
+  };
+
   for (const fact of snapshot.unspoken) {
     const tagText = fact.kind === 'sample' ? mockLabel : 'GenRank API에서 직접 센 값';
+    const linkLine = linksLine(unspokenLinks(snapshot, fact.id));
     const li = el('li', { class: 'unspoken-fact', 'data-kind': fact.kind }, [
       el('div', { class: 'fact-head' }, [el('span', { class: 'fact-tag' }, [tagText])]),
       el('p', { class: 'fact-stat' }, [fact.stat]),
       el('p', { class: 'fact-statement' }, [fact.statement]),
+      ...(linkLine ? [linkLine] : []),
     ]);
     list.append(li);
     // 셈 기준(근거)은 모바일 길이를 줄이려고 카드마다 붙이지 않고 목록 아래 접힘 블록에 모아 둔다.

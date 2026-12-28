@@ -13,7 +13,22 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SITE_URL, WIDTH_LANDING_PAGES, brandPageUrl, buildSiteDescription, majorBrandRows, wideOptionStats, widthPageUrl } from './lib/page-meta.mjs';
+import {
+  GENRANK_RUNNING_CATEGORY_URL,
+  OPTION_TIER_LABELS,
+  SITE_URL,
+  WIDTH_LANDING_PAGES,
+  brandPageUrl,
+  brandWideStats,
+  buildSiteDescription,
+  majorBrandRows,
+  matchedOptionsForGrade,
+  modelsForGrade,
+  optionTierOf,
+  resolveOptionEvidence,
+  wideOptionStats,
+  widthPageUrl,
+} from './lib/page-meta.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SNAPSHOT = path.join(ROOT, 'src', 'data', 'snapshot.json');
@@ -101,6 +116,146 @@ function escapeAttr(value) {
     .replaceAll('"', '&quot;');
 }
 
+function cleanOptionsOf(wide) {
+  return (Array.isArray(wide?.options) ? wide.options : []).map((o) => String(o ?? '').trim()).filter(Boolean);
+}
+
+function sortModelsLikeApp(models) {
+  return [...models].sort((a, b) => {
+    if (b.aiCount !== a.aiCount) return b.aiCount - a.aiCount;
+    const ra = a.bestRank ?? Number.POSITIVE_INFINITY;
+    const rb = b.bestRank ?? Number.POSITIVE_INFINITY;
+    if (ra !== rb) return ra - rb;
+    return String(a.name).localeCompare(String(b.name), 'ko');
+  });
+}
+
+function rangeTextOf(range) {
+  if (!range) return null;
+  if (range.minMm != null && range.maxMm != null) return `${range.minMm}–${range.maxMm}mm`;
+  if (range.maxMm != null) return `${range.maxMm}mm 이하`;
+  if (range.minMm != null) return `${range.minMm}mm 이상`;
+  return null;
+}
+
+/**
+ * 첫 화면 '예시 결과' — 268mm · 발볼 107mm(→ 남성 2E · 넓음, 신발 사이즈 270mm) 기준으로
+ * 지금 스냅샷에서 발볼 넓은 사이즈(2E)가 확인된 모델을 앱과 같은 기준으로 거른다.
+ * 앱(recommend.ts)의 fitsFoot·sizeRangeStatus와 같은 규칙: 옵션 입증 등급이 unconfirmed면 빼고,
+ * 확인 범위가 요청 사이즈를 넘으면(above·below) 빼고, 범위가 없으면 unknown으로 남긴다.
+ */
+export function examplePick(snap, lengthMm = 268) {
+  const models = Array.isArray(snap?.models) ? snap.models : [];
+  const requestedSizeMm = Math.max(210, Math.ceil(lengthMm / 5) * 5);
+  const candidates = modelsForGrade(models, 'men', 'wide');
+  const picked = candidates.map((m) => {
+    const options = cleanOptionsOf(m.wide);
+    const option = matchedOptionsForGrade(options, 'wide')[0] ?? options[0] ?? '';
+    const wideRange = m.wide?.optionRanges && m.wide.optionRanges[option] ? m.wide.optionRanges[option] : null;
+    const range = wideRange ?? { minMm: m.wide?.sizesMinMm ?? null, maxMm: m.wide?.sizesMaxMm ?? null };
+    let status = 'unknown';
+    if (range.minMm != null && requestedSizeMm < range.minMm) status = 'below';
+    else if (range.maxMm != null && requestedSizeMm > range.maxMm) status = 'above';
+    else if (range.minMm != null || range.maxMm != null) status = 'ok';
+    const tier = optionTierOf(m.wide, option, 'men');
+    const record = resolveOptionEvidence(m.wide, option, 'men');
+    return { model: m, option, options, range, status, tier, record };
+  });
+  const recommended = sortModelsLikeApp(picked.filter((s) => s.status === 'ok' || s.status === 'unknown'));
+  const confirmed = recommended.filter((s) => s.status === 'ok').length;
+  return { requestedSizeMm, recommended, confirmed };
+}
+
+function exampleFitLine(total, pick) {
+  const n = pick.recommended.length;
+  const confirmed = pick.confirmed;
+  const unconfirmed = n - confirmed;
+  if (confirmed === 0) return `AI 추천 ${total}개 중 내 넓음(2E) 발 기준 매장 확인 후보 ${n}개 (사이즈 범위 미확인)`;
+  if (unconfirmed === 0) return `AI 추천 ${total}개 중 내 넓음(2E) 발 기준 사이즈 범위 확인 ${n}개`;
+  return `AI 추천 ${total}개 중 내 넓음(2E) 발 기준 후보 ${n}개 · 사이즈 범위 확인 ${confirmed}개, 나머지 ${unconfirmed}개는 매장에서 확인`;
+}
+
+/** 첫 화면 정적 예시 결과 카드(마커 사이에 들어가는 HTML). */
+export function buildExampleResultHtml(snap) {
+  const total = Array.isArray(snap?.models) ? snap.models.length : 0;
+  const pick = examplePick(snap, 268);
+  const items = pick.recommended.slice(0, 5).map(({ model, option, options, range, status, tier, record }) => {
+    const slug = model.entitySlug ?? model.id;
+    const modelHref = `/widefit/model/${encodeURIComponent(slug)}/`;
+    const tierLabel = OPTION_TIER_LABELS[tier] ?? '확인 못 함';
+    const rangeText = rangeTextOf(range);
+    const statusText = status === 'ok' ? '사이즈 범위 확인' : '사이즈 범위 미확인';
+    const evidenceLink = record?.url
+      ? `<a class="inline-link" href="${escapeAttr(record.url)}" target="_blank" rel="noopener noreferrer">${escapeAttr(record.label || '근거 링크')} ↗</a>`
+      : `<span class="example-missing">참고 근거 원문 미확인</span>`;
+    const refLink = record?.reference?.url
+      ? ` · <a class="inline-link" href="${escapeAttr(record.reference.url)}" target="_blank" rel="noopener noreferrer">다른 옵션 참고: ${escapeAttr(record.reference.label)} ↗</a>`
+      : '';
+    return (
+      `<li class="example-item" data-status="${escapeAttr(status)}" data-tier="${escapeAttr(tier)}">` +
+      `<a class="example-name" href="${escapeAttr(modelHref)}">${escapeAttr(model.name)}</a>` +
+      `<span class="example-meta">${escapeAttr(model.brand)} · ${escapeAttr(options.join(' · ') || option)} · ${escapeAttr(tierLabel)}${rangeText ? ` · ${escapeAttr(rangeText)}` : ''} · ${statusText}</span>` +
+      `<span class="example-links">${evidenceLink}${refLink} · <a class="inline-link" href="${escapeAttr(model.url)}" target="_blank" rel="noopener noreferrer">GenRank.com 모델 원문 ↗</a></span>` +
+      `</li>`
+    );
+  }).join('');
+  const inRange = pick.recommended.filter((s) => s.status === 'ok');
+  const cardPick = inRange[0] ?? pick.recommended[0] ?? null;
+  const cardLine = cardPick
+    ? `<p class="example-card-line">매장 말하기 카드: <b>“${escapeAttr(cardPick.model.name)}, ${escapeAttr(cardPick.option)} ${pick.requestedSizeMm}mm 있나요?”</b></p>`
+    : '';
+  const inRangeHtml = inRange.length
+    ? `<p class="example-confirmed"><b>신발 사이즈 ${pick.requestedSizeMm}mm가 확인 범위 안인 모델 ${inRange.length}개:</b> ` +
+      `${inRange
+        .map(({ model, range, tier }) => {
+          const rangeText = rangeTextOf(range) ?? '범위 미확인';
+          const tierLabel = OPTION_TIER_LABELS[tier] ?? '확인 못 함';
+          return `${escapeAttr(model.name)}(${escapeAttr(rangeText)} · ${escapeAttr(tierLabel)})`;
+        })
+        .join(' · ')}</p>`
+    : '';
+  return (
+    `<p class="example-overline">예시 결과 — 이렇게 측정하면 이 신발이 남아요</p>` +
+    `<p class="example-measure"><b>268mm · 발볼 107mm</b> → <b>남성 2E · 넓음</b> · 신발 사이즈 후보 270mm</p>` +
+    `<p class="example-line">${escapeAttr(exampleFitLine(total, pick))}</p>` +
+    `<p class="gloss-line">2E = 넓음 · 4E = 아주 넓음 — 신발 회사 발볼 폭 표기예요.</p>` +
+    `<ol class="example-list">${items}</ol>` +
+    inRangeHtml +
+    cardLine +
+    `<p class="example-more"><a class="btn btn-small btn-primary" href="/widefit/?len=268&amp;width=107&amp;gender=m#cross">이 예시 결과 그대로 열기</a>` +
+    `<span class="example-more-note">추천 ${pick.recommended.length}개 전체가 02 목록에 필터된 채로 열려요.</span></p>`
+  );
+}
+
+/** 첫 화면 한 줄 발견 — 지금 스냅샷에서 가장 눈에 띄는 브랜드 대조(확인 비율 최고 vs 최저)와 GenRank 원문 링크. */
+export function buildHeroFindingHtml(snap) {
+  const stats = wideOptionStats(snap);
+  const rows = brandWideStats(snap).filter((r) => r.major);
+  const brandLink = (row) => `<a class="inline-link" href="/widefit/brand/${encodeURIComponent(row.slug)}/">${escapeAttr(row.brand)} ${row.confirmed}/${row.total}(${row.pct}%)</a>`;
+  if (!rows.length) {
+    return `AI가 추천한 러닝화 ${stats.total}개 중 발볼 넓은 사이즈가 확인된 모델은 ${stats.wideYes}개예요. <a class="inline-link" href="${escapeAttr(GENRANK_RUNNING_CATEGORY_URL)}" target="_blank" rel="noopener noreferrer">GenRank.com 원문 ↗</a>`;
+  }
+  const top = rows[0];
+  const low = rows[rows.length - 1];
+  const contrast = top.brand !== low.brand
+    ? ` 모델이 2개 이상인 브랜드 ${rows.length}곳에서는 ${brandLink(top)}부터 ${brandLink(low)}까지 갈려요.`
+    : ` ${brandLink(top)}`;
+  return (
+    `가장 눈에 띄는 대조: AI가 추천한 러닝화 ${stats.total}개 중 발볼 넓은 사이즈가 확인된 모델은 ${stats.wideYes}개예요.${contrast} ` +
+    `<a class="inline-link" href="${escapeAttr(GENRANK_RUNNING_CATEGORY_URL)}" target="_blank" rel="noopener noreferrer">GenRank.com 원문 ↗</a>`
+  );
+}
+
+/** 마커 사이의 HTML을 바꾼다. 마커가 정확히 한 쌍 없으면 오류. */
+function replaceMarkedBlock(html, name, inner) {
+  const re = new RegExp(`(<!-- ${name}:start -->)[\\s\\S]*?(<!-- ${name}:end -->)`);
+  const matches = html.match(new RegExp(re.source, 'g'));
+  if (!matches || matches.length !== 1) {
+    throw new Error(`index.html ${name} 블록 마커가 ${matches ? matches.length : 0}쌍이라 내용을 맞출 수 없어요.`);
+  }
+  return html.replace(re, (_m, a, b) => `${a}${inner}${b}`);
+}
+
 /**
  * index.html의 검색·공유 문구를 스냅샷에서 계산한 값으로 맞춘다.
  * description · og:description · twitter:description · JSON-LD WebApplication.description 4곳을 같은 문장으로,
@@ -162,6 +317,9 @@ export function syncIndexHtmlMeta(html, snap) {
     `<script type="application/ld+json">\n${JSON.stringify(data, null, 2)}\n    </script>`,
     'JSON-LD',
   );
+  // 첫 화면 한 줄 발견과 정적 예시 결과 카드도 현재 스냅샷 수치로 맞춘다(새 주에서도 낡지 않게).
+  out = replaceMarkedBlock(out, 'hero-finding', buildHeroFindingHtml(snap));
+  out = replaceMarkedBlock(out, 'example-result', buildExampleResultHtml(snap));
   return out;
 }
 

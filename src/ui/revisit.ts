@@ -61,6 +61,24 @@ function namesLine(ids: string[], models: readonly RecommendationModel[]): strin
   return `${names.slice(0, 3).join(', ')} 외 ${names.length - 3}개`;
 }
 
+/**
+ * 찜한 모델 하나의 새 주 변화 알림 — 새 측정 주가 들어왔을 때만 붙인다.
+ * 발볼 넓은 사이즈 확인이 새로 생기거나 빠진 것이 가장 중요하고, 그 다음이 추천 목록 진입·이탈이다.
+ */
+export function favoriteChangeNote(id: string, seenDiff: SeenDiff, modelExists: boolean): string | null {
+  if (!seenDiff.newWeek) {
+    if (!modelExists && seenDiff.hasPrevious && seenDiff.relation === 'older') return '지금 보는 자료보다 새 기록에 있던 모델이에요';
+    return null;
+  }
+  if (!modelExists) {
+    return seenDiff.removed.includes(id) ? '이번 주 추천 목록에서 빠졌어요' : '지금 목록에 없는 모델이에요';
+  }
+  if (seenDiff.wideAdded.includes(id)) return '이번 주에 발볼 넓은 사이즈가 새로 확인됐어요';
+  if (seenDiff.wideRemoved.includes(id)) return '이번 주에 발볼 넓은 사이즈 확인이 빠졌어요';
+  if (seenDiff.added.includes(id)) return '이번 주에 AI 추천 목록에 새로 들어왔어요';
+  return null;
+}
+
 /** 저장한 측정 한 줄 — 소수 첫째 자리 정밀도를 그대로 보여 준다(101.2mm / 101mm). */
 export function measurementRowText(m: StoredMeasurement): string {
   return `${formatMeasuredMm(m.lengthMm)}mm · ${formatMeasuredMm(m.widthMm)}mm · ${m.gradeLabel}`;
@@ -171,12 +189,14 @@ export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): Re
     // ── 찜한 모델 ───────────────────────────────────────────
     const favRows = store.favorites.map((id) => {
       const model = models.find((m) => m.id === id);
+      const change = favoriteChangeNote(id, seenDiff, Boolean(model));
       return el('li', { class: 'revisit-row' }, [
         el('div', { class: 'revisit-row-main' }, [
           el('p', { class: 'revisit-row-value' }, [model?.name ?? '알 수 없는 모델']),
           el('p', { class: 'revisit-row-sub' }, [
             model ? `${model.brand} · ${favoriteOptionLine(model)}` : '지금 목록에 없는 모델이에요',
           ]),
+          ...(change ? [el('p', { class: 'revisit-fav-change' }, [change])] : []),
         ]),
         el('div', { class: 'revisit-row-actions' }, [
           el('button', { type: 'button', class: 'btn btn-small', 'data-act': 'fav-view', 'data-model-id': id }, ['보기']),

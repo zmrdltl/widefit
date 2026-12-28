@@ -45,6 +45,20 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
 const SNAPSHOT = path.join(ROOT, 'src', 'data', 'snapshot.json');
 
+/** 주소별 공유 그림 매핑(canonical → 파일). scripts/export-og-specs.mjs 가 스냅샷에서 만든다. */
+let PAGE_OG = {};
+try {
+  PAGE_OG = JSON.parse(readFileSync(path.join(ROOT, 'scripts', 'page-og-manifest.json'), 'utf8'));
+} catch {
+  PAGE_OG = {};
+}
+
+/** 이 주소의 og:image 절대 주소 — 매핑에 없으면 루트 og-image.png로 폴백한다. */
+export function ogImageFor(canonical) {
+  const file = PAGE_OG[canonical];
+  return file ? `${SITE_URL}og/${file}` : `${SITE_URL}og-image.png`;
+}
+
 export function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -78,7 +92,7 @@ function replaceOne(html, pattern, replacement, label) {
   return html.replace(pattern, () => replacement);
 }
 
-function applyHead(html, { title, description, canonical, jsonLd, robots }) {
+function applyHead(html, { title, description, canonical, jsonLd, robots, ogImage }) {
   let out = html;
   out = replaceOne(out, /<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`, 'title');
   out = replaceOne(
@@ -106,6 +120,10 @@ function applyHead(html, { title, description, canonical, jsonLd, robots }) {
     `<meta name="twitter:description" content="${escapeHtml(description)}" />`,
     'twitter:description',
   );
+  if (ogImage) {
+    out = replaceOne(out, /<meta property="og:image" content="[^"]*" \/>/, `<meta property="og:image" content="${escapeHtml(ogImage)}" />`, 'og:image');
+    out = replaceOne(out, /<meta name="twitter:image" content="[^"]*" \/>/, `<meta name="twitter:image" content="${escapeHtml(ogImage)}" />`, 'twitter:image');
+  }
   out = replaceOne(
     out,
     /<meta property="og:image:alt" content="[^"]*" \/>/,
@@ -142,7 +160,7 @@ function breadcrumb(name, canonical) {
   };
 }
 
-function webPageGraph({ title, description, canonical, about }) {
+function webPageGraph({ title, description, canonical, about, image }) {
   const page = {
     '@type': 'WebPage',
     name: title,
@@ -151,6 +169,7 @@ function webPageGraph({ title, description, canonical, about }) {
     inLanguage: 'ko',
     isPartOf: { '@type': 'WebSite', name: '한치수', alternateName: 'widefit', url: SITE_URL },
   };
+  if (image) page.image = image;
   if (about) page.about = about;
   return { '@context': 'https://schema.org', '@graph': [page] };
 }
@@ -344,30 +363,34 @@ export function renderWidthPage(rootHtml, def, snapshot) {
   const canonical = widthCanonical(def.key);
   const title = buildWidthTitle(def, list.length);
   const description = buildWidthDescription(def, list.length, snapshot);
+  const ogImage = ogImageFor(canonical);
   const jsonLd = webPageGraph({
     title,
     description,
     canonical,
+    image: ogImage,
     about: { '@type': 'Thing', name: `${def.code}(${def.name}) 발볼 · 러닝화` },
   });
   jsonLd['@graph'].push(breadcrumb(`${def.code}(${def.name}) 러닝화`, canonical));
   jsonLd['@graph'].push(itemListGraph(title, list));
-  return injectSummary(applyHead(rootHtml, { title, description, canonical, jsonLd }), widthSummaryHtml(def, snapshot));
+  return injectSummary(applyHead(rootHtml, { title, description, canonical, jsonLd, ogImage }), widthSummaryHtml(def, snapshot));
 }
 
 export function renderBrandPage(rootHtml, row, snapshot) {
   const canonical = brandCanonical(row.slug);
   const title = buildBrandTitle(row);
   const description = buildBrandDescription(row, snapshot);
+  const ogImage = ogImageFor(canonical);
   const jsonLd = webPageGraph({
     title,
     description,
     canonical,
+    image: ogImage,
     about: { '@type': 'Brand', name: row.brand },
   });
   jsonLd['@graph'].push(breadcrumb(`${row.brand} 러닝화`, canonical));
   jsonLd['@graph'].push(itemListGraph(title, row.models));
-  return injectSummary(applyHead(rootHtml, { title, description, canonical, jsonLd }), brandSummaryHtml(row, snapshot));
+  return injectSummary(applyHead(rootHtml, { title, description, canonical, jsonLd, ogImage }), brandSummaryHtml(row, snapshot));
 }
 
 export function renderModelPage(rootHtml, model, snapshot) {
@@ -375,14 +398,16 @@ export function renderModelPage(rootHtml, model, snapshot) {
   const canonical = modelCanonical(slug);
   const title = buildModelTitle(model);
   const description = buildModelDescription(model, snapshot);
+  const ogImage = ogImageFor(canonical);
   const jsonLd = webPageGraph({
     title,
     description,
     canonical,
+    image: ogImage,
     about: { '@type': 'Product', name: model.name, brand: { '@type': 'Brand', name: model.brand }, url: model.url },
   });
   jsonLd['@graph'].push(breadcrumb(model.name, canonical));
-  return injectSummary(applyHead(rootHtml, { title, description, canonical, jsonLd }), modelSummaryHtml(model, snapshot));
+  return injectSummary(applyHead(rootHtml, { title, description, canonical, jsonLd, ogImage }), modelSummaryHtml(model, snapshot));
 }
 
 export function renderQuestionPage(rootHtml, question, snapshot) {
@@ -390,9 +415,10 @@ export function renderQuestionPage(rootHtml, question, snapshot) {
   const canonical = questionCanonical(slug);
   const title = buildQuestionTitle(question);
   const description = buildQuestionDescription(question);
-  const jsonLd = webPageGraph({ title, description, canonical });
+  const ogImage = ogImageFor(canonical);
+  const jsonLd = webPageGraph({ title, description, canonical, image: ogImage });
   jsonLd['@graph'].push(breadcrumb(question.text, canonical));
-  return injectSummary(applyHead(rootHtml, { title, description, canonical, jsonLd }), questionSummaryHtml(question, snapshot));
+  return injectSummary(applyHead(rootHtml, { title, description, canonical, jsonLd, ogImage }), questionSummaryHtml(question, snapshot));
 }
 
 export function renderNotFoundPage(rootHtml) {

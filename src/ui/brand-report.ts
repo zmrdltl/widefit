@@ -17,6 +17,7 @@ import {
 } from '../../scripts/lib/page-meta.mjs';
 import { brandHref } from '../lib/url-state';
 import { el } from './dom';
+import { brandModelLinks, type GenrankLinkItem } from './genrank-links';
 import { weekBadgeEl, weekBadgeText } from './week-badge';
 
 export interface BrandReportData {
@@ -85,6 +86,22 @@ export interface BrandReportCallbacks {
 export function mountBrandReport(root: HTMLElement, snapshot: Snapshot, callbacks: BrandReportCallbacks): void {
   const d = brandReportOf(snapshot);
 
+  // 이 브랜드 모델의 GenRank 모델 원문 링크 — 브랜드 숫자 줄 바로 옆에 붙인다.
+  const linksLine = (items: GenrankLinkItem[]) => {
+    if (items.length === 0) return null;
+    const parts: Array<Node | string> = [el('span', { class: 'brand-report-links-label' }, ['GenRank.com 모델 원문: '])];
+    items.forEach((item, i) => {
+      if (i > 0) parts.push(document.createTextNode(' · '));
+      parts.push(
+        el('a', { class: 'inline-link brand-report-link', href: item.url, target: '_blank', rel: 'noopener noreferrer' }, [
+          item.label,
+          el('span', { 'aria-hidden': 'true' }, [' ↗']),
+        ]),
+      );
+    });
+    return el('p', { class: 'brand-report-links' }, parts);
+  };
+
   const rowItems = d.rows.map((row, i) => {
     const breakdown = [
       `${EVIDENCE_COUNT_LABELS.official} ${row.official}`,
@@ -124,7 +141,8 @@ export function mountBrandReport(root: HTMLElement, snapshot: Snapshot, callback
       ],
     );
     button.addEventListener('click', () => callbacks.onSelectBrand(row.brand));
-    return el('li', { class: 'brand-report-row', 'data-brand': row.brand }, [button]);
+    const links = linksLine(brandModelLinks(row.models as ReadonlyArray<{ name: string; url?: string }>));
+    return el('li', { class: 'brand-report-row', 'data-brand': row.brand }, links ? [button, links] : [button]);
   });
 
   const pageLinks = d.rows.length

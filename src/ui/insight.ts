@@ -9,6 +9,7 @@ import type { Snapshot } from '../data/types';
 import { wideOptionCounts } from '../lib/recommend';
 import { el } from './dom';
 import { openAnswersFor } from './evidence-drawer';
+import { confirmedModelLinks, questionCountLinks, type GenrankLinkItem } from './genrank-links';
 import { glossLineEl } from './gloss';
 import { weekBadgeEl } from './week-badge';
 import { GENRANK_RUNNING_CATEGORY_URL } from '../../scripts/lib/page-meta.mjs';
@@ -89,6 +90,38 @@ export function mountInsight(root: HTMLElement, snapshot: Snapshot): void {
     return btn;
   };
 
+  // 숫자 바로 아래에 이 수치를 만든 GenRank 질문 원문 링크를 붙인다(개수 포함).
+  const inlineLinks = (label: string, items: GenrankLinkItem[]) => {
+    if (items.length === 0) return null;
+    const parts: Array<Node | string> = [el('span', { class: 'gap-links-label' }, [`${label}: `])];
+    items.forEach((item, i) => {
+      if (i > 0) parts.push(document.createTextNode(' · '));
+      parts.push(
+        el('a', { class: 'inline-link gap-link', href: item.url, target: '_blank', rel: 'noopener noreferrer' }, [
+          item.label,
+          ...(item.countText ? [` ${item.countText}`] : []),
+          el('span', { 'aria-hidden': 'true' }, [' ↗']),
+        ]),
+      );
+    });
+    return el('p', { class: 'gap-links' }, parts);
+  };
+  const wideLinks = inlineLinks('GenRank.com 원문 질문', questionCountLinks(snapshot, 'wide'));
+  const gradeLinks = inlineLinks('GenRank.com 원문 질문', questionCountLinks(snapshot, 'grade'));
+  const modelLinks = confirmedModelLinks(snapshot);
+  const modelLinkLine = modelLinks.length
+    ? el('p', { class: 'stack-links' }, [
+        el('span', { class: 'gap-links-label' }, ['근거를 붙인 모델 GenRank.com 원문: ']),
+        ...modelLinks.flatMap((item, i) => [
+          ...(i > 0 ? [document.createTextNode(' · ')] : []),
+          el('a', { class: 'inline-link gap-link', href: item.url, target: '_blank', rel: 'noopener noreferrer' }, [
+            item.label,
+            el('span', { 'aria-hidden': 'true' }, [' ↗']),
+          ]),
+        ]),
+      ])
+    : null;
+
   const segments = [
     { key: 'official', count: d.official, label: '제조사 공식' },
     { key: 'retailer', count: d.retailer, label: '판매처 참고' },
@@ -153,7 +186,9 @@ export function mountInsight(root: HTMLElement, snapshot: Snapshot): void {
       el('div', { class: 'gap-card' }, [
         el('p', { class: 'gap-head' }, [`AI에게 물어본 러닝화 답변 ${d.answers}편`, badge]),
         bar('발볼·넓은 사이즈를 말한 답', `${d.mentioned}/${d.answers}편 · ${d.mentionedPct}%`, d.mentionedPct, 'ink', 'wide', d.mentioned),
+        ...(wideLinks ? [wideLinks] : []),
         bar('그중 2E·4E 폭 표기까지 말한 답', `${d.gradeMentions}/${d.answers}편 · ${d.gradePct}%`, d.gradePct, 'cobalt', 'grade', d.gradeMentions),
+        ...(gradeLinks ? [gradeLinks] : []),
         el('p', { class: 'gap-note' }, [
           `'발볼 넓은 사람' 질문 답변은 ${d.wideAnswers}편 모두(100%) 넓은 사이즈를 말했어요. 다만 러닝화 질문 6개 중 발볼을 물은 질문은 하나도 없었어요.`,
         ]),
@@ -165,6 +200,7 @@ export function mountInsight(root: HTMLElement, snapshot: Snapshot): void {
         el('p', { class: 'gap-note' }, [
           `한치수가 하나씩 확인한 결과예요. 제조사 공식 ${d.official}개 · 판매처 참고 ${d.retailer}개 · 과거 확인 ${d.pastRecord}개 · 확인 못 함 ${d.unconfirmed}개 · 없음 ${d.none}개 (남성 2E 기준).`,
         ]),
+        ...(modelLinkLine ? [modelLinkLine] : []),
       ]),
       ]),
       el('p', { class: 'insight-take' }, [

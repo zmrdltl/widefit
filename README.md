@@ -1,39 +1,116 @@
 # 한치수 (widefit)
 
-**신용카드로 발볼을 재서, AI가 추천한 러닝화 30개 중 발볼 넓은 사이즈 옵션이 있는 8개 모델(제조사 공식 4개·판매처 참고 3개·과거 확인 1개, 이 중 2E 5개·4E 3개 중복 포함)만 골라 주는 무료 웹앱이에요.**
+> **내일 뛸 러닝화 주문하기 전날 밤, '발볼 넓은' 후기만 보며 고민할 때 — 신용카드로 발볼을 재서, AI가 추천한 러닝화 30개 중 발볼 넓은 사이즈 옵션이 있는 8개 모델(제조사 공식 4개·판매처 참고 3개·과거 확인 1개, 이 중 2E 5개·4E 3개 중복 포함)만 골라 주는 무료 웹앱이에요.**
+
+**가장 눈에 띄는 대조: AI가 추천한 러닝화 30개 중 발볼 넓은 사이즈가 확인된 모델은 8개예요. 모델이 2개 이상인 브랜드 5곳에서는 [ASICS 3/9(33%)](https://zmrdltl.github.io/widefit/brand/asics/)부터 [아디다스 0/5(0%)](https://zmrdltl.github.io/widefit/brand/%EC%95%84%EB%94%94%EB%8B%A4%EC%8A%A4/)까지 갈려요.** ([GenRank.com 러닝화 카테고리 원문 ↗](https://www.genrank.com/ko-kr/c/products-sports-running))
 
 집에서 신용카드(가로 85.6mm) 옆에 발을 두고 사진 한 장만 찍으면 발 길이·발볼·발볼 등급이 나와요.
 내 발볼에 맞는 신발만 남기고, 매장에서 보여 줄 "말하기 카드" 문구까지 복사해 줘요.
-**AI가 각각 추천한 신발 중 발볼 넓은 사이즈가 실제로 있는 비율을 비교한 'AI별 발볼 추천 비교'**, **숫자를 누르면 열리는 답변별 근거 드로어**, **브랜드별 발볼 사각지대 비교**, **지난주와 달라진 점(2026-52주 → 2026-53주) 시계열 비교**, **매장 카드를 PNG 이미지로 저장**, **내 측정 결과 공유 링크**(`?len=268&width=107&gender=m`), **발볼 등급(2E·4E)·브랜드 정적 랜딩 페이지**, **주간 자동 갱신 GitHub Actions**까지 들어 있어요.
+**AI가 각각 추천한 신발 중 발볼 넓은 사이즈가 실제로 있는 비율을 비교한 'AI별 발볼 추천 비교'**, **숫자를 누르면 열리는 답변별 근거 드로어**, **브랜드별 발볼 사각지대 비교**, **지난주와 달라진 점(2026-52주 → 2026-53주) 시계열 비교**, **매장 카드를 PNG 이미지로 저장**, **내 측정 결과 공유 링크**(`?len=268&width=107&gender=m`), **발볼 등급(2E·4E)·브랜드·모델·질문 정적 랜딩 페이지(주소마다 다른 og:image)**, **주간 자동 갱신 GitHub Actions**까지 들어 있어요.
 
 - **라이브**: https://zmrdltl.github.io/widefit/
-- **시연 영상**: https://youtu.be/wCvm2zuojsA
+- **시연 영상**: https://youtu.be/X4LFJTc7904 (24.3초 · v15 · 2026-53주 라이브 화면)
 - **저장소**: https://github.com/zmrdltl/widefit
 - **2026-52주 기준선 기록**(아래에 `2026-52주 기준선`이라고 표시한 표 기준): GenRank.com API v2 — 측정 주 **2026-12-20 (2026-52주)**, 방법론 **7.2** · 당시 화면 배지 `2026-52주 (2026-12-20 기준)`
 - **지금 라이브 측정 주(현행 수치)**: **2026-53주 (2026-12-27)**, 방법론 **7.3** · 모델 30개 · 발볼 넓은 사이즈 확인 8개(제조사 공식 4·판매처 참고 3·과거 확인 1, 2E 5·4E 3 중복 포함) · 답변 36편 중 발볼 언급 27편(75%)·2E·4E 표기 6편(17%) — 주간 자동 갱신(run `52234239520`, 커밋 `f891f25`) 반영 · `docs/screenshots/` 스크린샷과 표시가 없는 현행 수치·설명은 2026-53주 라이브 화면 기준이고, 아래에서 **`2026-52주 기준선`**이라고 표시한 표만 2026-12-20 기준선 기록이에요.
 - **만든 방식**: Vite 8 + TypeScript 7 + Vitest 5 · 런타임 의존성 0 · 정적 빌드(`dist/`) · MIT
 
-## 화면 — 모바일 390×844 핵심 화면 8컷 (2026-53주 라이브 화면 · 2026-12-28 캡처)
+## 예시 결과 — 268mm · 발볼 107mm를 재면 (2026-53주 스냅샷 · 첫 HTML·첫 화면에 같은 카드를 넣어요)
 
-| 첫 화면 | AI별 발볼 넓은 신발 추천 비교 |
+`268mm · 발볼 107mm → 남성 2E · 넓음 · 신발 사이즈 후보 270mm`로 재면 발볼 넓은 사이즈(2E)가 확인된 모델만 남아요. 첫 화면 '예시 결과' 카드와 [예시 결과 바로 열기](https://zmrdltl.github.io/widefit/?len=268&width=107&gender=m#cross) 링크, 첫 HTML(`index.html`의 `example-result` 블록 — `npm run build` prebuild가 스냅샷에서 매번 다시 씀)이 같은 결과를 보여 줘요.
+
+**AI 추천 30개 중 내 넓음(2E) 발 기준 후보 8개 · 사이즈 범위 확인 4개, 나머지 4개는 매장에서 확인**
+
+| 걸러진 모델(앱 목록 상위 5개) | 옵션 | 근거 등급 | 270mm 확인 범위 | 폭 근거 링크 | GenRank 원문 |
+|---|---|---|---|---|---|
+| 아식스 노바블라스트5 | 2E | 제조사 공식 | 미확인 | [남성 2E 공식몰](https://www.asics.co.kr/p/21559) | [모델 페이지](https://www.genrank.com/ko-kr/e/%EC%95%84%EC%8B%9D%EC%8A%A4-%EB%85%B8%EB%B0%94%EB%B8%94%EB%9D%BC%EC%8A%A4%ED%8A%B85) |
+| 나이키 페가수스 41 | 와이드 · 엑스트라 와이드 | 판매처 참고 (엑스트라 와이드 공식 가이드) | 미확인 | [엑스트라 와이드 가이드](https://www.nike.com/kr/a/best-shoes-for-distance-running) | [모델 페이지](https://www.genrank.com/ko-kr/e/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%8E%98%EA%B0%80%EC%88%98%EC%8A%A4-41) |
+| 호카 본디 9 | 와이드 · 엑스트라 와이드 | 과거 확인 · 링크 종료 | 미확인 | [HOKA 공식 브랜드스토어(운영 종료 안내)](https://brand.naver.com/hoka) | [모델 페이지](https://www.genrank.com/ko-kr/e/%ED%98%B8%EC%B9%B4-%EB%B3%B8%EB%94%94-9) |
+| ASICS Novablast 6 | 2E | 제조사 공식 | **250–290mm 확인** | [남성 2E 공식몰](https://www.asics.co.kr/p/22796) | [모델 페이지](https://www.genrank.com/ko-kr/e/asics-novablast-6-2) |
+| 나이키 페가수스42 | 와이드 | 제조사 공식 | 미확인 | [남성 와이드 공식몰](https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%8E%98%EA%B0%80%EC%88%98%EC%8A%A4-42-%EB%82%A8%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-XuHjeH83/IR1228-001) | [모델 페이지](https://www.genrank.com/ko-kr/e/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%8E%98%EA%B0%80%EC%88%98%EC%8A%A442) |
+
+**신발 사이즈 270mm가 확인 범위 안인 모델 4개**: ASICS Novablast 6(250–290mm · 제조사 공식) · 아식스 젤 님버스 28(250–290mm · 판매처 참고) · 뉴발란스 1080 v15(250–300mm · 제조사 공식) · Brooks Adrenaline GTS(250–300mm · 판매처 참고). 나머지 4개(아식스 노바블라스트5·나이키 페가수스 41·호카 본디 9·나이키 페가수스42)는 사이즈 범위 미확인이라 매장에서 확인해요 — 전체 8개는 [예시 결과 바로 열기](https://zmrdltl.github.io/widefit/?len=268&width=107&gender=m#cross)에서 필터된 채로 보여요.
+
+매장 말하기 카드 문구: **“ASICS Novablast 6, 2E 270mm 있나요?”** (없으면 “아식스 노바블라스트5 2E 270mm도 보여주세요.”) — 라이브에서 268mm·107mm·남성 2E로 확인한 값이에요.
+
+## 화면 — 최신 빌드 모바일 390px 4컷 (2026-53주 · 2026-12-29 캡처)
+
+| 첫 화면 (여는 순간 + 가장 눈에 띄는 대조 + 예시 결과 카드) | 측정 결과 (268mm · 107mm → 2E · 넓음) |
 |---|---|
-| ![첫 화면](docs/screenshots/01-first-screen.png) | ![AI 성적표](docs/screenshots/11-ai-report.png) |
-| **내 발에 맞는 신발 (교차표)** | **매장 말하기 카드 (+ `카드 이미지 저장 (PNG)` 버튼)** |
-| ![내 발에 맞는 신발](docs/screenshots/03-cross-table.png) | ![매장 말하기 카드](docs/screenshots/05-store-card.png) |
+| ![첫 화면](docs/screenshots/01-first-screen.png) | ![측정 결과](docs/screenshots/02-measure-demo.png) |
+| **추천 신발 목록 (2E 필터 · 후보 8개 · 모델별 근거·GenRank 링크)** | **브랜드별 비교 (브랜드별 발볼 사각지대 · 모델 GenRank 원문)** |
+| ![추천 신발 목록](docs/screenshots/03-cross-table.png) | ![브랜드별 비교](docs/screenshots/16-brand-report.png) |
+| **지난주 변화 탭 (2026-52주 → 2026-53주 자동 비교)** | **AI별 비교 (숫자 옆 GenRank 질문 원문 링크)** |
+| ![지난주 변화](docs/screenshots/15-week-diff.png) | ![AI별 비교](docs/screenshots/11-ai-report.png) |
 
-| 답변 근거 드로어 (인사이트 27편·6편, AI 성적표 숫자 클릭) | 오프라인 안내 배너 (꼬리말 연결 상태 줄 포함) |
-|---|---|
-| ![답변 근거 드로어](docs/screenshots/12-evidence-drawer.png) | ![오프라인 안내 배너](docs/screenshots/10-offline-notice.png) |
-| **느린 응답 안내 배너 (`응답이 조금 느려요…`)** | **매장 카드 PNG 파일 (1440×1454, 개인화 한 줄 포함 매장용 이미지)** |
-| ![느린 응답 안내 배너](docs/screenshots/14-slow-notice.png) | ![매장 카드 PNG 파일](docs/screenshots/card-export.png) |
-| **지난주 변화 탭 — 2026-52주 → 2026-53주 자동 비교 (28개→30개 · 78%→75% · 14%→17% · AI별 Δpp)** | |
-| ![지난주 변화](docs/screenshots/15-week-diff.png) | |
+## 주소별 검색 메타 실측 (`curl` · 라이브 HTTP 200 · `<title>`·`<meta description>`·`og:image`가 주소마다 다름)
 
-스크린샷 전체 목록은 `docs/screenshots/`에 있어요: 첫 화면(`01`), 데모 측정(`02`), 교차표(`03`), 구매 전 꼭 확인할 것(`04`·`04b`), 매장 카드(`05`),
-인사이트(`06`), 다시 오면 이어서(`07`), 모델 전용 주소(`08`), 질문 전용 주소(`09`), 오프라인 안내(`10`), AI 성적표(`11`), 답변 근거 드로어(`12`), 지연 안내(`14`), 지난주 변화(`15`),
-매장 카드 PNG(`card-export.png`), 데스크톱 5장(`desktop-*`).
+<!-- URL-RESPONSES -->
 
-> 위 표와 `docs/screenshots/` 스크린샷은 **2026-53주(2026-12-27) 라이브 빌드 화면 캡처**예요(2026-12-28). `2026-52주 기준선`이라고 표시한 표만 2026-12-20 기준선 기록이에요.
+## 안정성 — 빈 결과·느린 응답·API 실패 처리 (실제 코드)
+
+| 상황 | 파일 · 함수 | 화면 처리 (실제 코드) |
+|---|---|---|
+| 빈 결과 (필터에 맞는 모델 0개) | `src/ui/cross-table.ts` `mountCrossTable()` → `update()`의 `if (shown.length === 0)` | `emptyEl.hidden = false`로 안내 표시 — 여성 와이드 보류 / 확인 범위 밖 제외(`확인 범위 안에 드는 신발이 없어요…`) / 4E 옵션 미확인(`아주 넓음(4E)에 맞는 4E 옵션 모델이 아직 확인되지 않았어요…`) / 일반(`내 발볼에 맞는 모델이 없어요. “전체”로 바꾸거나 확인하지 못한 모델을 매장에서 물어보세요.`) 4갈래 |
+| 빈 비교 (AI별·브랜드별 모델 없음) | `src/ui/ai-report.ts` `mountAiReport()` · `src/ui/brand-report.ts` `mountBrandReport()` | `이 스냅샷에는 AI별 추천 목록이 없어 비교를 만들지 않았어요.` · `이 스냅샷에는 브랜드별로 비교할 모델이 없어 비교 카드를 만들지 않았어요.` |
+| 이전 주 없음 (지난주 변화) | `src/ui/week-diff-view.ts` `mountWeekDiffUnavailable()` · `src/main.ts`의 `pickWeekPair()` | 비교할 이전 주 스냅샷이 없으면 빈 안내만 남겨요 |
+| 느린 응답 (1.8초) | `src/ui/status.ts` `mountStatus()` `slowTimer` (`slowMs = 1800`) | `응답이 조금 느려요. 최신 측정 주를 확인하는 중이에요… 지금은 2026-12-27 (2026-53주) 측정 자료로 보여 드려요.` + 꼬리말 `응답 지연 확인 중` |
+| 응답 없음 (6초) | `src/ui/status.ts` `abortTimer` (`timeoutMs = 6000`) → `showFailure('최신 측정 주 확인이 늦어지고 있어요(응답 없음).')` | `최신 측정 주 확인이 늦어지고 있어요(응답 없음). …` + `다시 확인` 버튼 |
+| HTTP 실패 (4xx·5xx) | `src/ui/status.ts` `check()`의 `if (!res.ok)` → `showFailure()` | `최신 측정 주를 확인하지 못했어요(응답 ${res.status}). …` + `다시 확인` |
+| 연결 오류 | `src/ui/status.ts` `check()`의 `catch` → `showFailure()` | `최신 측정 주를 확인하지 못했어요(연결 오류). …` + `다시 확인` |
+| 오프라인 | `src/ui/status.ts` `showOffline()` · `offline` 이벤트 → `invalidateInFlight()` | `인터넷이 끊겼어요. … 연결되면 최신 측정 주를 다시 확인해요. …` + `다시 확인` · 꼬리말 `오프라인 · 2026-53주 · 연결되면 자동으로 다시 확인해요` · `online` 이벤트로 `check()` 재시작 |
+| 화면 오류 | `src/ui/status.ts` `showRuntimeError()` (`error`·`unhandledrejection`) | `화면을 그리는 데 문제가 생겼어요. 새로고침해 주세요. …` + `새로고침` · `invalidateInFlight()`로 진행 요청·타이머 취소 |
+
+```ts
+// src/ui/status.ts — 느린 응답·응답 없음·HTTP 실패 분기 (실제 코드)
+slowTimer = window.setTimeout(() => { /* 1.8초: '응답이 조금 느려요…' */ }, slowMs);
+abortTimer = window.setTimeout(() => {
+  /* 6초: 요청 취소 후 */ showFailure('최신 측정 주 확인이 늦어지고 있어요(응답 없음).');
+}, timeoutMs);
+if (!res.ok) {
+  clearTimers();
+  activeController = null;
+  showFailure(`최신 측정 주를 확인하지 못했어요(응답 ${res.status}).`);
+  return;
+}
+```
+
+```ts
+// src/ui/cross-table.ts — update(): 빈 결과 안내 (실제 코드)
+if (shown.length === 0) {
+  emptyEl.hidden = false;
+  if (useFilter && gradeInfo && result?.womenWideUnverified) {
+    emptyEl.textContent = `여성 ${gradeInfo.gradeCode}(${gradeInfo.gradeLabel}) 기준에 맞는 모델은 아직 없어요. …`;
+  } else if (useFilter && excluded.length > 0) {
+    emptyEl.textContent = `확인 범위 안에 드는 신발이 없어요. 요청 사이즈 ${result?.requestedSizeMm ?? '—'}mm가 확인 범위를 넘는 모델 ${excluded.length}개는 아래 “확인 범위를 넘어 추천에서 뺀 모델”에 따로 모았어요. …`;
+  } else {
+    emptyEl.textContent = needs4E
+      ? '아주 넓음(4E)에 맞는 4E 옵션 모델이 아직 확인되지 않았어요. …'
+      : '내 발볼에 맞는 모델이 없어요. “전체”로 바꾸거나 확인하지 못한 모델을 매장에서 물어보세요.';
+  }
+}
+```
+
+## GenRank.com 연결 — 숫자·모델 바로 옆 인라인 원문 링크 (2026-12-29)
+
+| 화면 | 숫자 | 바로 옆 GenRank.com 원문 링크 |
+|---|---|---|
+| 인사이트 카드 | 발볼 언급 **27/36편 · 75%** | 질문별 개수 링크 6개 — `러닝 입문자에게 좋은 러… 6/6 ↗` · `요즘 많이 신는 러닝화 4/6 ↗` · `가성비 좋은 러닝화는 6/6 ↗` · `무릎 부담 적은 쿠션 러… 4/6 ↗` · `마라톤 대회용 카본 러닝화 5/6 ↗` · `러닝과 근력 운동을 같이… 2/6 ↗` |
+| 인사이트 카드 | 2E·4E 폭 표기 **6/36편 · 17%** | 질문별 개수 링크 4개 — `러닝 입문자 1/6` · `요즘 많이 신는 1/6` · `가성비 2/6` · `무릎 부담 2/6` |
+| 인사이트 카드 | 추천 모델 30개 · 근거 등급 4·3·1·17·5 | 근거를 붙인 모델 8개의 GenRank 모델 원문 링크 |
+| AI별 비교 | 각 AI 줄 (예: `5/11개 · 45%`) | 그 AI가 답한 질문 6개의 GenRank 질문 원문 링크 |
+| 브랜드별 비교 | 각 브랜드 줄 (예: `ASICS 3/9개 · 33%`) | 그 브랜드 모델 9개의 GenRank 모델 원문 링크 (아디다스 0/5는 5개) |
+| 03 구매 전 꼭 확인할 것 | 6개 수치 각각 | fact별 GenRank 질문·카테고리 링크 (`unspokenLinks()` — u1·u2 질문별 개수, u3·u4 발볼 질문, u5 러닝화 질문 6개, u6 카테고리 2개) |
+| 02 모델 행 | 모델마다 | `GenRank.com 모델 페이지 ↗` + `언급 질문 GenRank 원문: … ↗` |
+| 답변 근거 드로어 | 답변마다 | `GenRank.com 질문 페이지 ↗` + 언급 모델 GenRank 링크 |
+| 정적 /model/·/question/ 페이지 | 첫 HTML | `GenRank.com 모델 페이지 ↗` · `GenRank.com 질문 페이지 ↗` |
+
+## 다시 찾아올 이유 — 매주 월요일 갱신 + 찜한 모델 변화 알림
+
+- `.github/workflows/weekly-genrank-refresh.yml`이 **매주 월요일 09:00 KST(`0 0 * * 1`)**에 새 측정 주를 받아 스냅샷·정적 페이지·메타를 다시 만들고, 테스트가 통과하면 커밋·배포해요.
+- 다음 방문에 `다시 오면 이어서`가 지난 방문과 지금 스냅샷을 비교해 새 주 알림과 새로 들어온·빠진 모델, 발볼 넓은 사이즈가 새로 확인된·빠진 모델을 보여 줘요.
+- **찜한 모델에는 그 모델의 변화만 따로 붙어요** — `src/ui/revisit.ts` `favoriteChangeNote()`: `이번 주에 발볼 넓은 사이즈가 새로 확인됐어요` · `이번 주에 발볼 넓은 사이즈 확인이 빠졌어요` · `이번 주에 AI 추천 목록에 새로 들어왔어요` · `이번 주 추천 목록에서 빠졌어요`.
+- `지난주 변화` 탭은 `data/genrank-*.snapshot.json`에서 최신 2주를 자동으로 골라 비교해요(하드코딩 숫자 0).
 
 ---
 
@@ -79,11 +156,11 @@ npm run build                                                # 메타·sitemap·
 ## 테스트
 
 ```
-Test Files  31 passed (31)
-Tests       391 passed | 48 skipped (439)
+Test Files  32 passed (32)
+Tests       405 passed | 48 skipped (453)
 ```
 
-`npm test` 기준이에요. 공개 CI에서는 `tests/fetch-from-raw.test.mjs`의 raw 원문 파일(로컬 보관, `.gitignore`)이 없어 그 1건만 건너뛰어 **31 files · 390 passed + 49 skipped**로 돌아요.
+`npm test` 기준이에요. 공개 CI에서는 `tests/fetch-from-raw.test.mjs`의 raw 원문 파일(로컬 보관, `.gitignore`)이 없어 그 1건만 건너뛰어 **32 files · 404 passed + 49 skipped**로 돌아요.
 
 ---
 
@@ -221,7 +298,7 @@ AI가 추천한 러닝화 중 두 곳 이상이 추천한 모델 28개 안에서
 ```bash
 npm ci
 npm run dev          # http://127.0.0.1:5173
-npm test             # Vitest 31 files / 439 tests
+npm test             # Vitest 32 files / 453 tests
 npm run build        # prebuild(메타·sitemap) → tsc --noEmit → vite build → postbuild(정적 페이지 45개: 모델 30·질문 8·발볼 2·브랜드 5 + 404.html) → dist/
 npm run preview      # http://127.0.0.1:4173/widefit/ (dist 미리보기)
 npm run refresh:weekly  # GENRANK_API_KEY=<키> 필요 — 최신 주 확인 후 새 주일 때만 스냅샷 교체
@@ -336,7 +413,7 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 아래 파일은 **2026-53주(2026-12-27) 라이브 빌드 화면 캡처**예요(2026-12-28).
 
 데스크톱 1440×900 대표 컷: `docs/screenshots/desktop-01-first.png` · `desktop-02-insight.png` · `desktop-03-cross-table.png` · `desktop-04-store-card.png` · `desktop-05-revisit.png`.
-모바일 대표 컷 경로: `docs/screenshots/06-insight.png` · `docs/screenshots/07-revisit.png` · `docs/screenshots/02-measure-demo.png` · `docs/screenshots/04-unspoken.png`.
+모바일 대표 컷 경로: `docs/screenshots/06-insight.png` · `docs/screenshots/07-revisit.png` · `docs/screenshots/02-measure-demo.png` · `docs/screenshots/04-unspoken.png` · `docs/screenshots/12-evidence-drawer.png` · `docs/screenshots/14-slow-notice.png` · `docs/screenshots/16-brand-report.png`.
 
 | 파일 | 화면 |
 |---|---|
@@ -354,6 +431,7 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 | `12-evidence-drawer.png` | 답변 근거 드로어 (AI·질문·원문 발췌·언급 모델·GenRank 링크) |
 | `14-slow-notice.png` | 느린 응답 안내 배너 |
 | `15-week-diff.png` | 지난주 변화 탭 (2026-52주 → 2026-53주: 28개→30개 · 78%→75% · 14%→17% · 새 모델 12 · 빠진 모델 10 · AI별 Δpp) |
+| `16-brand-report.png` | 브랜드별 비교 탭 (ASICS 3/9 33% ~ 아디다스 0/5 0% · 각 줄 옆 모델 GenRank 원문 링크) |
 | `card-export.png` | 매장 말하기 카드 PNG 파일 (1440×1454 · 232,655B · 개인화 한 줄 포함) |
 | `desktop-01-first.png` | 데스크톱 첫 화면 (1440×900) |
 | `desktop-02-insight.png` | 데스크톱 인사이트 2단 |
@@ -363,7 +441,7 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 
 ### 헤드리스 검증 결과 (2026-53주 · `screenshots/report.json`, 로컬)
 
-아래 표는 2026-53주(2026-12-27) 로컬 빌드에서 `npm run screenshots`로 측정한 기록이에요(2026-12-28). 2026-53주(2026-12-27) 라이브 실측은 33/33 PASS로 콘솔·페이지 오류 0, 가로 넘침 0(320~1440px), 배지 6곳 `2026-53주 (2026-12-27 기준)`, 268mm 매장 카드 PNG 1440×1454·232,655B(`AI 추천 30개 중 내 넓음(2E) 발 기준 후보 8개 · 사이즈 범위 확인 4개, 나머지 4개는 매장에서 확인`), 235mm PNG 1440×1482·242,102B(`매장 확인 후보 4개 (사이즈 범위 미확인)`), Brooks Adrenaline GTS 2E 250mm 확인 범위·4E 250mm 미확인을 확인했어요.
+아래 표는 2026-53주(2026-12-27) 로컬 빌드에서 `npm run screenshots`로 측정한 기록이에요(2026-12-28). 2026-53주(2026-12-27) 라이브 실측은 33/33 PASS로 콘솔·페이지 오류 0, 가로 넘침 0(320~1440px), 배지 6개 자리 `2026-53주 (2026-12-27 기준)`, 268mm 매장 카드 PNG 1440×1454·232,655B(`AI 추천 30개 중 내 넓음(2E) 발 기준 후보 8개 · 사이즈 범위 확인 4개, 나머지 4개는 매장에서 확인`), 235mm PNG 1440×1482·242,102B(`매장 확인 후보 4개 (사이즈 범위 미확인)`), Brooks Adrenaline GTS 2E 250mm 확인 범위·4E 250mm 미확인을 확인했어요.
 
 | 항목 | 결과 |
 |---|---|
@@ -398,16 +476,17 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 
 ```
 widefit/
-├── index.html                     정적 뼈대(히어로·섹션·meta·JSON-LD·GenRank 직행 링크)
+├── index.html                     정적 뼈대(히어로·한 줄 발견·예시 결과 카드·섹션·meta·JSON-LD·GenRank 직행 링크)
 ├── package.json / vite.config.ts / tsconfig.json
 ├── .github/workflows/deploy-pages.yml   GitHub Pages 배포(npm ci → test → build → deploy)
 ├── .github/workflows/weekly-genrank-refresh.yml   주간 자동 갱신(월 09:00 KST cron + workflow_dispatch)
 ├── public/
 │   ├── favicon.svg
-│   ├── og-image.png               1200×630 공유 그림 (scripts/make-og-image.py)
+│   ├── og-image.png               1200×630 첫 화면 공유 그림 (scripts/make-og-image.py)
+│   ├── og/                        주소별 1200×630 공유 그림 45장 (scripts/make-page-og.py)
 │   ├── robots.txt · sitemap.xml   46개 주소 (scripts/write-seo-files.mjs)
 │   └── snapshot-meta.json         측정 주 비교용 (scripts/write-seo-files.mjs)
-├── docs/screenshots/              README용 대표 스크린샷 (모바일 15 · 카드 PNG 1 · 데스크톱 5)
+├── docs/screenshots/              README용 대표 스크린샷 (모바일 16 · 카드 PNG 1 · 데스크톱 5)
 ├── src/
 │   ├── main.ts                    상태 연결·주소(?model=/?question=)·저장 기록·상태 배너
 │   ├── style.css                  디자인 시스템 + 새 섹션 스타일
@@ -428,6 +507,7 @@ widefit/
 │   │   ├── brand-report.ts        브랜드별 발볼 사각지대 비교 (모델 수 vs 남성 2E 확인 수·비율)
 │   │   ├── compare-tabs.ts        `AI별 비교` | `브랜드별 비교` | `지난주 변화` 전환 탭
 │   │   ├── week-diff-view.ts      지난주 변화 탭 렌더링 (수치 카드·AI별 Δpp·모델 변화·요약 문장)
+│   │   ├── genrank-links.ts       숫자 옆 인라인 GenRank 원문 링크 (질문별 개수·AI별 질문·모델 질문·fact별)
 │   │   ├── gloss.ts               2E·4E 한 줄 풀이 상수/요소
 │   │   ├── revisit.ts             다시 오면 이어서 (측정·찜·카드·새 주 · 첫 방문 한 줄 압축)
 │   │   ├── status.ts              느린 응답·오프라인·최신 주 확인·화면 오류 배너
@@ -447,6 +527,10 @@ widefit/
 │   ├── write-seo-files.mjs        robots.txt · sitemap.xml · snapshot-meta.json 생성 + index.html 메타 동기화(syncIndexHtmlMeta)
 │   ├── build-static-pages.mjs     모델·질문·발볼 등급·브랜드 정적 HTML + 영문 브랜드 별칭 안내 리다이렉트 생성
 │   ├── make-og-image.py           og-image.png 생성 (Playwright)
+│   ├── export-og-specs.mjs        주소별 og:image 사양·매니페스트 (스냅샷에서 45개 주소)
+│   ├── make-page-og.py            public/og/*.png 45장 생성 (Playwright · 1200×630)
+│   ├── page-og-manifest.json      canonical 주소 → og 그림 파일 (build-static-pages가 읽음)
+│   ├── og-manifest.json           앱 main.ts가 화면 이동 때 og:image를 바꾸는 매핑
 │   ├── lib/genrank-client.mjs · rate-limit.mjs · adapt.mjs (+ 테스트)
 │   └── screenshots.py             헤드리스 검증 + 모바일·데스크톱 캡처
 ├── tests/fetch-from-raw.test.mjs  CLI 회귀 테스트
@@ -461,11 +545,12 @@ widefit/
 ## 8. 테스트
 
 ```
-Test Files  31 passed (31)
-Tests       391 passed | 48 skipped (439)
+Test Files  32 passed (32)
+Tests       405 passed | 48 skipped (453)
 ```
 
-공개 CI에서는 raw 원문 파일이 없어 `tests/fetch-from-raw.test.mjs` 1건이 건너뛰어져 `390 passed + 49 skipped`예요. 고정 수치 회귀 48건은 2026-52주 기준선에서만 돌고(`skipIf`), 일반 불변조건·회귀 391건은 새 주 데이터(`2026-53주` 391 passed + 48 skipped)에서도 돌아요.
+공개 CI에서는 raw 원문 파일이 없어 `tests/fetch-from-raw.test.mjs` 1건이 건너뛰어져 `404 passed + 49 skipped`예요. 고정 수치 회귀 48건은 2026-52주 기준선에서만 돌고(`skipIf`), 일반 불변조건·회귀 405건은 새 주 데이터(`2026-53주` 405 passed + 48 skipped)에서도 돌아요.
+새 회귀: `src/ui/genrank-links.test.ts`(숫자 옆 GenRank 원문 링크 개수·주소 정합), `src/data/seo.test.ts` 첫 화면 예시 결과·한 줄 발견 블록과 주소별 og:image PNG 1200×630·고유 파일, `src/ui/revisit.test.ts` 찜한 모델 변화 알림.
 
 - `src/lib/storage.test.ts` — localStorage 읽기·쓰기·깨진 값 복구, 최근 5개 유지, 같은 측정 중복 방지, 지난 측정 비교, 찜 토글, 카드 저장·삭제, 새 주 변화 비교, 구버전 seen(`legacy_missing`) 기준선 복구 → 2027-01 → 2027-02 새 주 알림 회귀, 구버전 2027-02(weekStart 누락)에 2026-52·2027-01 역행 캐시가 와도 older로 보존하고 2027-03에서만 조용히 복구
 - `src/lib/edition.test.ts` — edition·weekStart 분류(같음·이전·다음·연말연초·잘못된 날짜·충돌·구버전 누락 `legacy_missing`), 구버전 저장본 역순 3단계(2026-52 → 2027-01 → 2027-03에서만 legacy_missing)와 정상 순서 2026-51 → 2026-52 → 2027-01 → 2027-02

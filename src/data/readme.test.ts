@@ -11,7 +11,8 @@ const intro = readme.slice(0, readme.indexOf('\n---'));
 describe('README — 첫 화면(도입부)에 바로 보여야 할 것', () => {
   it('라이브 주소 · 시연 영상 · 저장소 · 데이터 출처가 맨 위에 있다', () => {
     expect(intro).toContain('https://zmrdltl.github.io/widefit/');
-    expect(intro).toContain('https://youtu.be/wCvm2zuojsA');
+    expect(intro).toContain('https://youtu.be/X4LFJTc7904');
+    expect(readme).not.toContain('wCvm2zuojsA');
     expect(intro).toContain('https://github.com/zmrdltl/widefit');
     expect(intro).toContain('GenRank.com API v2');
     expect(intro).toContain('2026-12-20');
@@ -50,6 +51,7 @@ describe('README — 첫 화면(도입부)에 바로 보여야 할 것', () => {
       '12-evidence-drawer.png',
       '14-slow-notice.png',
       '15-week-diff.png',
+      '16-brand-report.png',
       'card-export.png',
       'desktop-01-first.png',
       'desktop-02-insight.png',
@@ -61,19 +63,32 @@ describe('README — 첫 화면(도입부)에 바로 보여야 할 것', () => {
     }
   });
 
-  it('맨 위에 새 라이브 화면 2×2 표와 AI 성적표·근거 드로어·PNG 카드를 보여 준다', () => {
-    expect(intro).toContain('docs/screenshots/11-ai-report.png');
-    expect(intro).toContain('docs/screenshots/12-evidence-drawer.png');
-    expect(intro).toContain('docs/screenshots/14-slow-notice.png');
+  it('맨 위에 최신 빌드 모바일 4컷(첫 화면·측정 결과·추천 목록·브랜드·지난주 변화·AI별 비교)과 예시 결과·실측 표를 보여 준다', () => {
+    expect(intro).toContain('docs/screenshots/02-measure-demo.png');
+    expect(intro).toContain('docs/screenshots/16-brand-report.png');
     expect(intro).toContain('docs/screenshots/15-week-diff.png');
-    expect(intro).toContain('docs/screenshots/card-export.png');
-    expect(intro).toContain('AI별 발볼 넓은 신발 추천 비교');
+    expect(intro).toContain('docs/screenshots/11-ai-report.png');
+    expect(intro).toContain('## 화면 — 최신 빌드 모바일 390px 4컷');
     expect(intro).toContain('2026-52주 (2026-12-20 기준)');
+    expect(intro).toContain('268mm · 발볼 107mm → 남성 2E · 넓음');
+    expect(intro).toContain('아식스 노바블라스트5');
+    expect(intro).toContain('ASICS Novablast 6');
+    expect(intro).toContain('ASICS Novablast 6, 2E 270mm 있나요?');
+    expect(intro).toContain('주소별 검색 메타 실측');
+    expect(intro).toContain('안정성 — 빈 결과·느린 응답·API 실패 처리');
+    expect(intro).toContain('숫자·모델 바로 옆 인라인 원문 링크');
+    expect(intro).toContain('다시 찾아올 이유 — 매주 월요일 갱신');
+    expect(readme).toContain('docs/screenshots/12-evidence-drawer.png');
+    expect(readme).toContain('docs/screenshots/14-slow-notice.png');
+    expect(readme).toContain('docs/screenshots/card-export.png');
+    expect(readme).toContain('AI별 발볼 넓은 신발 추천 비교');
+    expect(intro).toContain('내일 뛸 러닝화 주문하기 전날 밤');
     expect(readme).not.toContain('AI 6곳');
+    expect(readme).not.toContain('6곳');
   });
 
-  it('화면 제목이 핵심 화면 8컷(이미지 8장)과 맞고, 12차 변화(탭·공유 전용 모드·별칭 리다이렉트·개인화 PNG)를 적는다', () => {
-    expect(readme).toContain('## 화면 — 모바일 390×844 핵심 화면 8컷');
+  it('화면 제목이 최신 4컷과 맞고, 탭·공유 전용 모드·별칭 리다이렉트·개인화 PNG를 적는다', () => {
+    expect(readme).toContain('## 화면 — 최신 빌드 모바일 390px 4컷');
     expect(readme).not.toContain('핵심 4컷');
     expect(readme).toContain('AI별 비교` | `브랜드별 비교` | `지난주 변화');
     expect(readme).toContain('지난주 변화 탭');
@@ -88,7 +103,7 @@ describe('README — 첫 화면(도입부)에 바로 보여야 할 것', () => {
     expect(readme).toContain('공유로 저장한 측정값으로 계산했어요.');
     expect(readme).toContain('02 상단');
     expect(readme).toContain('정적 45페이지(+영문 별칭 4·404)');
-    expect(readme).toContain('모바일 15 · 카드 PNG 1 · 데스크톱 5');
+    expect(readme).toContain('모바일 16 · 카드 PNG 1 · 데스크톱 5');
     expect(readme).not.toContain('정적 36페이지');
     expect(readme).not.toContain('1440×1398');
     expect(readme).not.toContain('모바일 11 · 데스크톱 5');

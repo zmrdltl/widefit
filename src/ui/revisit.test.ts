@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import liveJson from '../data/snapshot.json';
 import type { Snapshot } from '../data/types';
-import { favoriteOptionLine, measurementRowText } from './revisit';
+import { favoriteChangeNote, favoriteOptionLine, measurementRowText } from './revisit';
+import type { SeenDiff } from '../lib/storage';
 
 const live = liveJson as unknown as Snapshot;
 const bySlug = (slug: string) => live.models.find((m) => m.entitySlug === slug)!;
@@ -86,5 +87,35 @@ describe('찜한 모델 한 줄 요약 — favoriteOptionLine', () => {
       const hasOptions = m.wide.options.some((o) => o.trim().length > 0);
       expect(line.split('발볼 넓은 사이즈').length - 1).toBe(hasOptions ? 1 : 0);
     }
+  });
+});
+
+describe('찜한 모델 새 주 변화 알림 — favoriteChangeNote', () => {
+  const base: SeenDiff = {
+    hasPrevious: true,
+    relation: 'newer',
+    newWeek: true,
+    previousWeekLabel: '2026년 12월 20일 주',
+    added: ['new-1'],
+    removed: ['gone-1'],
+    wideAdded: ['wide-new'],
+    wideRemoved: ['wide-gone'],
+  };
+
+  it('새 주가 아니면 알림을 붙이지 않고, 새 주에만 폭 확인·추천 목록 변화를 알려 준다 [일반]', () => {
+    expect(favoriteChangeNote('wide-new', { ...base, newWeek: false, relation: 'same' }, true)).toBeNull();
+    expect(favoriteChangeNote('wide-new', base, true)).toBe('이번 주에 발볼 넓은 사이즈가 새로 확인됐어요');
+    expect(favoriteChangeNote('wide-gone', base, true)).toBe('이번 주에 발볼 넓은 사이즈 확인이 빠졌어요');
+    expect(favoriteChangeNote('new-1', base, true)).toBe('이번 주에 AI 추천 목록에 새로 들어왔어요');
+    expect(favoriteChangeNote('same-1', base, true)).toBeNull();
+    expect(favoriteChangeNote('gone-1', base, false)).toBe('이번 주 추천 목록에서 빠졌어요');
+    expect(favoriteChangeNote('gone-1', base, false)).not.toMatch(/습니다|입니다/);
+  });
+
+  it('오래된 자료를 볼 때는 새 기록에 있던 모델임을 알려 주고, 충돌·손상이면 알림을 만들지 않는다 [일반]', () => {
+    const older: SeenDiff = { ...base, relation: 'older', newWeek: false, added: [], removed: [], wideAdded: [], wideRemoved: [] };
+    expect(favoriteChangeNote('any', older, false)).toBe('지금 보는 자료보다 새 기록에 있던 모델이에요');
+    const conflict: SeenDiff = { ...base, relation: 'conflict', newWeek: false, added: [], removed: [], wideAdded: [], wideRemoved: [] };
+    expect(favoriteChangeNote('any', conflict, false)).toBeNull();
   });
 });

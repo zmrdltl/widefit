@@ -38,6 +38,7 @@ import { mountUnspoken } from './ui/unspoken';
 import { mountWeekDiff, mountWeekDiffUnavailable, weekDiffOverline, weekDiffTabText } from './ui/week-diff-view';
 import { diffWeeks, pickWeekPair } from './lib/week-diff';
 import { dataSnapshots } from './data/week-history';
+import pageOgManifest from '../scripts/og-manifest.json';
 import {
   brandPageUrl as brandPageUrlOf,
   brandWideStats,
@@ -310,6 +311,10 @@ function updateDocMeta(): void {
           ? widthPageUrlOf(widthDef.key)
           : SITE_URL;
   document.querySelector('link[rel="canonical"]')?.setAttribute('href', canonical);
+  // 주소별 공유 그림(og:image·twitter:image) — scripts/export-og-specs.mjs가 만든 매니페스트에서 찾고, 없으면 루트 그림.
+  const ogImage = (pageOgManifest as Record<string, string>)[canonical] ?? `${SITE_URL}og-image.png`;
+  setMeta('property', 'og:image', ogImage);
+  setMeta('name', 'twitter:image', ogImage);
   setMeta('property', 'og:url', canonical);
   setMeta('property', 'og:title', document.title);
   setMeta('property', 'og:description', descText);
@@ -922,7 +927,12 @@ if (routedModel && !sharedResult) {
   if (row) row.scrollIntoView({ block: 'center' });
 }
 if (sharedResult) {
-  scrollToMeasureResult();
+  if (window.location.hash === '#cross') {
+    // 첫 화면 '예시 결과 바로 보기' — 측정 결과가 아니라 걸러진 02 추천 목록으로 바로 내려간다.
+    requestAnimationFrame(() => document.getElementById('cross')?.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  } else {
+    scrollToMeasureResult();
+  }
 } else if (initialRoute.brandSlug || initialRoute.widthKey) {
   document.getElementById('cross')?.scrollIntoView({ block: 'start' });
 }

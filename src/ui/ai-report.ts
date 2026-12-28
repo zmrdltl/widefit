@@ -11,6 +11,7 @@ import type { Snapshot } from '../data/types';
 import { EVIDENCE_COUNT_LABELS, evidenceCountsForGrade, GENRANK_RUNNING_CATEGORY_URL } from '../../scripts/lib/page-meta.mjs';
 import { el } from './dom';
 import { openAnswersForAi } from './evidence-drawer';
+import { aiQuestionLinks, type GenrankLinkItem } from './genrank-links';
 import { weekBadgeEl, weekBadgeText } from './week-badge';
 
 export interface AiReportRow {
@@ -118,6 +119,22 @@ export function aiReportOf(snapshot: Snapshot): AiReportData {
 export function mountAiReport(root: HTMLElement, snapshot: Snapshot): void {
   const d = aiReportOf(snapshot);
 
+  // 이 AI의 답이 실린 GenRank 질문 원문 링크 — 숫자 줄 바로 옆에 붙인다.
+  const linksLine = (items: GenrankLinkItem[]) => {
+    if (items.length === 0) return null;
+    const parts: Array<Node | string> = [el('span', { class: 'ai-report-links-label' }, ['GenRank.com 원문 질문: '])];
+    items.forEach((item, i) => {
+      if (i > 0) parts.push(document.createTextNode(' · '));
+      parts.push(
+        el('a', { class: 'inline-link ai-report-link', href: item.url, target: '_blank', rel: 'noopener noreferrer' }, [
+          item.label,
+          el('span', { 'aria-hidden': 'true' }, [' ↗']),
+        ]),
+      );
+    });
+    return el('p', { class: 'ai-report-links' }, parts);
+  };
+
   const rowItems = d.rows.map((row, i) => {
     const breakdown = [
       `${EVIDENCE_COUNT_LABELS.official} ${row.official}`,
@@ -164,7 +181,8 @@ export function mountAiReport(root: HTMLElement, snapshot: Snapshot): void {
         widePct: row.widePct,
       });
     });
-    return el('li', { class: 'ai-report-row', 'data-ai-id': row.aiId }, [button]);
+    const links = linksLine(aiQuestionLinks(snapshot, row.aiId));
+    return el('li', { class: 'ai-report-row', 'data-ai-id': row.aiId }, links ? [button, links] : [button]);
   });
 
   const body: Array<Node | string> =

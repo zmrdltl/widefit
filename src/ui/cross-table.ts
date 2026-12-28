@@ -34,6 +34,7 @@ import {
   widthDefByKey,
 } from '../../scripts/lib/page-meta.mjs';
 import { modelPagePath, questionPagePath } from '../lib/url-state';
+import { modelQuestionLinks } from './genrank-links';
 import { weekBadgeEl } from './week-badge';
 
 export interface CrossTableState {
@@ -494,7 +495,22 @@ export function mountCrossTable(
       title: GENRANK_FIXED_SOURCE_NOTE,
     }, ['GenRank.com 모델 페이지 ', el('span', { 'aria-hidden': 'true' }, ['↗'])]);
 
-    li.append(el('div', { class: 'model-row-actions' }, [favBtn, share, evidence, link]));
+    // 이 모델이 언급된 질문의 GenRank 원문 링크 — 모델 행 바로 옆에 붙인다.
+    const qLinks = modelQuestionLinks(snapshot, model.appearances.map((a) => a.questionId));
+    const qLinksEl = qLinks.length
+      ? el('span', { class: 'model-q-links' }, [
+          el('span', { class: 'model-q-links-label' }, ['언급 질문 GenRank 원문: ']),
+          ...qLinks.flatMap((item, i) => [
+            ...(i > 0 ? [document.createTextNode(' · ')] : []),
+            el('a', { class: 'inline-link model-q-link', href: item.url, target: '_blank', rel: 'noopener noreferrer' }, [
+              item.label,
+              el('span', { 'aria-hidden': 'true' }, [' ↗']),
+            ]),
+          ]),
+        ])
+      : null;
+
+    li.append(el('div', { class: 'model-row-actions' }, [favBtn, share, evidence, link, ...(qLinksEl ? [qLinksEl] : [])]));
     return li;
   }
 
