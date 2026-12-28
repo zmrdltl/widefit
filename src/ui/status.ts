@@ -74,13 +74,14 @@ export interface BannerState {
   onAction?: (() => void) | null;
 }
 
-export type ConnectionKind = 'ok' | 'slow' | 'offline' | 'warn';
+export type ConnectionKind = 'checking' | 'ok' | 'slow' | 'offline' | 'warn';
 
 /** 꼬리말 데이터 연결 상태 줄 — 화면 아래에 항상 보이는 한 줄. */
 export function connectionLineText(kind: ConnectionKind, meta: StatusMeta): string {
   if (kind === 'offline') return `오프라인 · ${meta.edition} · 연결되면 자동으로 다시 확인해요`;
   if (kind === 'slow') return `응답 지연 확인 중 · ${meta.edition} · 오프라인/지연 시 자동 안내`;
   if (kind === 'warn') return `연결 확인 필요 · ${meta.edition} · 오프라인/지연 시 자동 안내`;
+  if (kind === 'checking') return `연결 확인 중 · ${meta.edition} · 오프라인/지연 시 자동 안내`;
   return `정상 연결 · ${meta.edition} · 오프라인/지연 시 자동 안내`;
 }
 
@@ -117,7 +118,8 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
     connectionEl.dataset.connection = kind;
     connectionEl.textContent = connectionLineText(kind, current);
   }
-  setConnection('ok');
+  // 첫 확인이 끝나기 전에는 '정상 연결'이라고 단정하지 않는다.
+  setConnection('checking');
 
   function paint(): void {
     if (!state) {
@@ -192,16 +194,33 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
   }
 
   let seq = 0;
+  let activeController: AbortController | null = null;
+
+  /** 진행 중인 확인 요청을 취소하고 그 요청의 후속 처리를 무효화한다. */
+  function invalidateInFlight(): void {
+    seq += 1;
+    clearTimers();
+    if (activeController) {
+      activeController.abort();
+      activeController = null;
+    }
+  }
 
   async function check(): Promise<void> {
     const mySeq = ++seq;
     clearTimers();
+    if (activeController) {
+      activeController.abort();
+      activeController = null;
+    }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       showOffline();
       return;
     }
+    setConnection('checking');
     set({ tone: 'info', text: `최신 측정 주를 확인하는 중이에요… ${baseNote}`, actionLabel: null, onAction: null });
     const controller = new AbortController();
+    activeController = controller;
     let timedOut = false;
     abortTimer = window.setTimeout(() => {
       if (mySeq !== seq) return;
@@ -225,10 +244,19 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
       if (mySeq !== seq) return;
       clearTimers();
       if (!res.ok) {
+        activeController = null;
         showFailure(`최신 측정 주를 확인하지 못했어요(응답 ${res.status}).`);
         return;
       }
       const payload: unknown = await res.json();
+      // 본문을 기다리는 동안 오프라인이 되거나 새 확인이 시작됐으면 이 응답은 버린다.
+      if (mySeq !== seq) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        activeController = null;
+        showOffline();
+        return;
+      }
+      activeController = null;
       const result = classifyMetaCheck(current, payload);
       if (result.kind === 'same' || result.kind === 'older') {
         // 같은 주이거나 안내 파일이 지금 빌드보다 오래된 응답이면 새 주 알림을 하지 않는다.
@@ -254,6 +282,7 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
     } catch {
       if (mySeq !== seq) return;
       clearTimers();
+      activeController = null;
       if (timedOut) {
         showFailure('최신 측정 주 확인이 늦어지고 있어요(응답 없음).');
       } else {
@@ -262,7 +291,11 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
     }
   }
 
-  window.addEventListener('offline', showOffline);
+  // offline 이벤트: 진행 중인 요청·타이머를 취소하고 seq를 올려 늦게 오는 응답을 무시한다.
+  window.addEventListener('offline', () => {
+    invalidateInFlight();
+    showOffline();
+  });
   window.addEventListener('online', () => check());
   window.addEventListener('error', () => {
     set({

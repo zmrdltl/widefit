@@ -32,8 +32,12 @@ export interface AiReportRow {
 
 export interface AiReportData {
   rows: AiReportRow[];
+  /** 언급 모델 중 발볼 넓은 사이즈가 확인된 비율이 가장 높은 AI */
   top: AiReportRow | null;
+  /** 언급 모델 중 발볼 넓은 사이즈가 확인된 비율이 가장 낮은 AI */
   low: AiReportRow | null;
+  /** 발볼 넓은 사이즈가 확인된 모델 수가 가장 많은 AI (비율 1위와 다를 수 있다) */
+  mostConfirmed: AiReportRow | null;
   totalModels: number;
   weekBadge: string;
   /** 실제 계산값으로만 만든 한 줄 인사이트 */
@@ -76,17 +80,34 @@ export function aiReportOf(snapshot: Snapshot): AiReportData {
   );
   const top = rows[0] ?? null;
   const low = rows.length > 1 ? rows[rows.length - 1] ?? null : null;
+  // 비율 1위와 절대 개수 1위는 다를 수 있다 — 개수는 따로 정렬해 구한다.
+  const mostConfirmed =
+    rows.length > 0
+      ? [...rows].sort(
+          (a, b) =>
+            b.wideConfirmed - a.wideConfirmed ||
+            b.widePct - a.widePct ||
+            b.recommended - a.recommended ||
+            a.name.localeCompare(b.name, 'ko'),
+        )[0] ?? null
+      : null;
+  const sampleLead = `이 ${totalModels}개 모델 안에서, `;
+  const mostNote =
+    mostConfirmed && low && mostConfirmed.aiId !== top?.aiId
+      ? ` (확인된 모델 개수는 ${mostConfirmed.name}가 ${mostConfirmed.wideConfirmed}개로 가장 많아요.)`
+      : '';
   const insight =
     top && low
-      ? `발볼 넓은 신발을 가장 자주 추천한 AI는 ${top.name}(${top.recommended}개 중 ${top.wideConfirmed}개, ${top.widePct}%)이고, 가장 적게 추천한 AI는 ${low.name}(${low.recommended}개 중 ${low.wideConfirmed}개, ${low.widePct}%)예요.`
+      ? `${sampleLead}언급 모델 중 발볼 넓은 사이즈가 확인된 비율이 가장 높은 AI는 ${top.name}(${top.recommended}개 중 ${top.wideConfirmed}개, ${top.widePct}%)이고, 비율이 가장 낮은 AI는 ${low.name}(${low.recommended}개 중 ${low.wideConfirmed}개, ${low.widePct}%)예요.${mostNote}`
       : top
-        ? `발볼 넓은 신발을 가장 자주 추천한 AI는 ${top.name}(${top.recommended}개 중 ${top.wideConfirmed}개, ${top.widePct}%)예요.`
+        ? `${sampleLead}언급 모델 중 발볼 넓은 사이즈가 확인된 비율이 가장 높은 AI는 ${top.name}(${top.recommended}개 중 ${top.wideConfirmed}개, ${top.widePct}%)예요.`
         : '';
-  const basisNote = `AI ${panel.length || 6}곳 중 2곳 이상이 언급한 모델 ${totalModels}개를 기준으로 세었어요. 각 AI가 그중 몇 개를 불렀는지가 분모이고, 남성 2E 기준으로 발볼 넓은 사이즈가 확인된 모델(제조사 공식·판매처 참고·과거 확인)이 분자예요. 확인 못 함과 없음은 분모에만 들어가요.`;
+  const basisNote = `AI ${panel.length || 6}곳 중 2곳 이상이 언급한 모델 ${totalModels}개를 기준으로 세었어요. 각 AI가 그중 몇 개를 불렀는지가 분모이고, 남성 2E 기준으로 발볼 넓은 사이즈가 확인된 모델(제조사 공식·판매처 참고·과거 확인)이 분자예요. 확인 못 함과 없음은 분모에만 들어가요. 이 ${totalModels}개 표본 밖의 모델이나 AI 서비스 전체 성능을 비교한 건 아니에요.`;
   return {
     rows,
     top,
     low,
+    mostConfirmed,
     totalModels,
     weekBadge: weekBadgeText(snapshot.meta),
     insight,
@@ -149,7 +170,7 @@ export function mountAiReport(root: HTMLElement, snapshot: Snapshot): void {
   const body: Array<Node | string> =
     rowItems.length > 0
       ? [
-          el('ol', { class: 'ai-report-list', 'aria-label': `AI ${d.rows.length}곳 발볼 넓은 신발 추천 비율` }, rowItems),
+          el('ol', { class: 'ai-report-list', 'aria-label': `AI ${d.rows.length}곳 발볼 넓은 사이즈 확인 비율` }, rowItems),
           el('p', { class: 'ai-report-insight' }, [d.insight]),
           el('p', { class: 'ai-report-basis' }, [d.basisNote]),
         ]
@@ -159,9 +180,9 @@ export function mountAiReport(root: HTMLElement, snapshot: Snapshot): void {
     el('section', { class: 'ai-report', 'aria-labelledby': 'ai-report-title' }, [
       el('div', { class: 'ai-report-head' }, [
         el('p', { class: 'overline' }, ['AI 6곳 비교']),
-        el('h2', { class: 'ai-report-title', id: 'ai-report-title' }, ['AI마다 발볼 넓은 신발을 얼마나 추천하나요?']),
+        el('h2', { class: 'ai-report-title', id: 'ai-report-title' }, ['AI마다 발볼 넓은 사이즈가 확인된 비율은?']),
         el('p', { class: 'ai-report-lede' }, [
-          el('span', {}, [`각 AI가 부른 모델(${d.totalModels}개) 중 발볼 넓은 사이즈(남성 2E 기준)가 확인된 비율이에요. `]),
+          el('span', {}, [`AI 6곳 중 2곳 이상이 언급한 모델 ${d.totalModels}개 안에서, 각 AI가 부른 모델 중 발볼 넓은 사이즈(남성 2E 기준)가 확인된 비율이에요. `]),
           weekBadgeEl(snapshot.meta),
         ]),
       ]),

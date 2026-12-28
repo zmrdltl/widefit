@@ -190,10 +190,12 @@ function buildAnswerItem(item: EvidenceAnswerItem): HTMLElement {
       item.models.map((m) => {
         const tierText = m.wide && m.options.length > 0 ? `${m.options.join('·')} · ${m.tierLabel}` : m.tierLabel;
         return el('li', { class: 'evidence-model', 'data-wide-confirmed': m.wide ? 'true' : 'false' }, [
-          el('a', { class: 'evidence-model-link', href: m.url, target: '_blank', rel: 'noopener noreferrer' }, [
-            `${m.name} ↗`,
+          el('span', { class: 'evidence-model-main' }, [
+            el('a', { class: 'evidence-model-link', href: m.url, target: '_blank', rel: 'noopener noreferrer' }, [
+              `${m.name} ↗`,
+            ]),
+            el('span', { class: 'evidence-model-tier', 'data-wide-confirmed': m.wide ? 'true' : 'false' }, [tierText]),
           ]),
-          el('span', { class: 'evidence-model-tier', 'data-wide-confirmed': m.wide ? 'true' : 'false' }, [tierText]),
           el('a', { class: 'evidence-model-app', href: m.appPath }, ['앱에서 보기']),
         ]);
       }),

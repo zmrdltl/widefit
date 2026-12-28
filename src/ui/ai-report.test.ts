@@ -49,11 +49,23 @@ describe('aiReportOf — AI 6곳 발볼 넓은 신발 추천 성적표', () => {
     expect(pcts).toEqual([...pcts].sort((a, b) => b - a));
     expect(d.top?.name).toBe('Naver AI Briefing');
     expect(d.low?.name).toBe('Gemini 3.5 Flash-Lite');
+    expect(d.mostConfirmed?.name).toBe('Claude Haiku 5.5');
+    expect(d.mostConfirmed?.wideConfirmed).toBe(Math.max(...d.rows.map((r) => r.wideConfirmed)));
+    expect(d.mostConfirmed?.wideConfirmed).toBe(8);
+    expect(d.top?.wideConfirmed).toBe(7);
     expect(d.insight).toBe(
-      '발볼 넓은 신발을 가장 자주 추천한 AI는 Naver AI Briefing(14개 중 7개, 50%)이고, 가장 적게 추천한 AI는 Gemini 3.5 Flash-Lite(13개 중 4개, 31%)예요.',
+      '이 28개 모델 안에서, 언급 모델 중 발볼 넓은 사이즈가 확인된 비율이 가장 높은 AI는 Naver AI Briefing(14개 중 7개, 50%)이고, 비율이 가장 낮은 AI는 Gemini 3.5 Flash-Lite(13개 중 4개, 31%)예요. (확인된 모델 개수는 Claude Haiku 5.5가 8개로 가장 많아요.)',
     );
+    // 빈도(절대 개수)와 비율을 섞지 않는다 — '가장 자주 추천' 표현 금지
+    expect(d.insight).not.toContain('가장 자주');
+    expect(d.insight).not.toContain('가장 적게');
+    expect(d.insight).toContain('비율이 가장 높은 AI');
+    expect(d.insight).toContain('비율이 가장 낮은 AI');
+    // 28개 표본 밖으로 일반화하지 않는다
+    expect(d.insight).toContain('이 28개 모델 안에서');
     expect(d.basisNote).toContain('모델 28개');
     expect(d.basisNote).toContain('남성 2E 기준');
+    expect(d.basisNote).toContain('표본 밖의 모델이나 AI 서비스 전체 성능을 비교한 건 아니에요');
     expect(d.basisNote).not.toContain('습니다');
   });
 
@@ -70,6 +82,7 @@ describe('aiReportOf — AI 6곳 발볼 넓은 신발 추천 성적표', () => {
     const d = aiReportOf(mock);
     expect(d.rows).toEqual([]);
     expect(d.top).toBeNull();
+    expect(d.mostConfirmed).toBeNull();
     expect(d.insight).toBe('');
   });
 });
