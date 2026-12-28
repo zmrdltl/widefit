@@ -14,6 +14,7 @@ import {
   pickDefaultStoreCardModel,
   rangeRecordCounts,
   sizeRangeBadge,
+  sizeRangeLabel,
   sizeRangeStatus,
   wideOptionCounts,
   wideOptionSummary,
@@ -736,7 +737,17 @@ describe('실제 응답 스냅샷 일반 불변조건 (측정 주가 바뀌어�
     const audit = JSON.parse(readFileSync(path.join(root, 'data', 'wide-options.json'), 'utf8')) as {
       models: Record<
         string,
-        { linkStatus?: string; evidenceScope?: string; note?: string; optionTier?: unknown; optionEvidence?: unknown }
+        {
+          options?: string[];
+          sizesMinMm?: number | null;
+          sizesMaxMm?: number | null;
+          optionRanges?: unknown;
+          linkStatus?: string;
+          evidenceScope?: string;
+          note?: string;
+          optionTier?: unknown;
+          optionEvidence?: unknown;
+        }
       >;
     };
     for (const m of live.models) {
@@ -751,12 +762,33 @@ describe('실제 응답 스냅샷 일반 불변조건 (측정 주가 바뀌어�
         expect(m.wide.optionEvidence ?? null).toBeNull();
         continue;
       }
+      expect(rec?.options ?? []).toEqual(m.wide.options);
+      expect(rec?.sizesMinMm ?? null).toBe(m.wide.sizesMinMm ?? null);
+      expect(rec?.sizesMaxMm ?? null).toBe(m.wide.sizesMaxMm ?? null);
+      expect(rec?.optionRanges ?? null).toEqual(m.wide.optionRanges ?? null);
       expect(rec?.linkStatus ?? null).toBe(m.wide.linkStatus ?? null);
       expect(rec?.evidenceScope ?? null).toBe(m.wide.evidenceScope ?? null);
       expect(rec?.note ?? null).toBe(m.wide.note ?? null);
       expect(rec?.optionTier ?? null).toEqual(m.wide.optionTier ?? null);
       expect(rec?.optionEvidence ?? null).toEqual(m.wide.optionEvidence ?? null);
     }
+  });
+
+  it('옵션별 범위 회귀: Brooks Adrenaline GTS는 KR 2E 250–300mm만 확인되고 4E 250mm는 범위 미확인이다', () => {
+    const brooks = live.models.find((m) => m.entitySlug === 'brooks-adrenaline-gts');
+    if (!brooks) return; // 다음 주 추천 목록에서 빠질 수 있어 있을 때만 검사한다
+    const wide = brooks.wide;
+    expect(wide.options).toEqual(['2E', '4E']);
+    // 2E 근거(250~300mm)가 4E로 새지 않도록 공통 범위는 비우고 옵션별 2E 범위만 둔다
+    expect(wide.sizesMinMm).toBeNull();
+    expect(wide.sizesMaxMm).toBeNull();
+    expect(wide.optionRanges).toEqual({ '2E': { minMm: 250, maxMm: 300 } });
+    // 2E 250mm는 확인 범위 안, 4E 250mm는 2E 범위를 빌려 오지 않고 미확인
+    expect(sizeRangeStatus(wide, 250, 'wide')).toBe('ok');
+    expect(sizeRangeBadge(wide, 250, 'wide')).toBe('요청 250mm는 확인 범위 안에 있어요.');
+    expect(sizeRangeStatus(wide, 250, 'extraWide')).toBe('unknown');
+    expect(sizeRangeBadge(wide, 250, 'extraWide')).toBe('사이즈 범위 확인 못 함');
+    expect(sizeRangeLabel(wide)).toBe('2E 250–300mm');
   });
 
   it('집계 정합: 근거 등급 버킷 합 = 모델 수 · 통계·답변 목록·인용 요약이 서로 맞는다', () => {

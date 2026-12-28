@@ -469,6 +469,10 @@ describe('adaptToSnapshot', () => {
     }
     const u3 = snap.unspoken.find((f) => f.id === 'u3');
     expect(u3.statement).toContain("답변 1편은 모두 2E·4E·넓은 사이즈를 언급했어요.");
+    const u2 = snap.unspoken.find((f) => f.id === 'u2');
+    // 폭 표기가 등장한 답의 수이지 모델별 폭·사이즈를 확인한 횟수가 아니라는 문구
+    expect(u2.basis).toContain('모델별 폭·사이즈를 확인한 횟수는 아니에요');
+    expect(u2.basis).toContain('일반적인 폭 안내도 포함돼요');
     const u6 = snap.unspoken.find((f) => f.id === 'u6');
     expect(u6.statement).toBe("GenRank에는 '러닝화 × 발볼'을 함께 물은 질문이 없어요.");
   });

@@ -630,7 +630,7 @@ export function adaptToSnapshot(input) {
       kind: 'confirmed',
       stat: `${shoeWideGrade}편`,
       statement: `그중 '2E·4E' 같은 폭 표기까지 꺼낸 답은 ${shoeWideGrade}편뿐이에요.`,
-      basis: `특정 모델·사이즈의 2E/4E 옵션을 짚어 준 답은 이만큼뿐이었고, 나머지는 "넓은 사이즈를 고르라"는 브랜드 단위 조언이었어요.`,
+      basis: `답 원문에 '2E·4E' 같은 폭 표기가 등장한 답의 수이며, 모델별 폭·사이즈를 확인한 횟수는 아니에요. 일반적인 폭 안내도 포함돼요.`,
     },
     {
       id: 'u3',

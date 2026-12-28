@@ -548,8 +548,12 @@
         "2E",
         "4E"
       ],
-      "sizesMinMm": 250,
-      "sizesMaxMm": 300,
+      "optionRanges": {
+        "2E": {
+          "minMm": 250,
+          "maxMm": 300
+        }
+      },
       "verified": true,
       "sourceUrl": "https://brooksrunning.com.sg/products/mens-adrenaline-gts-25",
       "checkedAt": "2026-12-25",

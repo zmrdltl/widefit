@@ -168,7 +168,7 @@ export function mountInsight(root: HTMLElement, snapshot: Snapshot): void {
       ]),
       ]),
       el('p', { class: 'insight-take' }, [
-        '그래서 한치수는 28개 모델의 발볼 넓은 사이즈를 직접 확인해서 붙였어요. 내 발을 재면 맞는 신발만 남기고, 매장에서 물어볼 문장까지 만들어 드려요.',
+        `그래서 한치수는 ${d.totalModels}개 모델의 발볼 넓은 사이즈를 직접 확인해서 붙였어요. 내 발을 재면 맞는 신발만 남기고, 매장에서 물어볼 문장까지 만들어 드려요.`,
       ]),
       el('p', { class: 'insight-source' }, sourceParts),
     ]),

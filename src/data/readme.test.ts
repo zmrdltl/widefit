@@ -83,7 +83,7 @@ describe('README — 첫 화면(도입부)에 바로 보여야 할 것', () => {
     expect(readme).toContain('8,572px(10.2화면)');
     expect(readme).toContain('공유로 저장한 측정값으로 계산했어요.');
     expect(readme).toContain('02 상단');
-    expect(readme).toContain('정적 43페이지(+영문 별칭 4·404)');
+    expect(readme).toContain('정적 45페이지(+영문 별칭 4·404)');
     expect(readme).toContain('모바일 14 · 카드 PNG 1 · 데스크톱 5');
     expect(readme).not.toContain('정적 36페이지');
     expect(readme).not.toContain('1440×1398');

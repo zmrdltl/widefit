@@ -177,6 +177,23 @@ describe('sizeRangeStatus / sizeRangeBadge — 확인 범위 비교', () => {
     expect(sizeRangeBadge(nb1080, 250, 'extraWide')).toBe('확인 범위 최소 255mm보다 요청 250mm가 작아요.');
   });
 
+  it('옵션별 범위가 2E만 있고 공통 범위가 없는 모델(브룩스)은 4E 요청에서 2E 범위를 빌려 오지 않고 미확인이다', () => {
+    // 브룩스 어드레날린 GTS: KR 2E만 250~300mm 근거, 4E는 옵션만 있고 사이즈 범위 미확인
+    const brooks = {
+      options: ['2E', '4E'],
+      sizesMinMm: null,
+      sizesMaxMm: null,
+      optionRanges: { '2E': { minMm: 250, maxMm: 300 } },
+    };
+    expect(effectiveSizeRange(brooks, 'wide')).toEqual({ minMm: 250, maxMm: 300 });
+    expect(sizeRangeStatus(brooks, 250, 'wide')).toBe('ok');
+    expect(sizeRangeBadge(brooks, 250, 'wide')).toBe('요청 250mm는 확인 범위 안에 있어요.');
+    expect(effectiveSizeRange(brooks, 'extraWide')).toEqual({ minMm: null, maxMm: null });
+    expect(sizeRangeStatus(brooks, 250, 'extraWide')).toBe('unknown');
+    expect(sizeRangeBadge(brooks, 250, 'extraWide')).toBe('사이즈 범위 확인 못 함');
+    expect(sizeRangeLabel(brooks)).toBe('2E 250–300mm');
+  });
+
   it('과거 기록·링크 접근 불가 레코드는 sizeRangeBadge가 확인 범위 안 대신 과거 기록상 Nmm 포함(실제 재고 미확인)을 쓴다', () => {
     const pastWide = {
       options: ['2E'],

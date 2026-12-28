@@ -7,8 +7,8 @@
     "weekLabel": "2026년 12월 27일 주",
     "edition": "2026-53주",
     "methodologyVersion": "7.3",
-    "fetchedAt": "2026-12-28T05:47:18.730Z",
-    "note": "GenRank.com API v2에서 2026-12-28T05:47:18.730Z에 내려받은 스냅샷입니다. 측정 주 2026-12-27(일요일 KST 시작), 방법론 7.3. 와이드 옵션 '확인 못 함'은 제조사·판매 페이지를 아직 확인하지 않은 모델입니다. 옵션·성별별 근거 레코드(optionEvidence)에 url·label·sku·checkedAt·linkStatus·tier·note를 같은 레코드로 묶었습니다."
+    "fetchedAt": "2026-12-28T06:12:26.247Z",
+    "note": "GenRank.com API v2에서 2026-12-28T06:12:26.247Z에 내려받은 스냅샷입니다. 측정 주 2026-12-27(일요일 KST 시작), 방법론 7.3. 와이드 옵션 '확인 못 함'은 제조사·판매 페이지를 아직 확인하지 않은 모델입니다. 옵션·성별별 근거 레코드(optionEvidence)에 url·label·sku·checkedAt·linkStatus·tier·note를 같은 레코드로 묶었습니다."
   },
   "questions": [
     {
@@ -1532,9 +1532,14 @@
           "2E",
           "4E"
         ],
-        "sizesMinMm": 250,
-        "sizesMaxMm": 300,
-        "optionRanges": null,
+        "sizesMinMm": null,
+        "sizesMaxMm": null,
+        "optionRanges": {
+          "2E": {
+            "minMm": 250,
+            "maxMm": 300
+          }
+        },
         "verified": true,
         "sourceKind": "third_party",
         "sourceUrl": "https://brooksrunning.com.sg/products/mens-adrenaline-gts-25",
@@ -1719,7 +1724,7 @@
       "kind": "confirmed",
       "stat": "6편",
       "statement": "그중 '2E·4E' 같은 폭 표기까지 꺼낸 답은 6편뿐이에요.",
-      "basis": "특정 모델·사이즈의 2E/4E 옵션을 짚어 준 답은 이만큼뿐이었고, 나머지는 \"넓은 사이즈를 고르라\"는 브랜드 단위 조언이었어요."
+      "basis": "답 원문에 '2E·4E' 같은 폭 표기가 등장한 답의 수이며, 모델별 폭·사이즈를 확인한 횟수는 아니에요. 일반적인 폭 안내도 포함돼요."
     },
     {
       "id": "u3",
