@@ -17,7 +17,8 @@
  *   - 빌드·테스트·커밋·배포는 워크플로가 이어서 한다. 테스트가 실패하면 main에는 커밋하지 않는다.
  */
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -124,16 +125,70 @@ export function listDataSnapshots(dir = DATA_DIR) {
   return out;
 }
 
-function parseArgs(argv) {
-  const args = { week: null, help: false };
+/**
+ * fetch-genrank가 실제로 새로 쓴 스냅샷 파일 하나만 읽어 그 파일에 요청 주차 검증을 직접 묶는다.
+ * data 폴더 전체를 다시 훑어 가장 새 스냅샷을 고르지 않는다 — 이전에 남은 다른 주 파일이 섞일 수 있다.
+ */
+export function readFetchedSnapshot(snapshotPath, options = {}) {
+  const dataDir = path.resolve(options.dataDir ?? DATA_DIR);
+  const requestedWeek = options.requestedWeek ?? null;
+  if (typeof snapshotPath !== 'string' || snapshotPath.trim().length === 0) {
+    return { ok: false, reason: 'snapshot_path_missing' };
+  }
+  const resolved = path.resolve(snapshotPath);
+  if (!resolved.startsWith(`${dataDir}${path.sep}`)) {
+    return { ok: false, reason: 'snapshot_path_outside_data', path: resolved };
+  }
+  if (!/^genrank-\d{4}-\d{2}-\d{2}\.snapshot\.json$/.test(path.basename(resolved))) {
+    return { ok: false, reason: 'snapshot_name_invalid', path: resolved };
+  }
+  let snapshot;
+  try {
+    snapshot = JSON.parse(readFileSync(resolved, 'utf8'));
+  } catch {
+    return { ok: false, reason: 'snapshot_unreadable', path: resolved };
+  }
+  const contract = validateSnapshotMeta(snapshot);
+  if (!contract.ok) {
+    return { ok: false, reason: 'candidate_invalid', detail: contract.reason, path: resolved, snapshot };
+  }
+  if (requestedWeek && snapshot.meta.weekStart !== requestedWeek) {
+    return {
+      ok: false,
+      reason: 'requested_week_mismatch',
+      requestedWeek,
+      weekStart: snapshot.meta.weekStart ?? '',
+      edition: snapshot.meta.edition ?? '',
+      path: resolved,
+      snapshot,
+    };
+  }
+  return { ok: true, reason: 'ok', path: resolved, snapshot };
+}
+
+/** CLI 인자 해석 — 값 없는 --week·--week=·알 수 없는 인자는 바로 오류(종료 코드 2)로 돌려준다. */
+export function parseArgs(argv) {
+  const args = { week: null, help: false, error: null };
+  const missingWeek = '--week 값이 비어 있어요. 예) --week 2026-12-27';
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--week') args.week = argv[++i] ?? null;
-    else if (a.startsWith('--week=')) args.week = a.slice('--week='.length);
-    else if (a === '--help' || a === '-h') args.help = true;
-    else {
-      console.error(`알 수 없는 인자: ${a}`);
-      process.exitCode = 2;
+    if (a === '--week') {
+      const value = argv[i + 1];
+      if (typeof value !== 'string' || value.trim().length === 0 || value.startsWith('-')) {
+        return { ...args, error: missingWeek };
+      }
+      args.week = value;
+      i += 1;
+    } else if (a === '--week=') {
+      return { ...args, error: missingWeek };
+    } else if (a.startsWith('--week=')) {
+      const value = a.slice('--week='.length);
+      if (value.trim().length === 0) return { ...args, error: missingWeek };
+      args.week = value;
+    } else if (a === '--help' || a === '-h') {
+      args.help = true;
+    } else {
+      return { ...args, error: `알 수 없는 인자: ${a}` };
     }
   }
   return args;
@@ -156,11 +211,16 @@ function writeStepSummary(markdown) {
 
 function main() {
   const args = parseArgs(process.argv.slice(2));
+  if (args.error) {
+    console.error(args.error);
+    process.exitCode = 2;
+    return;
+  }
   if (args.help) {
     console.log('GENRANK_API_KEY=<키> node scripts/weekly-refresh.mjs [--week YYYY-MM-DD]');
     return;
   }
-  if (args.week && !isValidWeekInput(args.week)) {
+  if (args.week !== null && !isValidWeekInput(args.week)) {
     console.error(`--week 값은 일요일 날짜(YYYY-MM-DD, 실제 달력)여야 해요: ${args.week}`);
     process.exitCode = 2;
     return;
@@ -175,31 +235,53 @@ function main() {
   }
 
   const current = JSON.parse(readFileSync(SNAPSHOT_PATH, 'utf8'));
+  // fetch-genrank가 새로 쓴 스냅샷 파일 경로 하나만 임시 파일로 받아 온다(폴더 전체 탐색 금지).
+  const tempDir = mkdtempSync(path.join(tmpdir(), 'widefit-weekly-'));
+  const snapshotPathFile = path.join(tempDir, 'fetched-snapshot-path.txt');
   const fetchArgs = [path.join(ROOT, 'scripts', 'fetch-genrank.mjs')];
   if (args.week) fetchArgs.push('--week', args.week);
-  const fetched = spawnSync(process.execPath, fetchArgs, { cwd: ROOT, stdio: 'inherit', env: process.env });
+  const fetched = spawnSync(process.execPath, fetchArgs, {
+    cwd: ROOT,
+    stdio: 'inherit',
+    env: { ...process.env, GENRANK_SNAPSHOT_PATH_FILE: snapshotPathFile },
+  });
+  let fetchedPath = null;
+  try {
+    fetchedPath = readFileSync(snapshotPathFile, 'utf8').trim() || null;
+  } catch {
+    fetchedPath = null;
+  }
+  rmSync(tempDir, { recursive: true, force: true });
   if (fetched.status !== 0) {
     writeGithubOutput({ changed: 'false', reason: 'fetch_failed' });
     process.exitCode = fetched.status ?? 1;
     return;
   }
 
-  const candidate = latestSnapshotOf(listDataSnapshots());
-  // --week로 요청한 주와 실제로 새로 받은 스냅샷의 측정 주가 다르면 바꾸지 않고 실패로 끝낸다.
-  if (args.week && !requestedWeekMatches(args.week, candidate)) {
+  const loaded = readFetchedSnapshot(fetchedPath, { requestedWeek: args.week });
+  if (!loaded.ok) {
     writeGithubOutput({
       changed: 'false',
-      reason: 'requested_week_mismatch',
-      requestedWeek: args.week,
-      weekStart: candidate?.meta?.weekStart ?? '',
-      edition: candidate?.meta?.edition ?? '',
+      reason: loaded.reason,
+      requestedWeek: args.week ?? '',
+      weekStart: loaded.snapshot?.meta?.weekStart ?? '',
+      edition: loaded.snapshot?.meta?.edition ?? '',
+      detail: loaded.detail ?? '',
     });
-    writeStepSummary(
-      `## 주간 GenRank 갱신 — 요청 주차 불일치로 중단\n- 요청한 주: ${args.week}\n- 실제로 받은 스냅샷 주: ${candidate?.meta?.weekStart ?? '—'}\n- 스냅샷을 바꾸지 않았어요.`,
-    );
+    if (loaded.reason === 'requested_week_mismatch') {
+      writeStepSummary(
+        `## 주간 GenRank 갱신 — 요청 주차 불일치로 중단\n- 요청한 주: ${args.week}\n- 실제로 받은 스냅샷 주: ${loaded.weekStart || '—'}\n- 새로 받은 스냅샷 파일의 측정 주가 요청 주와 달라 스냅샷을 바꾸지 않았어요.`,
+      );
+    } else {
+      writeStepSummary(
+        `## 주간 GenRank 갱신 — 새 스냅샷 확인 실패\n- 원인: ${loaded.reason}${loaded.detail ? ` (${loaded.detail})` : ''}\n- 새로 받은 스냅샷 파일을 확인할 수 없어 스냅샷을 바꾸지 않았어요.`,
+      );
+    }
     process.exitCode = 1;
     return;
   }
+
+  const candidate = loaded.snapshot;
   const decision = decideRefresh(current, candidate);
   if (!decision.changed) {
     writeGithubOutput({

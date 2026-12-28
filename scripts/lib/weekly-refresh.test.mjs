@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -10,6 +11,8 @@ import {
   isValidWeekInput,
   latestSnapshotOf,
   listDataSnapshots,
+  parseArgs,
+  readFetchedSnapshot,
   requestedWeekMatches,
   validEditionForWeek,
   validateSnapshotMeta,
@@ -159,6 +162,67 @@ describe('weekly-refresh — 새 주일 때만 바꾸는 판정', () => {
     });
     expect(res.status).toBe(1);
     expect(res.stderr).toContain('GENRANK_API_KEY');
+  });
+
+  it('parseArgs: 값 없는 --week · --week= · 알 수 없는 인자는 오류로 표시하고, 정상 일요일·help만 통과한다', () => {
+    expect(parseArgs(['--week', '2026-12-27'])).toEqual({ week: '2026-12-27', help: false, error: null });
+    expect(parseArgs(['--week=2026-12-27'])).toEqual({ week: '2026-12-27', help: false, error: null });
+    expect(parseArgs(['--help'])).toEqual({ week: null, help: true, error: null });
+    for (const argv of [['--week'], ['--week='], ['--week', ''], ['--week', '--help'], ['--bogus'], ['--week', '2026-12-27', '--bogus']]) {
+      const parsed = parseArgs(argv);
+      expect(parsed.error, JSON.stringify(argv)).toBeTruthy();
+    }
+  });
+
+  it('값 없는 --week · --week= · 알 수 없는 인자는 API 호출과 파일 쓰기 전에 종료 코드 2로 즉시 끝난다', () => {
+    for (const argv of [['--week'], ['--week='], ['--week', '--help'], ['--unknown']]) {
+      const res = spawnSync(process.execPath, ['scripts/weekly-refresh.mjs', ...argv], {
+        cwd: ROOT,
+        encoding: 'utf8',
+        env: { ...process.env, GENRANK_API_KEY: '' },
+      });
+      expect(res.status, JSON.stringify(argv)).toBe(2);
+      expect(res.stderr.length, JSON.stringify(argv)).toBeGreaterThan(0);
+      // 키 없음 안내(종료 코드 1)까지 가지 않았다 — 키 확인보다 먼저 끝났다
+      expect(res.stderr, JSON.stringify(argv)).not.toContain('GENRANK_API_KEY');
+    }
+  });
+
+  it('readFetchedSnapshot: 새로 받은 정확한 스냅샷 파일 하나에만 요청 주차 검증을 묶는다 (폴더 전체를 훑지 않는다)', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'widefit-fetched-'));
+    try {
+      const fetched = path.join(dir, 'genrank-2026-12-27.snapshot.json');
+      const otherNewer = path.join(dir, 'genrank-2027-01-03.snapshot.json');
+      writeFileSync(fetched, JSON.stringify(snap('2026-12-27')), 'utf8');
+      writeFileSync(otherNewer, JSON.stringify(snap('2027-01-03')), 'utf8');
+
+      // 폴더에 더 새 스냅샷이 있어도, 새로 받은 파일(12-27)만 본다
+      const ok = readFetchedSnapshot(fetched, { dataDir: dir, requestedWeek: '2026-12-27' });
+      expect(ok.ok).toBe(true);
+      expect(ok.snapshot.meta.weekStart).toBe('2026-12-27');
+      expect(ok.snapshot.meta.weekStart).not.toBe('2027-01-03');
+
+      // 요청 주차(12-20)와 새로 받은 파일의 측정 주(12-27)가 다르면 실패 — 다른 파일의 주차로 대신 통과시키지 않는다
+      const mismatch = readFetchedSnapshot(fetched, { dataDir: dir, requestedWeek: '2026-12-20' });
+      expect(mismatch.ok).toBe(false);
+      expect(mismatch.reason).toBe('requested_week_mismatch');
+      expect(mismatch.weekStart).toBe('2026-12-27');
+
+      // 경로 없음·데이터 폴더 밖·이름 이상·읽기 실패·계약 위반
+      expect(readFetchedSnapshot(null, { dataDir: dir }).reason).toBe('snapshot_path_missing');
+      expect(readFetchedSnapshot('/tmp/genrank-2026-12-27.snapshot.json', { dataDir: dir }).reason).toBe('snapshot_path_outside_data');
+      const wrongName = path.join(dir, 'other.json');
+      writeFileSync(wrongName, '{}', 'utf8');
+      expect(readFetchedSnapshot(wrongName, { dataDir: dir }).reason).toBe('snapshot_name_invalid');
+      const broken = path.join(dir, 'genrank-2026-12-20.snapshot.json');
+      writeFileSync(broken, '{not json', 'utf8');
+      expect(readFetchedSnapshot(broken, { dataDir: dir }).reason).toBe('snapshot_unreadable');
+      const invalid = path.join(dir, 'genrank-2026-12-21.snapshot.json');
+      writeFileSync(invalid, JSON.stringify({ meta: { weekStart: '2026-12-21', edition: '2026-52주' }, models: [1], questions: [1] }), 'utf8');
+      expect(readFetchedSnapshot(invalid, { dataDir: dir }).reason).toBe('candidate_invalid');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

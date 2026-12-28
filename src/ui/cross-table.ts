@@ -14,7 +14,7 @@ import {
   sizeRangeBadge,
   sizeRangeLabel,
   sizeRangeStatus,
-  sortModels,
+  sortModelsConfirmedFirst,
   WIDE_TIER_LABEL,
   wideOptionCounts,
   wideOptionSummary,
@@ -555,7 +555,8 @@ export function mountCrossTable(
         })
       : null;
     const useFilter = state.filterMine && gradeInfo !== null && result !== null;
-    const allShown = useFilter && result ? result.recommended : sortModels(base);
+    // 측정 전·'전체' 기본 목록은 발볼 넓은 사이즈가 확인된 모델(제조사 공식 등)을 먼저 보여 준다.
+    const allShown = useFilter && result ? result.recommended : sortModelsConfirmedFirst(base);
     const excluded = useFilter && result ? result.outOfRange : [];
     const hasMore = allShown.length > COLLAPSED_LIMIT;
     const shown = hasMore && !showAll ? allShown.slice(0, COLLAPSED_LIMIT) : allShown;

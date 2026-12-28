@@ -18,6 +18,7 @@ import {
   type Mat3,
   type Pt,
 } from './homography';
+import { roundMeasuredMm } from './grade';
 
 /** ISO/IEC 7810 ID-1 카드 실제 크기(mm). */
 export const CARD_LONG_MM = 85.6;
@@ -320,9 +321,10 @@ export const FOOT_LENGTH_MAX_MM = 330;
 export const FOOT_WIDTH_MIN_MM = 65;
 export const FOOT_WIDTH_MAX_MM = 140;
 
-/** 줄자로 잰 값 직접 입력(카메라 권한 거부·조명 불량 시 폴백). */
+/** 줄자로 잰 값 직접 입력(카메라 권한 거부·조명 불량 시 폴백). mm는 소수 첫째 자리로 맞춘다. */
 export function measureFromManual(entry: { lengthMm: number; widthMm: number }): MeasurementResult {
-  const { lengthMm, widthMm } = entry;
+  const lengthMm = roundMeasuredMm(entry.lengthMm);
+  const widthMm = roundMeasuredMm(entry.widthMm);
   if (!Number.isFinite(lengthMm) || !Number.isFinite(widthMm)) {
     throw new GeometryError('발 길이와 발볼(mm)을 숫자로 넣어 주세요.');
   }

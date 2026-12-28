@@ -1,12 +1,45 @@
 import { describe, expect, it } from 'vitest';
 import liveJson from '../data/snapshot.json';
 import type { Snapshot } from '../data/types';
-import { favoriteOptionLine } from './revisit';
+import { favoriteOptionLine, measurementRowText } from './revisit';
 
 const live = liveJson as unknown as Snapshot;
 const bySlug = (slug: string) => live.models.find((m) => m.entitySlug === slug)!;
 /** 2026-52주 기준선에서만 도는 고정 모델 회귀. 새 주에서는 아래 일반 불변조건만 돈다. */
 const IS_BASELINE_WEEK = live.meta.edition === '2026-52주' && live.meta.weekStart === '2026-12-20';
+
+describe('저장한 측정 한 줄 — measurementRowText', () => {
+  it('소수 첫째 자리 측정값을 그대로 보여 등급과 모순되지 않는다 (235/101.2 → 101.2mm · 2E · 넓음)', () => {
+    expect(
+      measurementRowText({
+        id: 's1',
+        at: '2026-12-28T05:00:00.000Z',
+        lengthMm: 235,
+        widthMm: 101.2,
+        sex: 'men',
+        gradeLabel: '2E · 넓음',
+        gradeCode: '2E',
+        source: 'shared',
+        weekLabel: '2026년 12월 20일 주',
+        edition: '2026-52주',
+      }),
+    ).toBe('235mm · 101.2mm · 2E · 넓음');
+    expect(
+      measurementRowText({
+        id: 's2',
+        at: '2026-12-28T05:00:00.000Z',
+        lengthMm: 235,
+        widthMm: 101,
+        sex: 'men',
+        gradeLabel: 'D · 보통',
+        gradeCode: 'D',
+        source: 'shared',
+        weekLabel: '2026년 12월 20일 주',
+        edition: '2026-52주',
+      }),
+    ).toBe('235mm · 101mm · D · 보통');
+  });
+});
 
 describe('찜한 모델 한 줄 요약 — favoriteOptionLine', () => {
   it('옵션이 없는 모델은 "발볼 넓은 사이즈" 접두를 겹치지 않고 빈 문구도 없다 [일반]', () => {

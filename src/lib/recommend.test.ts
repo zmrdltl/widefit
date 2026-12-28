@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { OptionEvidenceRecord, RecommendationModel } from '../data/types';
+import liveJson from '../data/snapshot.json';
+import type { OptionEvidenceRecord, RecommendationModel, Snapshot } from '../data/types';
 import {
   effectiveSizeRange,
   evidenceViewOf,
@@ -7,6 +8,7 @@ import {
   fitsFoot,
   footFilterSummary,
   gradeCodeFromLabel,
+  hasConfirmedWideEvidence,
   hasWideOptionForGrade,
   modelPanelView,
   parseWideOptions,
@@ -19,6 +21,7 @@ import {
   sizeRangeLabel,
   sizeRangeStatus,
   sortModels,
+  sortModelsConfirmedFirst,
   WIDE_TIER_LABEL,
   wideOptionCounts,
   wideOptionSummary,
@@ -233,6 +236,105 @@ describe('sortModels / filterModelsForFoot / partitionModelsForFoot', () => {
 
   it('AI 호명 수 내림차순, 같으면 최고 순위 오름차순', () => {
     expect(sortModels(models).map((m) => m.id)).toEqual(['tie', 'high', 'mid', 'max300', 'low']);
+  });
+
+  it('sortModelsConfirmedFirst: 발볼 넓은 사이즈가 확인된 모델(제조사 공식·판매처 참고·과거 확인)을 먼저 두고, 없음·확인 못 함은 뒤로 보낸다', () => {
+    const official = makeModel({
+      id: 'official',
+      name: '공식',
+      aiCount: 1,
+      wide: {
+        options: ['2E'],
+        sizesMinMm: null,
+        sizesMaxMm: null,
+        verified: true,
+        sourceKind: 'manufacturer',
+        sourceUrl: null,
+        checkedAt: null,
+        optionTier: { '2E': { men: 'official' } },
+      },
+    });
+    const retailer = makeModel({
+      id: 'retailer',
+      name: '판매처',
+      aiCount: 2,
+      wide: {
+        options: ['4E'],
+        sizesMinMm: null,
+        sizesMaxMm: null,
+        verified: true,
+        sourceKind: 'third_party',
+        sourceUrl: null,
+        checkedAt: null,
+        optionTier: { '4E': { men: 'retailer' } },
+      },
+    });
+    const past = makeModel({
+      id: 'past',
+      name: '과거',
+      aiCount: 2,
+      wide: {
+        options: ['2E'],
+        sizesMinMm: null,
+        sizesMaxMm: null,
+        verified: true,
+        sourceKind: 'manufacturer',
+        sourceUrl: null,
+        checkedAt: null,
+        optionTier: { '2E': { men: 'past_record' } },
+      },
+    });
+    const unconfirmed = makeModel({
+      id: 'unconfirmed',
+      name: '확인못함',
+      aiCount: 6,
+      wide: {
+        options: ['2E'],
+        sizesMinMm: null,
+        sizesMaxMm: null,
+        verified: false,
+        sourceKind: 'none',
+        sourceUrl: null,
+        checkedAt: null,
+        optionTier: { '2E': { men: 'unconfirmed' } },
+      },
+    });
+    const none = makeModel({
+      id: 'none',
+      name: '없음',
+      aiCount: 6,
+      wide: {
+        options: [],
+        sizesMinMm: null,
+        sizesMaxMm: null,
+        verified: true,
+        sourceKind: 'manufacturer',
+        sourceUrl: null,
+        checkedAt: null,
+      },
+    });
+    const ordered = sortModelsConfirmedFirst([none, unconfirmed, past, retailer, official]);
+    expect(ordered.map((m) => m.id)).toEqual(['past', 'retailer', 'official', 'none', 'unconfirmed']);
+    expect(ordered.map(hasConfirmedWideEvidence)).toEqual([true, true, true, false, false]);
+  });
+
+  it('sortModelsConfirmedFirst: 실제 스냅샷에서 확인 모델이 모두 앞에 오고, 각 그룹 안은 기존 정렬 순서를 지킨다 [일반]', () => {
+    const snap = liveJson as unknown as Snapshot;
+    const ordered = sortModelsConfirmedFirst(snap.models);
+    expect(ordered.length).toBe(snap.models.length);
+    const firstUnconfirmed = ordered.findIndex((m) => !hasConfirmedWideEvidence(m));
+    expect(firstUnconfirmed).toBeGreaterThan(0);
+    expect(ordered.slice(firstUnconfirmed).every((m) => !hasConfirmedWideEvidence(m))).toBe(true);
+    // 그룹 안 상대 순서는 기존 sortModels와 같다
+    const base = sortModels(snap.models);
+    expect(ordered.slice(0, firstUnconfirmed).map((m) => m.id)).toEqual(
+      base.filter(hasConfirmedWideEvidence).map((m) => m.id),
+    );
+    expect(ordered.slice(firstUnconfirmed).map((m) => m.id)).toEqual(
+      base.filter((m) => !hasConfirmedWideEvidence(m)).map((m) => m.id),
+    );
+    // 첫 행은 발볼 넓은 사이즈가 확인된 모델이다
+    expect(hasConfirmedWideEvidence(ordered[0]!)).toBe(true);
   });
 
   it('남성 wide 등급이면 와이드 옵션 모델만 남긴다', () => {

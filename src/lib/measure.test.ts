@@ -226,13 +226,16 @@ describe('수동 보정·직접 입력', () => {
     expect(base.source).toBe('photo');
   });
 
-  it('measureFromManual 은 줄자 입력을 그대로 쓰고 비율을 계산한다', () => {
+  it('measureFromManual 은 줄자 입력을 소수 첫째 자리로 맞춰 쓰고 비율을 계산한다', () => {
     const r = measureFromManual({ lengthMm: 265, widthMm: 100 });
     expect(r.source).toBe('manual');
     expect(r.lengthMm).toBe(265);
     expect(r.widthMm).toBe(100);
     expect(r.ratioPct).toBeCloseTo((100 / 265) * 100, 6);
     expect(r.rectified).toBeNull();
+    // 소수 둘째 자리 이하는 첫째 자리로 맞춘다(101.04 → 101, 101.24 → 101.2)
+    expect(measureFromManual({ lengthMm: 235, widthMm: 101.04 }).widthMm).toBe(101);
+    expect(measureFromManual({ lengthMm: 235, widthMm: 101.24 }).widthMm).toBe(101.2);
   });
 
   it('0 이하 입력은 GeometryError', () => {

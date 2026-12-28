@@ -18,6 +18,7 @@ import {
   type StorageLike,
   type StoreData,
 } from './storage';
+import { classifyWidth } from './grade';
 
 class MemoryStorage implements StorageLike {
   map = new Map<string, string>();
@@ -445,6 +446,39 @@ describe('storage — 새 주 측정 비교 (diffSeen)', () => {
     expect(shouldReplaceSeen({ ...mk('2026-52주', ['a'], ['a']), weekStart: '' }, mk('2026-52주', ['a'], ['a']))).toBe(true);
     // edition까지 깨진 저장값은 invalid — 옮기지 않는다
     expect(shouldReplaceSeen({ edition: '2026-53', weekLabel: '', weekStart: '', modelIds: ['a'], wideYesIds: ['a'], at: '' }, mk('2026-53주', ['a'], ['a']))).toBe(false);
+  });
+
+  it('측정 기록은 소수 첫째 자리 정밀도를 보존하고 공유 저장 출처(source: shared)를 남긴다 — revisit 재계산에서 등급이 뒤집히지 않는다', () => {
+    const wide = addMeasurement(
+      emptyStore(),
+      measurementInput({ lengthMm: 235, widthMm: 101.2, gradeLabel: '2E · 넓음', gradeCode: '2E', source: 'shared' }),
+      { id: 's1', now: new Date('2026-12-28T05:00:00Z') },
+    );
+    expect(wide.record.lengthMm).toBe(235);
+    expect(wide.record.widthMm).toBe(101.2);
+    expect(wide.record.source).toBe('shared');
+    expect(classifyWidth(wide.record.lengthMm, wide.record.widthMm, wide.record.sex).grade).toBe('wide');
+    expect(classifyWidth(wide.record.lengthMm, wide.record.widthMm, wide.record.sex).label).toBe('2E · 넓음');
+
+    // 235/101.04는 101.0(보통)로 저장되고, 가까운 101.2와 서로 다른 기록으로 남는다
+    const standard = addMeasurement(
+      wide.data,
+      measurementInput({ lengthMm: 235, widthMm: 101.04, gradeLabel: 'D · 보통', gradeCode: 'D', source: 'shared' }),
+      { id: 's2', now: new Date('2026-12-28T05:01:00Z') },
+    );
+    expect(standard.record.widthMm).toBe(101);
+    expect(standard.data.measurements.length).toBe(2);
+    expect(classifyWidth(standard.record.lengthMm, standard.record.widthMm, standard.record.sex).grade).toBe('standard');
+
+    // 저장 공간이 막히면 writeStore가 false — onSaveShared 성공 배지 차단의 근거
+    const failing: StorageLike = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+      removeItem: () => {},
+    };
+    expect(writeStore(wide.data, failing)).toBe(false);
   });
 
   it('날짜 표기 — KST 12월 27일 18:42', () => {

@@ -6,6 +6,7 @@
 import type { RecommendationModel } from '../data/types';
 import type { GradeResult, Sex } from './grade';
 import {
+  formatMeasuredMm,
   GRADE_BOUNDARY_CARD_NOTE,
   gradeBoundary,
   needsWideOption,
@@ -109,7 +110,7 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
     };
   }
 
-  const measurementLine = `발 ${Math.round(measurement.lengthMm)}mm · 발볼 ${Math.round(measurement.widthMm)}mm · ${grade.label}`;
+  const measurementLine = `발 ${formatMeasuredMm(measurement.lengthMm)}mm · 발볼 ${formatMeasuredMm(measurement.widthMm)}mm · ${grade.label}`;
   const [sizeA, sizeB] = suggestShoeSizes(measurement.lengthMm);
   const sizeLine = `신발 사이즈 후보 ${sizeA} / ${sizeB}mm`;
   // 사진(또는 데모 사진) 추정값이 등급 경계에 걸칠 때만 작은 한 줄을 남긴다. 줄자 직접 입력에는 넣지 않는다.

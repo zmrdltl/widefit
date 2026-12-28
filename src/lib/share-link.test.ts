@@ -6,10 +6,14 @@ import {
   cleanShareModelSlug,
   formatShareMm,
   isReadOnlyShareMode,
+  MANUAL_MEASURE_NOTE,
   parseShareParams,
   roundShareMm,
+  SAVED_PHOTO_MEASURE_NOTE,
+  savedMeasureNote,
   SHARED_MEASURE_NOTE,
   SHARED_READONLY_MODE,
+  SHARED_SAVED_MEASURE_NOTE,
   SHARED_SAVE_LABEL,
   shouldAutoSaveMeasurement,
 } from './share-link';
@@ -176,6 +180,30 @@ describe('share-link — 내 발 측정 결과 공유 링크', () => {
     expect(SHARED_MEASURE_NOTE).toBe('공유된 측정값으로 계산했어요.');
     expect(SHARED_MEASURE_NOTE).not.toContain('줄자로 직접 잰');
     expect(SHARED_SAVE_LABEL).toBe('이 결과 내 기록에 저장');
+    // 저장한 기록의 출처별 안내 — 공유로 저장한 값은 '줄자로 직접 잰 값'이 아니라 공유 저장값이라고 밝힌다
+    expect(SHARED_SAVED_MEASURE_NOTE).toBe('공유로 저장한 측정값으로 계산했어요.');
+    expect(savedMeasureNote('shared')).toBe(SHARED_SAVED_MEASURE_NOTE);
+    expect(savedMeasureNote('shared')).not.toContain('줄자로 직접 잰');
+    expect(savedMeasureNote('manual')).toBe(MANUAL_MEASURE_NOTE);
+    expect(savedMeasureNote('photo')).toBe(SAVED_PHOTO_MEASURE_NOTE);
+    expect(savedMeasureNote('demo')).toBe(SAVED_PHOTO_MEASURE_NOTE);
+    expect(savedMeasureNote(undefined)).toBe(MANUAL_MEASURE_NOTE);
+  });
+
+  it('소수 두 자리 입력 235/101.04는 101(보통)로, 235/101.2는 101.2(넓음)로 각각 일관되게 정리된다', () => {
+    // 101.04 → 소수 첫째 자리 101.0 → 보통(D). 101.2는 그대로 넓음(2E)
+    expect(classifyWidth(235, 101.04, 'men').grade).toBe('standard');
+    expect(classifyWidth(235, 101.04, 'men').grade).toBe(classifyWidth(235, 101, 'men').grade);
+    expect(buildShareQuery({ lengthMm: 235, widthMm: 101.04, sex: 'men' })).toBe('len=235&width=101&gender=m');
+    expect(buildShareQuery({ lengthMm: 235, widthMm: 101.2, sex: 'men' })).toBe('len=235&width=101.2&gender=m');
+    const q04 = buildShareQuery({ lengthMm: 235, widthMm: 101.04, sex: 'men' })!;
+    const back04 = parseShareParams(`?${q04}`)!;
+    expect(back04.widthMm).toBe(101);
+    expect(classifyWidth(back04.lengthMm, back04.widthMm, back04.sex).grade).toBe('standard');
+    const q2 = buildShareQuery({ lengthMm: 235, widthMm: 101.2, sex: 'men' })!;
+    const back2 = parseShareParams(`?${q2}`)!;
+    expect(back2.widthMm).toBe(101.2);
+    expect(classifyWidth(back2.lengthMm, back2.widthMm, back2.sex).grade).toBe('wide');
   });
 
   it('모델 slug는 안전한 글자(한글·영문·숫자·하이픈·밑줄·점)의 200자 이하만 받는다', () => {

@@ -525,6 +525,27 @@ describe('buildStoreCard — 등급 경계일 때만 남기는 작은 한 줄', 
     expect(card.boundaryNote).toBeNull();
     expect(card.plainText).not.toContain('사진 추정값');
   });
+
+  it('매장 카드 측정값 줄도 소수 첫째 자리를 그대로 보여 등급과 모순되지 않는다 (235/101.2 → 발볼 101.2mm · 2E · 넓음)', () => {
+    const card = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 235, widthMm: 101.2 }),
+      grade: classifyWidth(235, 101.2, 'men'),
+      model: model('ASICS Novablast 6', ['2E'], { min: 250, max: 290 }),
+      alternate: null,
+      mock: false,
+    });
+    expect(card.measurementLine).toBe('발 235mm · 발볼 101.2mm · 2E · 넓음');
+    expect(card.plainText).toContain('발 235mm · 발볼 101.2mm · 2E · 넓음');
+    // 235/101.04 → 101mm · D · 보통으로 일치
+    const standard = buildStoreCard({
+      measurement: measureFromManual({ lengthMm: 235, widthMm: 101.04 }),
+      grade: classifyWidth(235, 101.04, 'men'),
+      model: null,
+      alternate: null,
+      mock: false,
+    });
+    expect(standard.measurementLine).toBe('발 235mm · 발볼 101mm · D · 보통');
+  });
 });
 
 describe('footWidthLegend — 선택한 성별 발볼 표기 안내', () => {

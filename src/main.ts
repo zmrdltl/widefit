@@ -4,7 +4,7 @@ import type { RecommendationModel, Snapshot } from './data/types';
 import type { GradeResult, Sex } from './lib/grade';
 import { needsWideOption, suggestShoeSizes } from './lib/grade';
 import type { MeasurementResult } from './lib/measure';
-import { partitionModelsForFoot, pickDefaultStoreCardModel, sortModels, modelPanelView, type FootFitSpec } from './lib/recommend';
+import { partitionModelsForFoot, pickDefaultStoreCardModel, sortModelsConfirmedFirst, modelPanelView, type FootFitSpec } from './lib/recommend';
 import {
   addCard,
   addMeasurement,
@@ -200,13 +200,14 @@ if (state.route.modelSlug && activeModel()) {
 }
 
 // ── 상태 저장 ──────────────────────────────────────────
-function persist(): void {
-  writeStore(state.store, storage);
+/** localStorage에 실제로 썼는지 돌려준다 — 저장 실패 배지가 잘못 뜨지 않게 호출부가 결과를 본다. */
+function persist(): boolean {
+  return writeStore(state.store, storage);
 }
 
-function applyStore(next: StoreData): void {
+function applyStore(next: StoreData): boolean {
   state.store = next;
-  persist();
+  return persist();
 }
 
 // ── 뷰 ────────────────────────────────────────────────
@@ -252,7 +253,7 @@ function visibleModels(grade: GradeResult | null, measurement: MeasurementResult
 function reconcileSelection(): void {
   const visible = state.filterMine
     ? visibleModels(state.grade, state.measurement)
-    : sortModels(snapshot.models);
+    : sortModelsConfirmedFirst(snapshot.models);
   if (!state.measurement) {
     // 측정 전에는 주소로 지정된 모델만 선택 상태로 둔다.
     const routed = activeModel();
@@ -632,7 +633,7 @@ function renderRoutePanel(): void {
 // ── 렌더 ───────────────────────────────────────────────
 const revisitView = mountRevisit(qs(document, '#revisit-root'), {
   onApplyMeasurement: (m: StoredMeasurement) => {
-    measureView.applySaved({ lengthMm: m.lengthMm, widthMm: m.widthMm, sex: m.sex });
+    measureView.applySaved({ lengthMm: m.lengthMm, widthMm: m.widthMm, sex: m.sex, source: m.source });
     document.getElementById('measure')?.scrollIntoView({ block: 'start' });
   },
   onSelectModel: (modelId) => {
@@ -826,13 +827,17 @@ const measureView = mountMeasureView(qs(document, '#measure-root'), {
       sex: state.grade.sex,
       gradeLabel: state.grade.label,
       gradeCode: state.grade.gradeCode,
-      source: 'manual',
+      source: 'shared',
       weekLabel: snapshot.meta.weekLabel,
       edition: snapshot.meta.edition,
     });
-    applyStore(res.data);
-    render();
-    return true;
+    // 실제로 localStorage에 쓰였을 때만 성공(true)을 돌려준다 — 저장 실패인데 성공 배지가 뜨지 않게.
+    const ok = writeStore(res.data, storage);
+    if (ok) {
+      state.store = res.data;
+      render();
+    }
+    return ok;
   },
 });
 

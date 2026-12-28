@@ -41,6 +41,14 @@ const RUNNING_CATEGORY_KEY = 'products-sports-running';
 const RUNNING_CATEGORY_NAME = '러닝화 및 러닝 장비';
 const KNOWN_WIDE_SLUG = 'fashion-shoes-best-wide-feet';
 
+/** 주간 갱신 스크립트가 새로 쓴 스냅샷 파일 경로 하나만 받을 수 있게 경로 파일에 적는다(선택). */
+async function reportSnapshotPath(snapshotPath) {
+  const pathFile = process.env.GENRANK_SNAPSHOT_PATH_FILE;
+  if (typeof pathFile === 'string' && pathFile.trim().length > 0) {
+    await writeFile(pathFile, snapshotPath, 'utf8');
+  }
+}
+
 function printHelp() {
   console.log(`한치수 GenRank 수집 스크립트
 
@@ -261,6 +269,7 @@ async function main() {
     const snapshot = await buildSnapshotFromRaw(raw, outDir);
     const snapshotPath = path.join(outDir, `genrank-${snapshot.meta.weekStart}.snapshot.json`);
     await writeFile(snapshotPath, JSON.stringify(snapshot, null, 2) + '\n', 'utf8');
+    await reportSnapshotPath(snapshotPath);
     printSummary(snapshot, snapshotPath, outDir);
     return;
   }
@@ -388,6 +397,7 @@ async function main() {
   const snapshot = await buildSnapshotFromRaw(raw, outDir);
   const snapshotPath = path.join(outDir, `genrank-${weekStart}.snapshot.json`);
   await writeFile(snapshotPath, JSON.stringify(snapshot, null, 2) + '\n', 'utf8');
+  await reportSnapshotPath(snapshotPath);
 
   // 7) 요약
   printSummary(snapshot, snapshotPath, outDir);

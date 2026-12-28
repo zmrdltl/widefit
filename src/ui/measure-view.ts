@@ -7,7 +7,9 @@ import { createDemoScene } from '../lib/demo-scene';
 import {
   chartLookupLengthMm,
   classifyWidth,
+  formatMeasuredMm,
   photoReferenceNote,
+  roundMeasuredMm,
   type GradeResult,
   type Sex,
 } from '../lib/grade';
@@ -24,7 +26,14 @@ import {
   type MeasurementResult,
 } from '../lib/measure';
 import { qs, qsa } from './dom';
-import { isReadOnlyShareMode, SHARED_MEASURE_NOTE, SHARED_READONLY_MODE, SHARED_SAVE_LABEL } from '../lib/share-link';
+import {
+  isReadOnlyShareMode,
+  savedMeasureNote,
+  SHARED_MEASURE_NOTE,
+  SHARED_READONLY_MODE,
+  SHARED_SAVE_LABEL,
+} from '../lib/share-link';
+import type { MeasurementSource } from '../lib/storage';
 
 export interface MeasureChange {
   measurement: MeasurementResult | null;
@@ -40,7 +49,7 @@ export interface MeasureViewHandle {
   /** 첫 화면의 '데모 사진으로 바로 해보기' 버튼에서 호출 */
   startDemo: () => void;
   /** 저장해 둔 측정 숫자로 다시 보기 (내 기록에서 불러올 때) */
-  applySaved: (input: { lengthMm: number; widthMm: number; sex: Sex }) => void;
+  applySaved: (input: { lengthMm: number; widthMm: number; sex: Sex; source?: MeasurementSource }) => void;
   /** 공유 링크로 연 측정값 — 조회 전용 모드라서 개인 이력에 자동 저장하지 않는다 */
   applyShared: (input: { lengthMm: number; widthMm: number; sex: Sex }) => void;
 }
@@ -192,6 +201,10 @@ interface State {
   grade: GradeResult | null;
   errorHint: string | null;
   demoTruth: { lengthMm: number; widthMm: number } | null;
+  /** 저장 기록에서 불러온 측정값이면 그 출처 — 공유로 저장한 값을 '줄자로 직접 잰 값'으로 단정하지 않는다 */
+  savedSource: MeasurementSource | null;
+  /** '다시 오면 이어서'에서 저장 기록을 불러온 화면인지 — 이미 저장한 공유값에 저장 버튼을 다시 보이지 않는다 */
+  savedFromRevisit: boolean;
 }
 
 function defaultHandles(w: number, h: number): { card: CardQuad; foot: FootLandmarks } {
@@ -266,6 +279,8 @@ export function mountMeasureView(
     grade: null,
     errorHint: null,
     demoTruth: null,
+    savedSource: null,
+    savedFromRevisit: false,
   };
 
   let dragKey: HandleKey | null = null;
@@ -371,8 +386,8 @@ export function mountMeasureView(
       };
       const lWid = mid(foot.ballInner, foot.ballOuter);
       const labels: Array<{ p: Pt; text: string }> = [
-        { p: { x: lLen.x + 34 * s, y: lLen.y }, text: `${Math.round(state.measurement.lengthMm)}mm` },
-        { p: { x: lWid.x, y: lWid.y - 22 * s }, text: `${Math.round(state.measurement.widthMm)}mm` },
+        { p: { x: lLen.x + 34 * s, y: lLen.y }, text: `${formatMeasuredMm(state.measurement.lengthMm)}mm` },
+        { p: { x: lWid.x, y: lWid.y - 22 * s }, text: `${formatMeasuredMm(state.measurement.widthMm)}mm` },
       ];
       ctx.font = `${ctxFontWeight} ${14 * s}px Pretendard, "Noto Sans KR", sans-serif`;
       for (const l of labels) {
@@ -448,9 +463,18 @@ export function mountMeasureView(
       }
     }
 
+    // 등급 분류·저장·표시가 모두 같은 소수 첫째 자리 정밀도를 쓰도록 계산 경계에서 먼저 맞춘다.
     let measurement: MeasurementResult | null = null;
     if (state.base) {
-      measurement = state.mode === 'manual' || isReadOnlyShareMode(state.mode) ? state.base : applyFineAdjust(state.base, state.adjust);
+      const adjusted = state.mode === 'manual' || isReadOnlyShareMode(state.mode) ? state.base : applyFineAdjust(state.base, state.adjust);
+      const lengthMm = roundMeasuredMm(adjusted.lengthMm);
+      const widthMm = roundMeasuredMm(adjusted.widthMm);
+      measurement = {
+        ...adjusted,
+        lengthMm,
+        widthMm,
+        ratioPct: (widthMm / lengthMm) * 100,
+      };
     }
     // 보통 범위를 벗어난 값(발볼 ≥ 길이, 150/150·1/150·340/150 같은 값)은 등급·추천·매장 카드를 만들지 않고 안내만 보여 준다.
     let usable: MeasurementResult | null = null;
@@ -478,6 +502,8 @@ export function mountMeasureView(
     state.base = null;
     state.adjust = { lengthDeltaMm: 0, widthDeltaMm: 0 };
     state.demoTruth = null;
+    state.savedSource = null;
+    state.savedFromRevisit = false;
     sharedSaved = false;
     sliderLength.value = '0';
     sliderWidth.value = '0';
@@ -491,20 +517,19 @@ export function mountMeasureView(
 
   /** 기준 발볼 값 표시 — 정수면 그대로, 소수면 첫째 자리까지 (예: 103.2mm). */
   function basisMmText(value: number): string {
-    const r = Math.round(value * 10) / 10;
-    return Number.isInteger(r) ? String(r) : r.toFixed(1);
+    return formatMeasuredMm(value);
   }
 
   function gradeDetailText(measurement: MeasurementResult, grade: GradeResult, codes: string[]): string {
     const t = grade.thresholds;
-    const len = Math.round(measurement.lengthMm);
+    const lenText = formatMeasuredMm(measurement.lengthMm);
     // 차트 범위 밖이면 실제 조회에 쓴 clamped 길이(예: 320mm → 300mm)를 기준 발볼 값에 표기한다.
-    const refLenText = grade.chartClamped ? basisMmText(chartLookupLengthMm(measurement.lengthMm, grade.sex)) : String(len);
+    const refLenText = grade.chartClamped ? basisMmText(chartLookupLengthMm(measurement.lengthMm, grade.sex)) : lenText;
     const prefix =
       grade.chartClamped === 'over'
-        ? `${len}mm는 차트 상한 ${grade.chartMaxLengthMm}mm를 넘어 ${grade.chartMaxLengthMm}mm 기준값으로 계산했어요. `
+        ? `${lenText}mm는 차트 상한 ${grade.chartMaxLengthMm}mm를 넘어 ${grade.chartMaxLengthMm}mm 기준값으로 계산했어요. `
         : grade.chartClamped === 'under'
-          ? `${len}mm는 차트 하한 ${grade.chartMinLengthMm}mm보다 짧아 ${grade.chartMinLengthMm}mm 기준값으로 계산했어요. `
+          ? `${lenText}mm는 차트 하한 ${grade.chartMinLengthMm}mm보다 짧아 ${grade.chartMinLengthMm}mm 기준값으로 계산했어요. `
           : '';
     const ref =
       `${prefix}${refLenText}mm 기준 발볼 값은 ` +
@@ -523,8 +548,8 @@ export function mountMeasureView(
     const { measurement, grade, mode, errorHint } = state;
     const reading = mode !== 'idle';
 
-    out.length.textContent = measurement ? String(Math.round(measurement.lengthMm)) : '—';
-    out.width.textContent = measurement ? String(Math.round(measurement.widthMm)) : '—';
+    out.length.textContent = measurement ? formatMeasuredMm(measurement.lengthMm) : '—';
+    out.width.textContent = measurement ? formatMeasuredMm(measurement.widthMm) : '—';
 
     if (measurement && grade) {
       out.grade.hidden = false;
@@ -539,8 +564,9 @@ export function mountMeasureView(
 
     if (measurement && isReadOnlyShareMode(mode)) {
       // 공유 링크로 연 화면 — 사진 추정인지 줄자 값인지 공유 링크만으로 단정하지 않는다.
+      // '다시 오면 이어서'에서 공유 저장 기록을 다시 열었으면 그 출처를 정확히 밝힌다.
       out.uncertainty.hidden = false;
-      out.uncertainty.textContent = SHARED_MEASURE_NOTE;
+      out.uncertainty.textContent = state.savedFromRevisit ? savedMeasureNote(state.savedSource) : SHARED_MEASURE_NOTE;
     } else if (measurement && (mode === 'photo' || mode === 'demo')) {
       out.uncertainty.hidden = false;
       out.uncertainty.textContent = photoReferenceNote(
@@ -549,7 +575,7 @@ export function mountMeasureView(
       );
     } else if (measurement && mode === 'manual') {
       out.uncertainty.hidden = false;
-      out.uncertainty.textContent = '줄자로 직접 잰 값을 그대로 계산했어요.';
+      out.uncertainty.textContent = state.savedFromRevisit ? savedMeasureNote(state.savedSource) : '줄자로 직접 잰 값을 그대로 계산했어요.';
     } else {
       out.uncertainty.hidden = true;
       out.uncertainty.textContent = '';
@@ -584,7 +610,8 @@ export function mountMeasureView(
     const canShare = Boolean(measurement && grade);
     out.shareRow.hidden = !canShare;
     // 공유 링크 조회 전용 모드일 때만 '이 결과 내 기록에 저장' 버튼을 보여 준다.
-    const showSaveShared = canShare && isReadOnlyShareMode(mode);
+    // '다시 오면 이어서'에서 이미 저장한 공유값을 다시 열었을 때는 이미 저장된 값이라 버튼을 숨긴다.
+    const showSaveShared = canShare && isReadOnlyShareMode(mode) && !state.savedFromRevisit;
     out.saveShared.hidden = !showSaveShared;
     out.saveShared.textContent = sharedSaved ? '내 기록에 저장됨' : SHARED_SAVE_LABEL;
     out.saveShared.disabled = sharedSaved;
@@ -636,6 +663,8 @@ export function mountMeasureView(
     state.adjust = { lengthDeltaMm: 0, widthDeltaMm: 0 };
     state.manual = null;
     state.demoTruth = scene.truth;
+    state.savedSource = null;
+    state.savedFromRevisit = false;
     sliderLength.value = '0';
     sliderWidth.value = '0';
     canvas.width = state.srcW;
@@ -665,6 +694,8 @@ export function mountMeasureView(
       state.adjust = { lengthDeltaMm: 0, widthDeltaMm: 0 };
       state.manual = null;
       state.demoTruth = null;
+      state.savedSource = null;
+      state.savedFromRevisit = false;
       sliderLength.value = '0';
       sliderWidth.value = '0';
       canvas.width = off.width;
@@ -712,6 +743,9 @@ export function mountMeasureView(
     updateReadout();
     if (ok) {
       out.shareStatus.textContent = '이 결과를 내 기록에 저장했어요. "다시 오면 이어서"에서 다시 볼 수 있어요.';
+    } else {
+      // 저장 공간이 막혀 실제로 쓰지 못했으면 성공 배지('내 기록에 저장됨')를 띄우지 않고 실패를 알린다.
+      out.shareStatus.textContent = '이 기기 저장 공간이 막혀 기록에 저장하지 못했어요. 브라우저 저장 공간을 비운 뒤 다시 눌러 주세요.';
     }
   });
 
@@ -757,6 +791,8 @@ export function mountMeasureView(
     state.mode = 'manual';
     state.manual = { lengthMm, widthMm };
     state.adjust = { lengthDeltaMm: 0, widthDeltaMm: 0 };
+    state.savedSource = null;
+    state.savedFromRevisit = false;
     sliderLength.value = '0';
     sliderWidth.value = '0';
     showEmpty();
@@ -810,13 +846,18 @@ export function mountMeasureView(
   // 첫 렌더
   updateReadout();
 
-  function applySaved(input: { lengthMm: number; widthMm: number; sex: Sex }): void {
-    sharedSaved = false;
+  function applySaved(input: { lengthMm: number; widthMm: number; sex: Sex; source?: MeasurementSource }): void {
+    const fromShared = input.source === 'shared';
+    // 공유로 저장한 기록은 조회 전용(자동 저장 없음)으로 다시 열고, 출처 안내를 '공유로 저장한 측정값'으로 보여 준다.
+    state.mode = fromShared ? SHARED_READONLY_MODE : 'manual';
+    state.savedSource = input.source ?? 'manual';
+    state.savedFromRevisit = true;
+    sharedSaved = fromShared;
+    out.shareStatus.textContent = '';
     state.sex = input.sex;
     for (const radio of qsa<HTMLInputElement>(root, 'input[name="sex"]')) {
       radio.checked = radio.value === input.sex;
     }
-    state.mode = 'manual';
     state.manual = { lengthMm: input.lengthMm, widthMm: input.widthMm };
     state.adjust = { lengthDeltaMm: 0, widthDeltaMm: 0 };
     sliderLength.value = '0';
@@ -829,6 +870,8 @@ export function mountMeasureView(
   /** 공유 링크로 연 측정값 — 조회 전용(shared) 모드라서 onChange를 불러도 자동 저장하지 않는다. */
   function applyShared(input: { lengthMm: number; widthMm: number; sex: Sex }): void {
     sharedSaved = false;
+    state.savedSource = null;
+    state.savedFromRevisit = false;
     state.sex = input.sex;
     for (const radio of qsa<HTMLInputElement>(root, 'input[name="sex"]')) {
       radio.checked = radio.value === input.sex;

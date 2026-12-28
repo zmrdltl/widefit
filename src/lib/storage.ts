@@ -8,13 +8,13 @@
  */
 
 import { classifyEdition, type EditionRelation } from './edition';
-import type { Sex } from './grade';
+import { roundMeasuredMm, type Sex } from './grade';
 
 export const STORE_KEY = 'hanchisu.v1';
 export const MAX_MEASUREMENTS = 5;
 export const MAX_CARDS = 6;
 
-export type MeasurementSource = 'photo' | 'demo' | 'manual';
+export type MeasurementSource = 'photo' | 'demo' | 'manual' | 'shared';
 
 export interface StoredMeasurement {
   id: string;
@@ -189,8 +189,9 @@ export function addMeasurement(
 ): { data: StoreData; record: StoredMeasurement; previous: StoredMeasurement | null } {
   const now = opts.now ?? new Date();
   const at = now.toISOString();
-  const lengthMm = Math.round(input.lengthMm);
-  const widthMm = Math.round(input.widthMm);
+  // 등급 분류·화면 표시와 같은 소수 첫째 자리 정밀도로 저장한다(101.2mm가 101mm로 깎여 등급이 뒤집히지 않게).
+  const lengthMm = roundMeasuredMm(input.lengthMm);
+  const widthMm = roundMeasuredMm(input.widthMm);
   const last = data.measurements[0] ?? null;
   if (last && last.lengthMm === lengthMm && last.widthMm === widthMm && last.sex === input.sex) {
     const record: StoredMeasurement = {

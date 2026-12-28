@@ -4,11 +4,13 @@ import {
   classifyWidth,
   DEFAULT_LENGTH_TOLERANCE_MM,
   DEFAULT_WIDTH_TOLERANCE_MM,
+  formatMeasuredMm,
   gradeBoundary,
   interpolateThresholds,
   needsWideOption,
   photoReferenceNote,
   resolveBoundaryTolerances,
+  roundMeasuredMm,
   suggestShoeSizes,
   WIDTH_CHARTS,
 } from './grade';
@@ -77,6 +79,25 @@ describe('classifyWidth — 뉴발란스 폭 차트 기준', () => {
     expect(g.deltaFromStandardMm).toBeCloseTo(3, 6);
     expect(g.ratioPct).toBeCloseTo((107 / 270) * 100, 6);
     expect(g.sourceUrl).toBe(WIDTH_CHARTS.men.sourceUrl);
+  });
+
+  it('분류 전에 소수 첫째 자리로 맞춘다 — 235/101.04는 101과 같은 보통(D), 235/101.2는 넓음(2E)', () => {
+    expect(classifyWidth(235, 101.04, 'men').grade).toBe('standard');
+    expect(classifyWidth(235, 101.04, 'men').grade).toBe(classifyWidth(235, 101, 'men').grade);
+    expect(classifyWidth(235, 101.2, 'men').grade).toBe('wide');
+    expect(classifyWidth(235, 101.04, 'men').deltaFromStandardMm).toBeCloseTo(2, 6);
+    // 발 길이 소수도 같은 정밀도로 보간·차트 판정한다
+    expect(classifyWidth(270.04, 107, 'men').thresholds).toEqual(classifyWidth(270, 107, 'men').thresholds);
+    expect(roundMeasuredMm(101.04)).toBe(101);
+    expect(roundMeasuredMm(101.2)).toBe(101.2);
+    expect(formatMeasuredMm(101.2)).toBe('101.2');
+    expect(formatMeasuredMm(101.0)).toBe('101');
+    expect(formatMeasuredMm(101.25)).toBe('101.3');
+    // 270.04mm → 270mm 기준 보간 → 제안 사이즈도 270/275
+    expect(suggestShoeSizes(270.04)).toEqual([270, 275]);
+    expect(suggestShoeSizes(235)).toEqual([235, 240]);
+    // gradeBoundary도 같은 정밀도로 본다
+    expect(gradeBoundary(235, 101.04, 'men', 0).gapMm).toBe(gradeBoundary(235, 101, 'men', 0).gapMm);
   });
 });
 

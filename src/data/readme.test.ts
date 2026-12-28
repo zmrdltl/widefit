@@ -77,9 +77,17 @@ describe('README — 첫 화면(도입부)에 바로 보여야 할 것', () => {
     expect(readme).toContain('이 결과 내 기록에 저장');
     expect(readme).toContain('235/101.2');
     expect(readme).toContain('/widefit/brand/nike/');
-    expect(readme).toContain('AI 추천 28개 중 내 넓음(2E) 발에 맞는 신발 13개');
-    expect(readme).toContain('1440×1398');
-    expect(readme).toContain('8,392px(9.9화면)');
+    expect(readme).toContain('AI 추천 28개 중 내 넓음(2E) 발 기준 후보 13개 · 사이즈 범위 확인 5개, 나머지 8개는 매장에서 확인');
+    expect(readme).toContain('매장 확인 후보 8개 (사이즈 범위 미확인)');
+    expect(readme).toContain('1440×1454');
+    expect(readme).toContain('8,572px(10.2화면)');
+    expect(readme).toContain('공유로 저장한 측정값으로 계산했어요.');
+    expect(readme).toContain('02 상단');
+    expect(readme).toContain('정적 43페이지(+영문 별칭 4·404)');
+    expect(readme).toContain('모바일 14 · 카드 PNG 1 · 데스크톱 5');
+    expect(readme).not.toContain('정적 36페이지');
+    expect(readme).not.toContain('1440×1398');
+    expect(readme).not.toContain('모바일 11 · 데스크톱 5');
   });
 
   it('사진·저장 범위 안내가 정확하다', () => {

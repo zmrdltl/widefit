@@ -154,6 +154,24 @@ export function sortModels(models: readonly RecommendationModel[]): Recommendati
   });
 }
 
+/** 발볼 넓은 사이즈가 제조사 공식·판매처 참고·과거 확인으로 실제 확인된 모델인가 (없음·확인 못 함과 구분). */
+export function hasConfirmedWideEvidence(model: Pick<RecommendationModel, 'wide'>): boolean {
+  const tier = footEvidenceTier(model.wide, 'men', 'wide');
+  return tier === 'official' || tier === 'retailer' || tier === 'past_record';
+}
+
+/**
+ * 측정 전 기본 '전체' 목록 정렬 — 발볼 넓은 사이즈가 확인된 모델(제조사 공식 등)을 먼저 보여 주고,
+ * 그 안에서는 기존 AI 호명 수·최고 순위 순서를 그대로 둔다.
+ * 발볼 넓은 사이즈가 없다고 확인된 모델('없음')과 확인하지 못한 모델은 뒤로 모은다.
+ */
+export function sortModelsConfirmedFirst(models: readonly RecommendationModel[]): RecommendationModel[] {
+  const ordered = sortModels(models);
+  const confirmed = ordered.filter((m) => hasConfirmedWideEvidence(m));
+  const rest = ordered.filter((m) => !hasConfirmedWideEvidence(m));
+  return [...confirmed, ...rest];
+}
+
 /**
  * 확인된 와이드 사이즈 범위와 요청 발 사이즈 비교 결과.
  * - optionUnconfirmed: 요청 등급의 와이드 옵션(예: 4E) 자체가 이 모델에 확인되지 않음.
@@ -392,9 +410,10 @@ export function wideShoePhrase(label: string): string {
 }
 
 /**
- * 매장 카드 PNG에 넣는 개인화 한 줄 — 예: 'AI 추천 28개 중 내 넓음(2E) 발에 맞는 신발 13개'.
+ * 매장 카드 PNG에 넣는 개인화 한 줄 — 예: 'AI 추천 28개 중 내 넓음(2E) 발 후보 13개 · 사이즈 범위 확인 5개, 나머지 8개는 매장에서 확인'.
  * 추천 수는 발 재기 결과와 같은 partitionModelsForFoot 기준(요청 사이즈 범위 밖 제외)이라
- * 화면의 '내 발에 맞는 신발' 개수와 같다. 여성 와이드·보통 폭은 그 뜻대로 따로 적는다.
+ * 화면의 후보 개수와 같다. 사이즈 범위가 확인된 모델이 0개면 '내 발에 맞는 신발'이라고 단정하지 않고
+ * '매장 확인 후보 N개 (사이즈 범위 미확인)'으로 실측 근거에 맞게 적는다. 여성 와이드·보통 폭은 그 뜻대로 따로 적는다.
  */
 export function personalFitLine(
   models: readonly RecommendationModel[],
@@ -412,7 +431,19 @@ export function personalFitLine(
   if (part.allWidthBasis) {
     return `AI 추천 ${total}개 중 내 ${gradeName} 폭 기준으로는 전체 ${total}개를 봐요`;
   }
-  return `AI 추천 ${total}개 중 내 ${gradeName} 발에 맞는 신발 ${part.recommended.length}개`;
+  const candidateCount = part.recommended.length;
+  let confirmed = 0;
+  for (const m of part.recommended) {
+    if (sizeRangeStatus(m.wide, requestedSizeMm, grade.grade) === 'ok') confirmed += 1;
+  }
+  const unconfirmed = candidateCount - confirmed;
+  if (confirmed === 0) {
+    return `AI 추천 ${total}개 중 내 ${gradeName} 발 기준 매장 확인 후보 ${candidateCount}개 (사이즈 범위 미확인)`;
+  }
+  if (unconfirmed === 0) {
+    return `AI 추천 ${total}개 중 내 ${gradeName} 발 기준 사이즈 범위 확인 ${candidateCount}개`;
+  }
+  return `AI 추천 ${total}개 중 내 ${gradeName} 발 기준 후보 ${candidateCount}개 · 사이즈 범위 확인 ${confirmed}개, 나머지 ${unconfirmed}개는 매장에서 확인`;
 }
 
 /** 발볼 필터 결과(내 발볼 기준으로 골라낸 신발만). */

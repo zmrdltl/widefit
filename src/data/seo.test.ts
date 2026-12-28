@@ -271,14 +271,17 @@ describe('index.html — 검색·공유 메타', () => {
     expect(html).toContain('role="tablist"');
     expect(html).toContain('>AI 6곳 비교</button>');
     expect(html).toContain('>브랜드별 비교</button>');
-    // 2E·4E 첫 등장(03 구매 전 꼭 확인할 것 안내) 바로 뒤에 한 줄 풀이가 붙는다
+    // 02 상단(모델 행의 첫 2E 배지보다 위)에 한 줄 풀이가 고정 노출된다 — 본문 첫 2E가 이 풀이이다
     expect(html).toContain('2E = 넓음 · 4E = 아주 넓음');
     const bodyHtml = html.slice(html.indexOf('<main>'));
-    const firstMention = bodyHtml.indexOf('2E·4E');
+    const crossAt = bodyHtml.indexOf('id="cross"');
     const glossAt = bodyHtml.indexOf('2E = 넓음 · 4E = 아주 넓음');
-    expect(firstMention).toBeGreaterThan(0);
-    expect(glossAt).toBeGreaterThan(firstMention);
-    expect(glossAt - firstMention).toBeLessThan(500);
+    const listAt = bodyHtml.indexOf('id="cross-table-root"');
+    expect(glossAt).toBeGreaterThan(crossAt);
+    expect(glossAt).toBeLessThan(listAt);
+    expect(bodyHtml.slice(0, glossAt)).not.toContain('2E');
+    // 03 구매 전 꼭 확인할 것에도 같은 풀이가 붙는다(정적 HTML 2곳 + 인사이트 JS 1곳)
+    expect(bodyHtml.split('2E = 넓음 · 4E = 아주 넓음').length - 1).toBe(2);
   });
 });
 

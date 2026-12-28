@@ -16,7 +16,7 @@
  * 자동 저장하지 않는다. 화면에 `이 결과 내 기록에 저장` 버튼을 두고, 그 버튼을 눌렀을 때만 저장한다.
  */
 
-import type { Sex } from './grade';
+import { formatMeasuredMm, roundMeasuredMm, type Sex } from './grade';
 import { isPlausibleMeasurement } from './measure';
 import { homePath } from './url-state';
 
@@ -41,6 +41,12 @@ const SAFE_MODEL_SLUG = /^[0-9A-Za-z가-힣._-]+$/;
 
 /** 공유 링크로 복원한 화면의 안내 — 사진 추정인지 줄자 값인지 공유 링크만으로 단정하지 않는다. */
 export const SHARED_MEASURE_NOTE = '공유된 측정값으로 계산했어요.';
+/** 공유 링크에서 저장한 측정값(source: 'shared')을 다시 열었을 때의 안내 */
+export const SHARED_SAVED_MEASURE_NOTE = '공유로 저장한 측정값으로 계산했어요.';
+/** 줄자 직접 입력값을 계산했을 때의 안내 */
+export const MANUAL_MEASURE_NOTE = '줄자로 직접 잰 값을 그대로 계산했어요.';
+/** 사진·데모로 잰 값을 저장해 두었다가 다시 계산할 때의 안내 */
+export const SAVED_PHOTO_MEASURE_NOTE = '저장해 둔 측정값으로 계산했어요.';
 /** 공유 결과를 내 개인 이력에 저장하는 버튼 이름 */
 export const SHARED_SAVE_LABEL = '이 결과 내 기록에 저장';
 /** 공유 조회 전용 모드 이름 — measure-view의 Mode와 main의 자동 저장 판정이 함께 쓴다. */
@@ -60,15 +66,21 @@ export function shouldAutoSaveMeasurement(mode: string): boolean {
   return mode === 'photo' || mode === 'demo' || mode === 'manual';
 }
 
-/** 공유 링크에 넣는 mm 값 — 소수 첫째 자리까지 반올림한다. */
+/** 저장한 측정값의 출처에 맞는 안내 한 줄 — 공유 저장은 '줄자로 직접 잰 값'으로 단정하지 않는다. */
+export function savedMeasureNote(source: string | null | undefined): string {
+  if (source === 'shared') return SHARED_SAVED_MEASURE_NOTE;
+  if (source === 'photo' || source === 'demo') return SAVED_PHOTO_MEASURE_NOTE;
+  return MANUAL_MEASURE_NOTE;
+}
+
+/** 공유 링크에 넣는 mm 값 — 등급 분류와 같은 소수 첫째 자리 정밀도로 맞춘다. */
 export function roundShareMm(value: number): number {
-  return Math.round(value * 10) / 10;
+  return roundMeasuredMm(value);
 }
 
 /** mm를 query 값 문자열로 — 정수면 소수점 없이, 소수면 첫째 자리까지(예: 107, 101.2). */
 export function formatShareMm(value: number): string {
-  const r = roundShareMm(value);
-  return Number.isInteger(r) ? String(r) : r.toFixed(1);
+  return formatMeasuredMm(value);
 }
 
 /** 모델 slug — 안전한 글자로 된 1~200자만 받는다. lookup 키로만 쓰고 화면에 그대로 넣지 않는다. */

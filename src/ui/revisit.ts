@@ -6,6 +6,7 @@
  */
 
 import type { RecommendationModel } from '../data/types';
+import { formatMeasuredMm } from '../lib/grade';
 import { absenceValueOf, wideSummary } from '../lib/recommend';
 import {
   compareMeasurements,
@@ -60,8 +61,9 @@ function namesLine(ids: string[], models: readonly RecommendationModel[]): strin
   return `${names.slice(0, 3).join(', ')} 외 ${names.length - 3}개`;
 }
 
-function prettyMeasurement(m: StoredMeasurement): string {
-  return `${m.lengthMm}mm · ${m.widthMm}mm · ${m.gradeLabel}`;
+/** 저장한 측정 한 줄 — 소수 첫째 자리 정밀도를 그대로 보여 준다(101.2mm / 101mm). */
+export function measurementRowText(m: StoredMeasurement): string {
+  return `${formatMeasuredMm(m.lengthMm)}mm · ${formatMeasuredMm(m.widthMm)}mm · ${m.gradeLabel}`;
 }
 
 export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): RevisitView {
@@ -142,7 +144,7 @@ export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): Re
     const measureItems = store.measurements.map((m, i) => {
       const row = el('li', { class: 'revisit-row', 'data-latest': String(i === 0) }, [
         el('div', { class: 'revisit-row-main' }, [
-          el('p', { class: 'revisit-row-value' }, [prettyMeasurement(m)]),
+          el('p', { class: 'revisit-row-value' }, [measurementRowText(m)]),
           el('p', { class: 'revisit-row-sub' }, [
             `${formatSavedAt(m.at)} · ${m.weekLabel}${i === 0 ? ' · 최근' : ''}`,
           ]),

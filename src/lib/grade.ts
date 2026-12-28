@@ -82,22 +82,40 @@ export interface WidthThresholds {
   extraWide: number;
 }
 
+/**
+ * 측정값(mm) 공통 정밀도 — 소수 첫째 자리.
+ * 등급 분류(grade)·공유 링크(share-link)·저장(storage)·표시(measure-view·store-card)가
+ * 모두 분류 전에 같은 정밀도로 맞춘다. 그래야 `235/101.04`는 어디서나 101mm·보통(D),
+ * `235/101.2`는 어디서나 101.2mm·넓음(2E)으로 일치한다.
+ */
+export function roundMeasuredMm(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+/** 저장·계산된 mm를 화면에 보여 줄 글자 — 정수는 그대로(101), 소수는 첫째 자리까지(101.2). */
+export function formatMeasuredMm(value: number): string {
+  const r = roundMeasuredMm(value);
+  if (!Number.isFinite(r)) return String(value);
+  return Number.isInteger(r) ? String(r) : r.toFixed(1);
+}
+
 /** 표 범위 밖이면 끝값으로 고정, 안이면 인접 두 행을 선형 보간(0.1mm 단위). */
 export function interpolateThresholds(lengthMm: number, sex: Sex): WidthThresholds {
+  const length = roundMeasuredMm(lengthMm);
   const { rows } = WIDTH_CHARTS[sex];
   const first = rows[0]!;
   const last = rows[rows.length - 1]!;
-  if (!Number.isFinite(lengthMm) || lengthMm <= first.lengthMm) {
+  if (!Number.isFinite(length) || length <= first.lengthMm) {
     return { narrow: first.narrow, standard: first.standard, wide: first.wide, extraWide: first.extraWide };
   }
-  if (lengthMm >= last.lengthMm) {
+  if (length >= last.lengthMm) {
     return { narrow: last.narrow, standard: last.standard, wide: last.wide, extraWide: last.extraWide };
   }
   for (let i = 0; i < rows.length - 1; i++) {
     const lo = rows[i]!;
     const hi = rows[i + 1]!;
-    if (lengthMm >= lo.lengthMm && lengthMm <= hi.lengthMm) {
-      const t = (lengthMm - lo.lengthMm) / (hi.lengthMm - lo.lengthMm);
+    if (length >= lo.lengthMm && length <= hi.lengthMm) {
+      const t = (length - lo.lengthMm) / (hi.lengthMm - lo.lengthMm);
       const mix = (k: keyof Omit<WidthRow, 'lengthMm'>) =>
         Math.round((lo[k] + (hi[k] - lo[k]) * t) * 10) / 10;
       return { narrow: mix('narrow'), standard: mix('standard'), wide: mix('wide'), extraWide: mix('extraWide') };
@@ -129,10 +147,12 @@ export interface GradeResult {
   chartMaxLengthMm: number;
 }
 
-/** 발볼(mm)이 어느 폭 칸에 가장 가까운지 고른다. */
+/** 발볼(mm)이 어느 폭 칸에 가장 가까운지 고른다. 입력은 분류 전에 소수 첫째 자리로 맞춘다. */
 export function classifyWidth(lengthMm: number, widthMm: number, sex: Sex): GradeResult {
+  const length = roundMeasuredMm(lengthMm);
+  const width = roundMeasuredMm(widthMm);
   const chart = WIDTH_CHARTS[sex];
-  const thresholds = interpolateThresholds(lengthMm, sex);
+  const thresholds = interpolateThresholds(length, sex);
   const candidates: Array<[WidthGrade, number]> = [
     ['narrow', thresholds.narrow],
     ['standard', thresholds.standard],
@@ -140,9 +160,9 @@ export function classifyWidth(lengthMm: number, widthMm: number, sex: Sex): Grad
     ['extraWide', thresholds.extraWide],
   ];
   let best: [WidthGrade, number] = candidates[0]!;
-  let bestDist = Math.abs(widthMm - best[1]);
+  let bestDist = Math.abs(width - best[1]);
   for (const c of candidates.slice(1)) {
-    const d = Math.abs(widthMm - c[1]);
+    const d = Math.abs(width - c[1]);
     if (d < bestDist) {
       best = c;
       bestDist = d;
@@ -155,16 +175,16 @@ export function classifyWidth(lengthMm: number, widthMm: number, sex: Sex): Grad
   const chartMinLengthMm = chart.rows[0]!.lengthMm;
   const chartMaxLengthMm = chart.rows[chart.rows.length - 1]!.lengthMm;
   const chartClamped: GradeResult['chartClamped'] =
-    lengthMm > chartMaxLengthMm ? 'over' : lengthMm < chartMinLengthMm ? 'under' : null;
+    length > chartMaxLengthMm ? 'over' : length < chartMinLengthMm ? 'under' : null;
   return {
     sex,
     grade,
     gradeCode,
     gradeLabel,
     label: `${sex === 'women' ? '여성 ' : ''}${gradeCode} · ${gradeLabel}`,
-    ratioPct: (widthMm / lengthMm) * 100,
+    ratioPct: (width / length) * 100,
     thresholds,
-    deltaFromStandardMm: widthMm - thresholds.standard,
+    deltaFromStandardMm: width - thresholds.standard,
     nearestDistanceMm: bestDist,
     sourceUrl: chart.sourceUrl,
     sourceLabel: chart.sourceLabel,
@@ -218,11 +238,12 @@ export function resolveBoundaryTolerances(
  * 상한/하한 끝값으로 고정한다. 화면의 '○○mm 기준 발볼 값' 표기를 측정 길이와 구분할 때 쓴다.
  */
 export function chartLookupLengthMm(lengthMm: number, sex: Sex): number {
+  const length = roundMeasuredMm(lengthMm);
   const { rows } = WIDTH_CHARTS[sex];
   const min = rows[0]!.lengthMm;
   const max = rows[rows.length - 1]!.lengthMm;
-  if (!Number.isFinite(lengthMm)) return min;
-  return Math.min(max, Math.max(min, lengthMm));
+  if (!Number.isFinite(length)) return min;
+  return Math.min(max, Math.max(min, length));
 }
 
 export interface GradeBoundaryResult {
@@ -253,24 +274,26 @@ export function gradeBoundary(
   widthToleranceMm: number,
   lengthToleranceMm: number = widthToleranceMm,
 ): GradeBoundaryResult {
+  const length = roundMeasuredMm(lengthMm);
+  const width = roundMeasuredMm(widthMm);
   const chart = WIDTH_CHARTS[sex];
-  const thresholds = interpolateThresholds(lengthMm, sex);
+  const thresholds = interpolateThresholds(length, sex);
   const order: Array<[WidthGrade, number]> = [
     ['narrow', thresholds.narrow],
     ['standard', thresholds.standard],
     ['wide', thresholds.wide],
     ['extraWide', thresholds.extraWide],
   ];
-  const nominal = classifyWidth(lengthMm, widthMm, sex).grade;
+  const nominal = classifyWidth(length, width, sex).grade;
   const idx = order.findIndex(([g]) => g === nominal);
   const boundaries: Array<{ at: number; neighborIdx: number }> = [];
   if (idx > 0) boundaries.push({ at: (order[idx - 1]![1] + order[idx]![1]) / 2, neighborIdx: idx - 1 });
   if (idx < order.length - 1) boundaries.push({ at: (order[idx]![1] + order[idx + 1]![1]) / 2, neighborIdx: idx + 1 });
   let best = boundaries[0]!;
   for (const c of boundaries.slice(1)) {
-    if (Math.abs(widthMm - c.at) < Math.abs(widthMm - best.at)) best = c;
+    if (Math.abs(width - c.at) < Math.abs(width - best.at)) best = c;
   }
-  const rawGapMm = Math.abs(widthMm - best.at);
+  const rawGapMm = Math.abs(width - best.at);
   const gapMm = Math.round(rawGapMm * 10) / 10;
   const dW = Number.isFinite(widthToleranceMm) && widthToleranceMm > 0 ? widthToleranceMm : 0;
   const dL = Number.isFinite(lengthToleranceMm) && lengthToleranceMm > 0 ? lengthToleranceMm : 0;
@@ -278,7 +301,7 @@ export function gradeBoundary(
   // 길이 축: 차트 범위로 clamp한 끝점 + 현재 길이 + 범위 안의 차트 행 경계.
   const minChartL = chart.rows[0]!.lengthMm;
   const maxChartL = chart.rows[chart.rows.length - 1]!.lengthMm;
-  const baseL = Number.isFinite(lengthMm) ? lengthMm : minChartL;
+  const baseL = Number.isFinite(length) ? length : minChartL;
   const clampL = (v: number) => Math.min(maxChartL, Math.max(minChartL, v));
   const lLo = clampL(baseL - dL);
   const lHi = clampL(baseL + dL);
@@ -286,7 +309,7 @@ export function gradeBoundary(
   for (const row of chart.rows) {
     if (row.lengthMm > lLo && row.lengthMm < lHi) sampleLengths.add(row.lengthMm);
   }
-  const sampleWidths = dW > 0 ? [widthMm - dW, widthMm + dW] : [widthMm];
+  const sampleWidths = dW > 0 ? [width - dW, width + dW] : [width];
   let flips = false;
   for (const L of sampleLengths) {
     for (const W of sampleWidths) {
@@ -314,7 +337,8 @@ export function gradeBoundary(
  * 브랜드 여유분(+5~10mm)은 매장에서 확인하도록 안내한다.
  */
 export function suggestShoeSizes(lengthMm: number): [number, number] {
-  const rounded = Number.isFinite(lengthMm) ? Math.ceil(lengthMm / 5) * 5 : 210;
+  const length = roundMeasuredMm(lengthMm);
+  const rounded = Number.isFinite(length) ? Math.ceil(length / 5) * 5 : 210;
   const firstSize = Math.max(210, rounded);
   const secondSize = firstSize + 5;
   return [firstSize, secondSize];
