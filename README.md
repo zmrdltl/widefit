@@ -2,7 +2,7 @@
 
 > **내일 뛸 러닝화 주문하기 전날 밤, '발볼 넓은' 후기만 보며 고민할 때 — 신용카드로 발볼을 재서, AI가 추천한 러닝화 30개 중 발볼 넓은 사이즈 옵션이 있는 8개 모델(제조사 공식 4개·판매처 참고 3개·과거 확인 1개, 이 중 2E 5개·4E 3개 중복 포함)만 골라 주는 무료 웹앱이에요.**
 
-**가장 눈에 띄는 대조: AI가 추천한 러닝화 30개 중 발볼 넓은 사이즈가 확인된 모델은 8개예요. 모델이 2개 이상인 브랜드 5곳에서는 [ASICS 3/9(33%)](https://zmrdltl.github.io/widefit/brand/asics/)부터 [아디다스 0/5(0%)](https://zmrdltl.github.io/widefit/brand/%EC%95%84%EB%94%94%EB%8B%A4%EC%8A%A4/)까지 갈려요.** ([GenRank.com 러닝화 카테고리 원문 ↗](https://www.genrank.com/ko-kr/c/products-sports-running))
+**직접 세어 본 발견: 러닝화 질문 6개 중 '발볼'을 물은 질문은 0개예요. ['발볼 넓은 사람' 질문 답변 6편](https://www.genrank.com/ko-kr/q/fashion-shoes-best-wide-feet)은 100%(6/6)가 2E·4E를 꺼냈는데, 러닝화 답변 36편에서는 17%(6/36)뿐이에요. AI별로는 최고 45% ↔ 최저 0%로 갈려요.** ([GenRank.com 러닝화 카테고리 원문 ↗](https://www.genrank.com/ko-kr/c/products-sports-running))
 
 집에서 신용카드(가로 85.6mm) 옆에 발을 두고 사진 한 장만 찍으면 발 길이·발볼·발볼 등급이 나와요.
 내 발볼에 맞는 신발만 남기고, 매장에서 보여 줄 "말하기 카드" 문구까지 복사해 줘요.
@@ -33,15 +33,35 @@
 
 매장 말하기 카드 문구: **“ASICS Novablast 6, 2E 270mm 있나요?”** (없으면 “아식스 노바블라스트5 2E 270mm도 보여주세요.”) — 라이브에서 268mm·107mm·남성 2E로 확인한 값이에요.
 
+## 질문별로 직접 세어 본 수치 — 첫 HTML 정적 표 (2026-53주 · `index.html`의 `question-table` 블록)
+
+`npm run build` prebuild(`buildQuestionTableHtml`)가 스냅샷의 답변 42편(러닝화 36편 + '발볼 넓은 사람' 6편)을 질문별로 세어 첫 HTML에 정적으로 넣어요. 질문 이름을 누르면 GenRank.com 원문 질문으로 가요.
+
+| 질문 (GenRank 원문) | 답변 | 발볼 언급 | 2E·4E 폭 표기 |
+|---|---:|---:|---:|
+| [발볼 넓은 사람한테 편한 운동화 추천해 줘 ↗](https://www.genrank.com/ko-kr/q/fashion-shoes-best-wide-feet) (발볼 질문) | 6편 | 6/6 (100%) | 6/6 (100%) |
+| [러닝 입문자에게 좋은 러닝화는? ↗](https://www.genrank.com/ko-kr/q/running-shoes-beginners-ko) | 6편 | 6/6 (100%) | 1/6 (17%) |
+| [요즘 많이 신는 러닝화 추천해 줘 ↗](https://www.genrank.com/ko-kr/q/sports-running-best-general) | 6편 | 4/6 (67%) | 1/6 (17%) |
+| [가성비 좋은 러닝화는? ↗](https://www.genrank.com/ko-kr/q/running-shoes-offer-value-money-ko) | 6편 | 6/6 (100%) | 2/6 (33%) |
+| [무릎 부담 적은 쿠션 러닝화 추천해 줘 ↗](https://www.genrank.com/ko-kr/q/sports-running-best-general-3) | 6편 | 4/6 (67%) | 2/6 (33%) |
+| [마라톤 대회용 카본 러닝화 추천해 줘 ↗](https://www.genrank.com/ko-kr/q/sports-running-best-general-2) | 6편 | 5/6 (83%) | 0/6 (0%) |
+| [러닝과 근력 운동을 같이 하는 하이브리드 트레이닝용 운동화 추천해 줘 ↗](https://www.genrank.com/ko-kr/q/proposal-ko-4f8bf187) | 6편 | 2/6 (33%) | 0/6 (0%) |
+| **러닝화 6개 질문 합계** | **36편** | **27/36 (75%)** | **6/36 (17%)** |
+
+- '발볼 언급'은 답변 원문에 '발볼·넓은 사이즈'가 나온 답, '2E·4E 폭 표기'는 2E 또는 4E가 나온 답의 수예요. '발볼 넓은 사람' 질문은 '신발 및 스니커즈' 카테고리에 따로 있어요.
+- AI별로는 각 AI가 부른 모델 중 발볼 넓은 사이즈가 확인된 비율이 **최고 45% ↔ 최저 0%**로 갈려요(이름은 아래 'AI 성적표' 표에만 적어요).
+
 ## 화면 — 최신 빌드 모바일 390px 4컷 (2026-53주 · 2026-12-29 캡처)
 
-| 첫 화면 (여는 순간 + 가장 눈에 띄는 대조 + 예시 결과 카드) | 측정 결과 (268mm · 107mm → 2E · 넓음) |
+| 첫 화면 (여는 순간 + 직접 세어 본 발견 + 예시 결과 카드) | 측정 결과 (268mm · 107mm → 2E · 넓음) |
 |---|---|
 | ![첫 화면](docs/screenshots/01-first-screen.png) | ![측정 결과](docs/screenshots/02-measure-demo.png) |
 | **추천 신발 목록 (2E 필터 · 후보 8개 · 모델별 근거·GenRank 링크)** | **브랜드별 비교 (브랜드별 발볼 사각지대 · 모델 GenRank 원문)** |
 | ![추천 신발 목록](docs/screenshots/03-cross-table.png) | ![브랜드별 비교](docs/screenshots/16-brand-report.png) |
 | **지난주 변화 탭 (2026-52주 → 2026-53주 자동 비교)** | **AI별 비교 (숫자 옆 GenRank 질문 원문 링크)** |
 | ![지난주 변화](docs/screenshots/15-week-diff.png) | ![AI별 비교](docs/screenshots/11-ai-report.png) |
+
+- **데스크톱 1440×900 첫 화면 2열 배치(2026-12-29 수정)**: `.hero`는 왼쪽 열(`.hero-main` — 여는 순간·제목·발견·버튼 3개·단계 안내)과 오른쪽 360px 열(`.hero-example` — 예시 결과 카드) 두 덩어리 그리드예요. `scripts/screenshots.py`의 `DESKTOP_LAYOUT_JS`가 1440px에서 `.hero-cta .btn` 높이 120px 미만·버튼 3개 화면 안·가로 넘침 0·제목/발견/버튼/예시 카드 겹침 0·예시 카드가 오른쪽 열인지 검사하고(`report.json` `desktop.checks` 전부 true), 320/360/390/430px 넘침 검사와 함께 `RESULT: PASS`일 때만 통과예요. 데스크톱 캡처: `docs/screenshots/desktop-01-first.png`.
 
 ## 주소별 검색 메타 실측 (`curl` · 라이브 HTTP 200 · `<title>`·`<meta description>`·`og:image`가 주소마다 다름)
 
@@ -168,10 +188,10 @@ npm run build                                                # 메타·sitemap·
 
 ```
 Test Files  32 passed (32)
-Tests       405 passed | 48 skipped (453)
+Tests       406 passed | 48 skipped (454)
 ```
 
-`npm test` 기준이에요. 공개 CI에서는 `tests/fetch-from-raw.test.mjs`의 raw 원문 파일(로컬 보관, `.gitignore`)이 없어 그 1건만 건너뛰어 **32 files · 404 passed + 49 skipped**로 돌아요.
+`npm test` 기준이에요. 공개 CI에서는 `tests/fetch-from-raw.test.mjs`의 raw 원문 파일(로컬 보관, `.gitignore`)이 없어 그 1건만 건너뛰어 **32 files · 405 passed + 49 skipped**로 돌아요.
 
 ---
 
@@ -557,11 +577,11 @@ widefit/
 
 ```
 Test Files  32 passed (32)
-Tests       405 passed | 48 skipped (453)
+Tests       406 passed | 48 skipped (454)
 ```
 
-공개 CI에서는 raw 원문 파일이 없어 `tests/fetch-from-raw.test.mjs` 1건이 건너뛰어져 `404 passed + 49 skipped`예요. 고정 수치 회귀 48건은 2026-52주 기준선에서만 돌고(`skipIf`), 일반 불변조건·회귀 405건은 새 주 데이터(`2026-53주` 405 passed + 48 skipped)에서도 돌아요.
-새 회귀: `src/ui/genrank-links.test.ts`(숫자 옆 GenRank 원문 링크 개수·주소 정합), `src/data/seo.test.ts` 첫 화면 예시 결과·한 줄 발견 블록과 주소별 og:image PNG 1200×630·고유 파일, `src/ui/revisit.test.ts` 찜한 모델 변화 알림.
+공개 CI에서는 raw 원문 파일이 없어 `tests/fetch-from-raw.test.mjs` 1건이 건너뛰어져 `405 passed + 49 skipped`예요. 고정 수치 회귀 48건은 2026-52주 기준선에서만 돌고(`skipIf`), 일반 불변조건·회귀 406건은 새 주 데이터(`2026-53주` 406 passed + 48 skipped)에서도 돌아요.
+새 회귀: `src/data/seo.test.ts` 첫 HTML 질문별 정적 표(질문 6개 + 발볼 질문 행·합계·GenRank 원문 링크)와 한 줄 발견 데이터 대조(AI 이름 나열 0건), 데스크톱 1440px 첫 화면 레이아웃 검사(`scripts/screenshots.py` `DESKTOP_LAYOUT_JS` — `.hero-cta .btn` 높이 120px 미만·가로 넘침 0·요소 겹침 0·예시 카드 오른쪽 열), `src/ui/genrank-links.test.ts`(숫자 옆 GenRank 원문 링크 개수·주소 정합), `src/data/seo.test.ts` 첫 화면 예시 결과·한 줄 발견 블록과 주소별 og:image PNG 1200×630·고유 파일, `src/ui/revisit.test.ts` 찜한 모델 변화 알림.
 
 - `src/lib/storage.test.ts` — localStorage 읽기·쓰기·깨진 값 복구, 최근 5개 유지, 같은 측정 중복 방지, 지난 측정 비교, 찜 토글, 카드 저장·삭제, 새 주 변화 비교, 구버전 seen(`legacy_missing`) 기준선 복구 → 2027-01 → 2027-02 새 주 알림 회귀, 구버전 2027-02(weekStart 누락)에 2026-52·2027-01 역행 캐시가 와도 older로 보존하고 2027-03에서만 조용히 복구
 - `src/lib/edition.test.ts` — edition·weekStart 분류(같음·이전·다음·연말연초·잘못된 날짜·충돌·구버전 누락 `legacy_missing`), 구버전 저장본 역순 3단계(2026-52 → 2027-01 → 2027-03에서만 legacy_missing)와 정상 순서 2026-51 → 2026-52 → 2027-01 → 2027-02

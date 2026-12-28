@@ -21,6 +21,7 @@ import {
   brandPageUrl,
   brandWideStats,
   buildSiteDescription,
+  evidenceCountsForGrade,
   majorBrandRows,
   matchedOptionsForGrade,
   modelsForGrade,
@@ -227,13 +228,65 @@ export function buildExampleResultHtml(snap) {
   );
 }
 
-/** 첫 화면 한 줄 발견 — 지금 스냅샷에서 가장 눈에 띄는 브랜드 대조(확인 비율 최고 vs 최저)와 GenRank 원문 링크. */
+/** AI별 발볼 넓은 사이즈 확인 비율 — ai-report.ts aiReportOf()와 같은 계산(패널 × 모델 aiIds × evidenceCountsForGrade). */
+export function panelWidePctRows(snap) {
+  const panel = Array.isArray(snap?.panel) ? snap.panel : [];
+  const models = Array.isArray(snap?.models) ? snap.models : [];
+  const rows = [];
+  for (const p of panel) {
+    const ms = models.filter((m) => Array.isArray(m.aiIds) && m.aiIds.includes(p.id));
+    if (ms.length === 0) continue;
+    const c = evidenceCountsForGrade(ms, 'men', 'wide');
+    const confirmed = c.official + c.retailer + c.past_record;
+    rows.push({ id: p.id, recommended: ms.length, confirmed, pct: ms.length > 0 ? Math.round((confirmed / ms.length) * 100) : 0 });
+  }
+  return rows.sort((a, b) => b.pct - a.pct || b.confirmed - a.confirmed || b.recommended - a.recommended);
+}
+
+function pctOf(part, total) {
+  return total > 0 ? Math.round((part / total) * 100) : 0;
+}
+
+/**
+ * 첫 화면 한 줄 발견 — 데이터에서 직접 찾은 대조(2026-12-29):
+ *  - 러닝화 질문 6개 중 '발볼'을 물은 질문 0개
+ *  - '발볼 넓은 사람' 질문 답변 6편은 100%(6/6)가 2E·4E를 꺼냈는데 러닝화 답변 36편은 17%(6/36)
+ *  - AI별로는 최고 45% ↔ 최저 0% (AI 이름은 적지 않는다)
+ * 숫자는 모두 스냅샷(stats·questions·panel·models)에서 계산하고, 질문·카테고리 GenRank 원문 링크를 붙인다.
+ */
 export function buildHeroFindingHtml(snap) {
-  const stats = wideOptionStats(snap);
+  const stats = snap?.stats ?? {};
+  const questions = Array.isArray(snap?.questions) ? snap.questions : [];
+  const shoeQuestions = questions.filter((q) => (q.role ?? 'shoe') === 'shoe');
+  const wideQuestion = questions.find((q) => (q.role ?? 'shoe') === 'wide') ?? null;
+  const shoeCount = stats.shoeQuestionCount ?? shoeQuestions.length;
+  const askedWide = shoeQuestions.filter((q) => /발볼/.test(String(q.text ?? ''))).length;
+  const shoeAnswers = stats.shoeAnswers ?? 0;
+  const shoeGrade = stats.shoeWideGrade ?? 0;
+  const wideAnswers = stats.wideAnswers ?? 0;
+  const wideGrade = stats.wideGradeMentions ?? 0;
+  if (wideAnswers > 0 && shoeAnswers > 0) {
+    const wideLink = wideQuestion?.url
+      ? `<a class="inline-link" href="${escapeAttr(wideQuestion.url)}" target="_blank" rel="noopener noreferrer">'발볼 넓은 사람' 질문 답변 ${wideAnswers}편</a>`
+      : `'발볼 넓은 사람' 질문 답변 ${wideAnswers}편`;
+    const aiRows = panelWidePctRows(snap);
+    const top = aiRows[0] ?? null;
+    const low = aiRows.length > 1 ? aiRows[aiRows.length - 1] : null;
+    const aiLine = top && low && top.pct !== low.pct ? ` AI별로는 최고 ${top.pct}% ↔ 최저 ${low.pct}%로 갈려요.` : '';
+    return (
+      `<strong class="finding-lead">직접 세어 본 발견</strong> — 러닝화 질문 ${shoeCount}개 중 '발볼'을 물은 질문은 ${askedWide}개예요. ` +
+      `${wideLink}은 ${pctOf(wideGrade, wideAnswers)}%(${wideGrade}/${wideAnswers})가 2E·4E를 꺼냈는데, ` +
+      `러닝화 답변 ${shoeAnswers}편에서는 ${pctOf(shoeGrade, shoeAnswers)}%(${shoeGrade}/${shoeAnswers})뿐이에요.${aiLine} ` +
+      `<a class="inline-link" href="${escapeAttr(GENRANK_RUNNING_CATEGORY_URL)}" target="_blank" rel="noopener noreferrer">GenRank.com 원문 ↗</a> · ` +
+      `<a class="inline-link" href="#question-facts">질문별 표 보기 ↓</a>`
+    );
+  }
+  // 스냅샷에 발볼 질문 통계가 없을 때의 폴백 — 브랜드 대조(확인 비율 최고 vs 최저)
+  const wStats = wideOptionStats(snap);
   const rows = brandWideStats(snap).filter((r) => r.major);
   const brandLink = (row) => `<a class="inline-link" href="/widefit/brand/${encodeURIComponent(row.slug)}/">${escapeAttr(row.brand)} ${row.confirmed}/${row.total}(${row.pct}%)</a>`;
   if (!rows.length) {
-    return `AI가 추천한 러닝화 ${stats.total}개 중 발볼 넓은 사이즈가 확인된 모델은 ${stats.wideYes}개예요. <a class="inline-link" href="${escapeAttr(GENRANK_RUNNING_CATEGORY_URL)}" target="_blank" rel="noopener noreferrer">GenRank.com 원문 ↗</a>`;
+    return `AI가 추천한 러닝화 ${wStats.total}개 중 발볼 넓은 사이즈가 확인된 모델은 ${wStats.wideYes}개예요. <a class="inline-link" href="${escapeAttr(GENRANK_RUNNING_CATEGORY_URL)}" target="_blank" rel="noopener noreferrer">GenRank.com 원문 ↗</a>`;
   }
   const top = rows[0];
   const low = rows[rows.length - 1];
@@ -241,8 +294,55 @@ export function buildHeroFindingHtml(snap) {
     ? ` 모델이 2개 이상인 브랜드 ${rows.length}곳에서는 ${brandLink(top)}부터 ${brandLink(low)}까지 갈려요.`
     : ` ${brandLink(top)}`;
   return (
-    `가장 눈에 띄는 대조: AI가 추천한 러닝화 ${stats.total}개 중 발볼 넓은 사이즈가 확인된 모델은 ${stats.wideYes}개예요.${contrast} ` +
+    `AI가 추천한 러닝화 ${wStats.total}개 중 발볼 넓은 사이즈가 확인된 모델은 ${wStats.wideYes}개예요.${contrast} ` +
     `<a class="inline-link" href="${escapeAttr(GENRANK_RUNNING_CATEGORY_URL)}" target="_blank" rel="noopener noreferrer">GenRank.com 원문 ↗</a>`
+  );
+}
+
+/**
+ * 03 구매 전 꼭 확인할 것 — 첫 HTML에 정적으로 들어가는 질문별 수치 표.
+ * 질문마다 GenRank.com 원문 질문 링크와 답변 수·발볼 언급 수·2E·4E 폭 표기 수를 붙인다.
+ * 맨 위에 '발볼 넓은 사람' 질문(다른 카테고리)을 대조 행으로 두고, 아래에 러닝화 질문 6개와 합계.
+ */
+export function buildQuestionTableHtml(snap) {
+  const stats = snap?.stats ?? {};
+  const questions = Array.isArray(snap?.questions) ? snap.questions : [];
+  const answers = Array.isArray(snap?.answers) ? snap.answers : [];
+  const shoeQuestions = questions.filter((q) => (q.role ?? 'shoe') === 'shoe');
+  const wideQuestion = questions.find((q) => (q.role ?? 'shoe') === 'wide') ?? null;
+  const rows = shoeQuestions
+    .map((q) => {
+      const ans = answers.filter((a) => a.questionId === q.id || a.questionId === q.slug);
+      return { q, total: ans.length, wide: ans.filter((a) => a.wideMention).length, grade: ans.filter((a) => a.gradeMention).length };
+    })
+    .filter((r) => r.total > 0);
+  const totalAns = rows.reduce((n, r) => n + r.total, 0);
+  const totalWide = rows.reduce((n, r) => n + r.wide, 0);
+  const totalGrade = rows.reduce((n, r) => n + r.grade, 0);
+  const qLink = (text, url) =>
+    `<a class="inline-link qfacts-q" href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer">${escapeAttr(text)} ↗</a>`;
+  const cell = (part, total) => `${part}/${total} (${pctOf(part, total)}%)`;
+  let body = '';
+  const wideAnswers = stats.wideAnswers ?? 0;
+  if (wideQuestion && wideAnswers > 0) {
+    const wideWide = stats.wideWideMentions ?? 0;
+    const wideGrade = stats.wideGradeMentions ?? 0;
+    body += `<tr class="qfacts-wide"><th scope="row">${qLink(wideQuestion.text, wideQuestion.url)} <span class="qfacts-tag">발볼 질문</span></th><td>${wideAnswers}편</td><td>${cell(wideWide, wideAnswers)}</td><td>${cell(wideGrade, wideAnswers)}</td></tr>`;
+  }
+  for (const r of rows) {
+    body += `<tr><th scope="row">${qLink(r.q.text, r.q.url)}</th><td>${r.total}편</td><td>${cell(r.wide, r.total)}</td><td>${cell(r.grade, r.total)}</td></tr>`;
+  }
+  const edition = snap?.meta?.edition ?? '';
+  const weekStart = snap?.meta?.weekStart ?? '';
+  const caption = `GenRank.com ${edition} (${weekStart} 기준) · 답변 원문을 직접 센 값 — 질문 이름을 누르면 GenRank.com 원문 질문으로 가요.`;
+  return (
+    `<h3 class="qfacts-title">질문별로 직접 세어 본 수치 — 러닝화 질문 ${rows.length}개 · 답변 ${totalAns}편</h3>` +
+    `<table class="qfacts-table"><caption>${escapeAttr(caption)}</caption>` +
+    `<thead><tr><th scope="col">질문 (GenRank 원문)</th><th scope="col">답변</th><th scope="col">발볼 언급</th><th scope="col">2E·4E 폭 표기</th></tr></thead>` +
+    `<tbody>${body}</tbody>` +
+    `<tfoot><tr><th scope="row">러닝화 ${rows.length}개 질문 합계</th><td>${totalAns}편</td><td>${cell(totalWide, totalAns)}</td><td>${cell(totalGrade, totalAns)}</td></tr></tfoot>` +
+    `</table>` +
+    `<p class="qfacts-note">'발볼 언급'은 답변 원문에 '발볼·넓은 사이즈'가 나온 답, '2E·4E 폭 표기'는 2E 또는 4E가 나온 답의 수예요. '발볼 넓은 사람' 질문은 '신발 및 스니커즈' 카테고리에 따로 있어요.</p>`
   );
 }
 
@@ -320,6 +420,7 @@ export function syncIndexHtmlMeta(html, snap) {
   // 첫 화면 한 줄 발견과 정적 예시 결과 카드도 현재 스냅샷 수치로 맞춘다(새 주에서도 낡지 않게).
   out = replaceMarkedBlock(out, 'hero-finding', buildHeroFindingHtml(snap));
   out = replaceMarkedBlock(out, 'example-result', buildExampleResultHtml(snap));
+  out = replaceMarkedBlock(out, 'question-table', buildQuestionTableHtml(snap));
   return out;
 }
 

@@ -102,6 +102,51 @@ OVERFLOW_JS = """
 }
 """
 
+# 1440×900 데스크톱 첫 화면 레이아웃 회귀 검사 — 2026-12-29 ecfcb3f의 .hero 그리드 깨짐(버튼 1001px 기둥) 재발 방지.
+DESKTOP_LAYOUT_JS = """
+() => {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const doc = document.documentElement;
+  const rect = (sel) => {
+    const e = document.querySelector(sel);
+    if (!e) return null;
+    const r = e.getBoundingClientRect();
+    return { left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom), width: Math.round(r.width), height: Math.round(r.height) };
+  };
+  const btns = [...document.querySelectorAll('.hero-cta .btn')].map((e) => {
+    const r = e.getBoundingClientRect();
+    return { text: e.textContent.trim().slice(0, 30), left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom), width: Math.round(r.width), height: Math.round(r.height) };
+  });
+  const title = rect('.hero-title');
+  const finding = rect('.hero-finding');
+  const cta = rect('.hero-cta');
+  const example = rect('.hero-example');
+  const jump = rect('.hero-jump');
+  const overlaps = (a, b) => !!(a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom);
+  const badEls = [];
+  for (const el of document.querySelectorAll('body *')) {
+    const st = getComputedStyle(el);
+    if (st.display === 'none' || st.visibility === 'hidden') continue;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && (r.right > vw + 1 || r.left < -1)) badEls.push({ tag: el.tagName.toLowerCase(), cls: (el.className || '').toString().slice(0, 50), left: Math.round(r.left), right: Math.round(r.right) });
+  }
+  const checks = {
+    noHorizontalOverflow: doc.scrollWidth <= vw + 1 && badEls.length === 0,
+    buttonsNotStretched: btns.length >= 3 && btns.every((b) => b.height >= 36 && b.height < 120 && b.width >= 80),
+    buttonsInViewport: btns.every((b) => b.left >= 0 && b.right <= vw + 1 && b.top >= 0 && b.bottom <= vh + 1),
+    titleInView: !!title && title.top >= 0 && title.left >= 0 && title.right <= vw && title.height < 400,
+    findingInView: !!finding && finding.top >= 0 && finding.left >= 0 && finding.right <= vw && finding.bottom <= vh + 1,
+    ctaInView: !!cta && cta.top >= 0 && cta.left >= 0 && cta.right <= vw && cta.bottom <= vh + 1,
+    exampleRightColumn: !!example && !!title && example.left >= title.right - 1 && example.right <= vw + 1 && example.width >= 280 && example.height >= 200,
+    noOverlapCtaExample: !overlaps(cta, example),
+    noOverlapJumpExample: !overlaps(jump, example),
+    noOverlapFindingTitle: !overlaps(finding, title),
+  };
+  return { vw, vh, btns, title, finding, cta, example, jump, badEls: badEls.slice(0, 6), checks, pass: Object.values(checks).every(Boolean) };
+}
+"""
+
 
 def main() -> int:
     import argparse
@@ -563,6 +608,7 @@ def main() -> int:
         dpage.wait_for_timeout(400)
         dpage.evaluate("() => { document.documentElement.style.scrollBehavior = 'auto'; }")
         dpage.screenshot(path=str(OUT / "desktop-1440x900-01-first.png"))
+        report["desktop"] = dpage.evaluate(DESKTOP_LAYOUT_JS)
 
         dpage.evaluate("() => document.getElementById('insight-root').scrollIntoView({block: 'start'})")
         dpage.wait_for_timeout(200)
@@ -602,6 +648,7 @@ def main() -> int:
         "failedRequests": len(report["failedRequests"]),
         "overflowMax": max(v["scrollWidth"] - v["innerWidth"] for v in report["overflows"].values()),
         "overflowBadElements": sum(len(v["bad"]) for v in report["overflows"].values()),
+        "desktopLayoutPass": bool(report.get("desktop", {}).get("pass")),
     }
 
     (OUT / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -639,6 +686,9 @@ def main() -> int:
     print("aiDrawer:", report.get("aiDrawer"))
     print("png:", report.get("png"))
     print("slow:", report.get("slow"))
+    print("desktop checks:", report.get("desktop", {}).get("checks"))
+    print("desktop btns:", report.get("desktop", {}).get("btns"))
+    print("desktop example:", report.get("desktop", {}).get("example"))
     print("summary:", report["summary"])
     for w, v in report["overflows"].items():
         print(f"  width {w}: scrollWidth={v['scrollWidth']} innerWidth={v['innerWidth']} bad={v['bad'][:3]}")
@@ -680,6 +730,7 @@ def main() -> int:
         and report.get("aiReport", {}).get("inlineLinks", 0) > 0
         and report.get("brandReport", {}).get("visible") is True
         and report.get("brandReport", {}).get("linkCount", 0) > 0
+        and report.get("desktop", {}).get("pass") is True
     )
     print("RESULT:", "PASS" if ok else "CHECK")
     return 0 if ok else 2

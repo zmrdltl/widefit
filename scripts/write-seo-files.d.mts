@@ -25,3 +25,5 @@ export declare function examplePick(
 };
 export declare function buildExampleResultHtml(snap: unknown): string;
 export declare function buildHeroFindingHtml(snap: unknown): string;
+export declare function buildQuestionTableHtml(snap: unknown): string;
+export declare function panelWidePctRows(snap: unknown): Array<{ id: string; recommended: number; confirmed: number; pct: number }>;

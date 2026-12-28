@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import html from '../../index.html?raw';
 import liveJson from './snapshot.json';
 import type { Snapshot } from './types';
-import { buildRobots, buildSitemap, buildSnapshotMeta, syncIndexHtmlMeta, SITE_URL, buildExampleResultHtml, buildHeroFindingHtml, examplePick } from '../../scripts/write-seo-files.mjs';
+import { buildRobots, buildSitemap, buildSnapshotMeta, syncIndexHtmlMeta, SITE_URL, buildExampleResultHtml, buildHeroFindingHtml, buildQuestionTableHtml, examplePick, panelWidePctRows } from '../../scripts/write-seo-files.mjs';
 import {
   BRAND_ALIASES,
   GENRANK_RUNNING_CATEGORY_URL,
@@ -743,12 +743,48 @@ describe('첫 화면 정적 예시 결과·한 줄 발견 (2026-12-29)', () => {
     expect(pick.recommended.length).toBeGreaterThan(0);
   });
 
-  it('첫 화면 한 줄 발견이 실제 브랜드 대조 수치와 GenRank 원문 링크를 담고, 여는 순간 문장으로 시작한다 [일반]', () => {
+  it('첫 화면 한 줄 발견이 실제 데이터 대조(질문 0개·100% vs 17%·AI별 45%↔0%)와 GenRank 원문 링크를 담고, AI 이름 나열·금지 문구가 없다 [일반]', () => {
     const block = html.match(/<!-- hero-finding:start -->([\s\S]*?)<!-- hero-finding:end -->/)?.[1] ?? '';
     expect(block).toBe(buildHeroFindingHtml(live));
-    expect(block).toContain(`발볼 넓은 사이즈가 확인된 모델은 ${wideOptionStats(live).wideYes}개`);
+    const s = live.stats!;
+    expect(block).toContain(`러닝화 질문 ${s.shoeQuestionCount}개 중 '발볼'을 물은 질문은 0개`);
+    expect(block).toContain(`'발볼 넓은 사람' 질문 답변 ${s.wideAnswers}편`);
+    expect(block).toContain(`${Math.round((s.wideGradeMentions / s.wideAnswers) * 100)}%(${s.wideGradeMentions}/${s.wideAnswers})가 2E·4E를 꺼냈는데`);
+    expect(block).toContain(`${Math.round((s.shoeWideGrade / s.shoeAnswers) * 100)}%(${s.shoeWideGrade}/${s.shoeAnswers})뿐이에요`);
+    const aiRows = panelWidePctRows(live);
+    expect(block).toContain(`최고 ${aiRows[0]!.pct}% ↔ 최저 ${aiRows[aiRows.length - 1]!.pct}%`);
     expect(block).toContain(GENRANK_RUNNING_CATEGORY_URL);
+    const wideQ = live.questions.find((q) => q.role === 'wide')!;
+    expect(block).toContain(wideQ.url);
+    expect(block).toContain('href="#question-facts"');
     expect(html).toContain("내일 뛸 러닝화 주문하기 전날 밤, '발볼 넓은' 후기만 보며 고민할 때");
+    // AI 이름 나열·금지 문구 0건
+    for (const name of live.panel ?? []) expect(block).not.toContain(name.name);
+    expect(block).not.toContain('AI 6곳');
+    expect(block).not.toContain('6곳');
+    expect(block).not.toContain('meenseek');
+    expect(block).not.toMatch(/습니다|입니다/);
+  });
+
+  it('첫 HTML 질문별 정적 표가 질문 6개 + 발볼 질문 행·합계·GenRank 원문 링크를 실제 스냅샷 숫자로 담는다 [일반]', () => {
+    const block = html.match(/<!-- question-table:start -->([\s\S]*?)<!-- question-table:end -->/)?.[1] ?? '';
+    expect(block).toBe(buildQuestionTableHtml(live));
+    const s = live.stats!;
+    const shoeQuestions = live.questions.filter((q) => (q.role ?? 'shoe') === 'shoe');
+    expect(shoeQuestions).toHaveLength(s.shoeQuestionCount);
+    for (const q of shoeQuestions) {
+      expect(block).toContain(q.url);
+      expect(block).toContain(q.text.replaceAll('&', '&amp;'));
+    }
+    const wideQ = live.questions.find((q) => q.role === 'wide')!;
+    expect(block).toContain(wideQ.url);
+    expect(block).toContain('발볼 질문');
+    expect(block).toContain(`${s.shoeAnswers}편`);
+    expect(block).toContain(`${s.shoeWideAny}/${s.shoeAnswers} (${Math.round((s.shoeWideAny / s.shoeAnswers) * 100)}%)`);
+    expect(block).toContain(`${s.shoeWideGrade}/${s.shoeAnswers} (${Math.round((s.shoeWideGrade / s.shoeAnswers) * 100)}%)`);
+    expect(block).toContain(`${s.wideGradeMentions}/${s.wideAnswers} (${Math.round((s.wideGradeMentions / s.wideAnswers) * 100)}%)`);
+    expect(block).toContain(`러닝화 ${shoeQuestions.length}개 질문 합계`);
+    expect(block).not.toContain('meenseek');
     expect(block).not.toMatch(/습니다|입니다/);
   });
 });
