@@ -7,6 +7,7 @@ import { diffWeeks, previousWeekLabel } from '../lib/week-diff';
 import {
   MODEL_NAME_NOTE,
   methodologyNote,
+  rateMissingText,
   rateValueText,
   weekDiffBasis,
   weekDiffInsight,
@@ -76,10 +77,29 @@ describe('지난주 변화 탭 문구 — 실제 두 주 자료에서 계산', (
     expect(methodologyNote(same)).toBe('측정 기준 7.3 동일');
   });
 
-  it('비율 문자열은 "지난주 → 이번 주" 형식이고, 비교 불가면 안내 문구다', () => {
+  it('비율 문자열은 "지난주 → 이번 주" 형식이고, 비교 불가면 어느 쪽 답이 없는지 밝힌다', () => {
     expect(rateValueText(diff.wideMention)).toBe('28/36 78% → 27/36 75%');
     expect(rateValueText(diff.gradeMention)).toBe('5/36 14% → 6/36 17%');
     expect(rateValueText({ ...diff.wideMention, comparable: false })).toBe('비교할 답이 없어요');
+    expect(
+      rateValueText({ ...diff.wideMention, comparable: false, prevTotal: 0, prevCount: 0, prevPct: 0 }),
+    ).toBe('지난주 답이 없어요 · 이번 주 27/36 75%');
+    expect(
+      rateValueText({ ...diff.wideMention, comparable: false, currTotal: 0, currCount: 0, currPct: 0 }),
+    ).toBe('이번 주 답이 없어요 · 지난주 28/36 78%');
+    expect(
+      rateValueText({ ...diff.wideMention, comparable: false, prevTotal: 0, prevCount: 0, prevPct: 0, currTotal: 0, currCount: 0, currPct: 0 }),
+    ).toBe('두 주 모두 답이 없어요');
+    expect(rateMissingText(diff.wideMention)).toBe('');
+    expect(rateMissingText({ ...diff.wideMention, comparable: false, prevTotal: 0, prevCount: 0, prevPct: 0 })).toBe(
+      '지난주 답이 없어 비교할 수 없어요',
+    );
+    expect(rateMissingText({ ...diff.wideMention, comparable: false, currTotal: 0, currCount: 0, currPct: 0 })).toBe(
+      '이번 주 답이 없어 비교할 수 없어요',
+    );
+    expect(
+      rateMissingText({ ...diff.wideMention, comparable: false, prevTotal: 0, prevCount: 0, prevPct: 0, currTotal: 0, currCount: 0, currPct: 0 }),
+    ).toBe('두 주 모두 답이 없어요');
   });
 
   it('변화가 없는 7일 뒤 주끼리 비교하면 "그대로" 문장이 나온다', () => {
@@ -128,7 +148,8 @@ describe('이전 주 답이 없는 AI가 있을 때 — 비교 가능한 쌍만 
     const prevNone: Snapshot = { ...prev, answers: [] };
     const d = diffWeeks(prevNone, curr);
     const text = weekDiffInsight(d);
-    expect(text).toContain('이전 주 AI별 답이 없어 변화를 확인하지 못했어요');
+    expect(text).toContain('지난주 AI별 답이 없어 변화를 확인하지 못했어요');
+    expect(text).not.toContain('이번 주 AI별 답이 없어');
     expect(text).not.toContain('같았어요');
     expect(text).not.toContain('변화 없음');
   });
@@ -141,8 +162,144 @@ describe('이전 주 답이 없는 AI가 있을 때 — 비교 가능한 쌍만 
     const d = diffWeeks(prevPartial, curr);
     const text = weekDiffInsight(d);
     expect(text).toContain('비교 가능한 5곳 기준으로 보면');
-    expect(text).toContain('나머지 1곳은 이전 주 답이 없어 미확인으로 남겼어요');
+    expect(text).toContain('나머지 1곳은 지난주 답이 없어 미확인으로 남겼어요');
+    expect(text).not.toContain('이번 주 답이 없어');
     // 비교 불가인 AI는 변화 문장에 넣지 않는다
     expect(text).not.toContain('GPT-6 Luna');
+  });
+});
+
+describe('이번 주 AI 답만 빠진 경우 — 지난주 누락으로 잘못 말하지 않는다 (Dots 반례 ①)', () => {
+  it('이번 주 한 AI 답만 빠지면 "이번 주 답이 없어"로 밝히고 "지난주 답이 없어"라고 하지 않는다', () => {
+    const currPartial: Snapshot = {
+      ...curr,
+      answers: (curr.answers ?? []).filter((a) => a.aiId !== 'openai/gpt-6-luna'),
+    };
+    const d = diffWeeks(prev, currPartial);
+    const text = weekDiffInsight(d);
+    expect(text).toContain('비교 가능한 5곳 기준으로 보면');
+    expect(text).toContain('나머지 1곳은 이번 주 답이 없어 미확인으로 남겼어요');
+    expect(text).not.toContain('지난주 답이 없어');
+    expect(text).not.toContain('이전 주 답이 없어');
+    const row = d.aiChanges.find((r) => r.aiId === 'openai/gpt-6-luna')!;
+    expect(row.wide.comparable).toBe(false);
+    expect(rateMissingText(row.wide)).toBe('이번 주 답이 없어 비교할 수 없어요');
+    expect(rateValueText(row.wide)).toBe(
+      `이번 주 답이 없어요 · 지난주 ${row.wide.prevCount}/${row.wide.prevTotal} ${row.wide.prevPct}%`,
+    );
+    expect(rateValueText(row.wide)).not.toContain('지난주 답이 없어요');
+  });
+
+  it('이번 주 AI 답이 하나도 없으면 "이번 주 AI별 답이 없어"로 밝힌다', () => {
+    const currNone: Snapshot = { ...curr, answers: [] };
+    const d = diffWeeks(prev, currNone);
+    const text = weekDiffInsight(d);
+    expect(text).toContain('이번 주 AI별 답이 없어 변화를 확인하지 못했어요');
+    expect(text).not.toContain('지난주 AI별 답이 없어');
+    expect(text).not.toContain('이전 주 AI별 답이 없어');
+  });
+
+  it('이번 주 답변 자체가 없으면(통계 포함) 비율 비교 불가 이유도 이번 주로 밝히고 분모를 양쪽 다 적는다', () => {
+    const currEmpty: Snapshot = { ...curr, answers: [], stats: undefined };
+    const d = diffWeeks(prev, currEmpty);
+    expect(d.wideMention.comparable).toBe(false);
+    expect(d.wideMention.prevTotal).toBe(36);
+    expect(d.wideMention.currTotal).toBe(0);
+    expect(rateMissingText(d.wideMention)).toBe('이번 주 답이 없어 비교할 수 없어요');
+    const text = weekDiffInsight(d);
+    expect(text).toContain('이번 주 AI별 답이 없어 변화를 확인하지 못했어요');
+    expect(text).not.toContain('지난주 답이 없어');
+    expect(weekDiffBasis(d)).toContain('답변이 36편 → 0편으로');
+    expect(weekDiffBasis(d)).toContain('각 주 답변 수를 분모로 따로 센 값');
+  });
+
+  it('두 주 모두 답이 없는 AI와 한쪽만 빠진 AI가 섞이면 쪽별로 나눠 적는다', () => {
+    const extra = { id: 'x-ai', name: 'Extra AI', provider: 'Test' };
+    const prevMix: Snapshot = {
+      ...prev,
+      panel: [...(prev.panel ?? []), extra],
+      answers: (prev.answers ?? []).filter((a) => a.aiId !== 'openai/gpt-6-luna'),
+    };
+    const currMix: Snapshot = {
+      ...curr,
+      panel: [...(curr.panel ?? []), extra],
+      answers: (curr.answers ?? []).filter((a) => a.aiId !== 'serpapi/naver-ai-mode'),
+    };
+    const d = diffWeeks(prevMix, currMix);
+    const text = weekDiffInsight(d);
+    expect(text).toContain('비교 가능한 4곳 기준으로 보면');
+    expect(text).toContain('나머지 3곳은 지난주 답 1곳·이번 주 답 1곳·두 주 모두 답 1곳이 없어 미확인으로 남겼어요');
+  });
+
+  it('두 주 모두에 답이 있는 AI가 하나도 없으면 어느 쪽이 없는지 구분한다', () => {
+    const prevNone: Snapshot = { ...prev, answers: [] };
+    const currNone: Snapshot = { ...curr, answers: [] };
+    expect(weekDiffInsight(diffWeeks(prevNone, currNone))).toContain('두 주 모두 AI별 답이 없어 변화를 확인하지 못했어요');
+    const disjointPrev: Snapshot = { ...prev, answers: (prev.answers ?? []).filter((a) => a.aiId === 'openai/gpt-6-luna') };
+    const disjointCurr: Snapshot = { ...curr, answers: (curr.answers ?? []).filter((a) => a.aiId === 'serpapi/naver-ai-mode') };
+    const disjoint = weekDiffInsight(diffWeeks(disjointPrev, disjointCurr));
+    expect(disjoint).toContain('두 주를 함께 비교할 수 있는 AI가 없어 변화를 확인하지 못했어요');
+    expect(disjoint).not.toContain('지난주 AI별 답이 없어');
+    expect(disjoint).not.toContain('이번 주 AI별 답이 없어');
+  });
+});
+
+describe('측정 기준(방법론)이 미상일 때 — "동일"이라고 단정하지 않는다 (Dots 반례 ②)', () => {
+  it('이전 주 기준만 미상이면 "이전 주 기준 미확인"이라고 밝히고 동일·두 주 모두라고 하지 않는다', () => {
+    const prevUnknown: Snapshot = { ...prev, meta: { ...prev.meta, methodologyVersion: '' } };
+    const d = diffWeeks(prevUnknown, curr);
+    expect(methodologyNote(d)).toBe('이전 주 기준 미확인');
+    const basis = weekDiffBasis(d);
+    expect(basis).toContain('이전 주 기준 미확인');
+    expect(basis).not.toContain('동일');
+    expect(basis).not.toContain('두 주 모두 측정 기준');
+  });
+
+  it('이번 주 기준만 미상이면 "이번 주 기준 미확인"이라고 밝힌다', () => {
+    const currUnknown: Snapshot = { ...curr, meta: { ...curr.meta, methodologyVersion: '' } };
+    const d = diffWeeks(prev, currUnknown);
+    expect(methodologyNote(d)).toBe('이번 주 기준 미확인');
+    const basis = weekDiffBasis(d);
+    expect(basis).toContain('이번 주 기준 미확인');
+    expect(basis).not.toContain('동일');
+    expect(basis).not.toContain('두 주 모두 측정 기준');
+  });
+
+  it('두 주 모두 미상이면 "두 주 모두 기준 미확인"이라고 밝힌다', () => {
+    const prevUnknown: Snapshot = { ...prev, meta: { ...prev.meta, methodologyVersion: '' } };
+    const currUnknown: Snapshot = { ...curr, meta: { ...curr.meta, methodologyVersion: '' } };
+    const d = diffWeeks(prevUnknown, currUnknown);
+    expect(methodologyNote(d)).toBe('두 주 모두 기준 미확인');
+    const basis = weekDiffBasis(d);
+    expect(basis).toContain('두 주 모두 측정 기준을 확인하지 못해');
+    expect(basis).not.toContain('동일');
+  });
+});
+
+describe('두 주 답변 수(분모)가 다를 때 — 양쪽 분모를 모두 적는다 (Dots 반례 ③)', () => {
+  it('36편 → 30편처럼 분모가 바뀌면 셈 기준에 양쪽 분모와 따로 셌음을 적는다', () => {
+    const curr30: Snapshot = { ...curr, stats: curr.stats ? { ...curr.stats, shoeAnswers: 30 } : undefined };
+    const d = diffWeeks(prev, curr30);
+    expect(d.wideMention.prevTotal).toBe(36);
+    expect(d.wideMention.currTotal).toBe(30);
+    const basis = weekDiffBasis(d);
+    expect(basis).toContain('답변이 36편 → 30편으로');
+    expect(basis).toContain('각 주 답변 수를 분모로 따로 센 값');
+    expect(basis).not.toContain('답변 30편을');
+    expect(rateValueText(d.wideMention)).toBe(
+      `28/36 78% → ${d.wideMention.currCount}/30 ${d.wideMention.currPct}%`,
+    );
+    const text = weekDiffInsight(d);
+    expect(text).toContain('28/36편(78%)에서');
+    expect(text).toContain('/30편(');
+  });
+
+  it('비율이 같아도 분모가 다르면 "같았어요" 문장에 양쪽 개수·분모를 적는다', () => {
+    const prev36: Snapshot = { ...prev, stats: prev.stats ? { ...prev.stats, shoeAnswers: 36, shoeWideAny: 27, shoeWideGrade: 6 } : undefined };
+    const curr32: Snapshot = { ...curr, stats: curr.stats ? { ...curr.stats, shoeAnswers: 32, shoeWideAny: 24, shoeWideGrade: 6 } : undefined };
+    const d = diffWeeks(prev36, curr32);
+    expect(d.wideMention.deltaPct).toBe(0);
+    const text = weekDiffInsight(d);
+    expect(text).toContain('러닝화 답변 중 발볼·넓은 사이즈를 말한 답은 27/36편(75%)에서 24/32편(75%)으로, 비율은 지난주와 같았어요');
   });
 });

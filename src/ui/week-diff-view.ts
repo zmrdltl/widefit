@@ -38,21 +38,69 @@ export function weekDiffTitle(diff: WeekDiff): string {
     : '직전 측정 주와 비교하면 AI 추천이 이렇게 바뀌었어요';
 }
 
-/** 두 주의 측정 기준(방법론) 표시 — 다르면 변경, 같으면 동일 기준. 버전이 없으면 빈 문자열. */
+/**
+ * 두 주의 측정 기준(방법론) 표시 — 다르면 변경, 같으면 동일 기준.
+ * 한쪽이라도 버전이 비어 있으면 '동일'이라고 단정하지 않고 어느 쪽이 미확인인지 밝힌다.
+ */
 export function methodologyNote(diff: WeekDiff): string {
   const p = diff.previous.methodologyVersion;
   const c = diff.current.methodologyVersion;
-  if (!p || !c) return '';
+  if (!p && !c) return '두 주 모두 기준 미확인';
+  if (!p) return '이전 주 기준 미확인';
+  if (!c) return '이번 주 기준 미확인';
   return p === c ? `측정 기준 ${c} 동일` : `측정 기준 ${p} → ${c} 변경`;
 }
 
 /** 모델 이름 비교 안내 — 표기만 다른 신발이 새로·빠진 모델로 따로 잡힐 수 있음을 밝힌다. */
 export const MODEL_NAME_NOTE = '출처에 적힌 이름 기준이라 표기가 달라진 신발(예: 클리프턴/클리프톤)도 따로 잡힐 수 있어요.';
 
-/** 비율 변화 한 줄의 값 — `3/6 50% → 2/6 33%` */
-export function rateValueText(rate: RateChange): string {
-  if (!rate.comparable) return '비교할 답이 없어요';
-  return `${rate.prevCount}/${rate.prevTotal} ${rate.prevPct}% → ${rate.currCount}/${rate.currTotal} ${rate.currPct}%`;
+/**
+ * 비율을 비교할 수 없을 때 이유 — 지난주 답이 없는지, 이번 주 답이 없는지, 두 주 모두 없는지 구분한다.
+ * 두 주 모두 답이 있는데 비교 불가로 표시된 예외만 일반 문구로 남긴다.
+ */
+export function rateMissingText(rate: RateChange, prevLabel = '지난주'): string {
+  if (rate.comparable) return '';
+  const noPrev = rate.prevTotal === 0;
+  const noCurr = rate.currTotal === 0;
+  if (noPrev && noCurr) return '두 주 모두 답이 없어요';
+  if (noPrev) return `${prevLabel} 답이 없어 비교할 수 없어요`;
+  if (noCurr) return '이번 주 답이 없어 비교할 수 없어요';
+  return '비교할 자료가 없어요';
+}
+
+/** 비율 변화 한 줄의 값 — `3/6 50% → 2/6 33%`. 비교 불가면 어느 쪽 답이 없는지 밝힌다. */
+export function rateValueText(rate: RateChange, prevLabel = '지난주'): string {
+  if (rate.comparable) {
+    return `${rate.prevCount}/${rate.prevTotal} ${rate.prevPct}% → ${rate.currCount}/${rate.currTotal} ${rate.currPct}%`;
+  }
+  const noPrev = rate.prevTotal === 0;
+  const noCurr = rate.currTotal === 0;
+  if (noPrev && noCurr) return '두 주 모두 답이 없어요';
+  if (noPrev) return `${prevLabel} 답이 없어요 · 이번 주 ${rate.currCount}/${rate.currTotal} ${rate.currPct}%`;
+  if (noCurr) return `이번 주 답이 없어요 · ${prevLabel} ${rate.prevCount}/${rate.prevTotal} ${rate.prevPct}%`;
+  return '비교할 답이 없어요';
+}
+
+/** 비교할 수 없는 AI가 왜 빠졌는지 — 지난주/이번 주/두 주 모두를 구분해 적는다. */
+function missingBreakdownNote(prevLabel: string, total: number, noPrev: number, noCurr: number, noBoth: number): string {
+  const kinds = [noPrev > 0, noCurr > 0, noBoth > 0].filter(Boolean).length;
+  if (kinds === 1) {
+    const reason = noPrev > 0 ? `${prevLabel} 답이` : noCurr > 0 ? '이번 주 답이' : '두 주 모두 답이';
+    return `나머지 ${total}곳은 ${reason} 없어 미확인으로 남겼어요.`;
+  }
+  const parts: string[] = [];
+  if (noPrev > 0) parts.push(`${prevLabel} 답 ${noPrev}곳`);
+  if (noCurr > 0) parts.push(`이번 주 답 ${noCurr}곳`);
+  if (noBoth > 0) parts.push(`두 주 모두 답 ${noBoth}곳`);
+  return `나머지 ${total}곳은 ${parts.join('·')}이 없어 미확인으로 남겼어요.`;
+}
+
+/** 비교 가능한 AI가 하나도 없을 때 — 어느 쪽 답이 없는지 구분한다. */
+function noComparableText(prevLabel: string, total: number, noPrev: number, noCurr: number, noBoth: number): string {
+  if (noBoth === total) return '두 주 모두 AI별 답이 없어 변화를 확인하지 못했어요.';
+  if (noPrev === total) return `${prevLabel} AI별 답이 없어 변화를 확인하지 못했어요.`;
+  if (noCurr === total) return '이번 주 AI별 답이 없어 변화를 확인하지 못했어요.';
+  return '두 주를 함께 비교할 수 있는 AI가 없어 변화를 확인하지 못했어요.';
 }
 
 /** 증감 칩 — `▲ 3%포인트` · `▼ 2개` · `— 그대로` */
@@ -78,21 +126,29 @@ export function weekDiffInsight(diff: WeekDiff): string {
   const rateSentence = (label: string, r: RateChange): string => {
     if (!r.comparable) return '';
     if (r.deltaPct === 0) {
+      // 분모(답변 수)가 다르면 이번 주 값만 보여 주면 오해하므로 양쪽 개수·분모를 함께 적는다.
+      if (r.prevTotal !== r.currTotal) {
+        return `${label} ${r.prevCount}/${r.prevTotal}편(${r.prevPct}%)에서 ${r.currCount}/${r.currTotal}편(${r.currPct}%)으로, 비율은 ${prevLabel}와 같았어요.`;
+      }
       return `${label} ${r.currCount}/${r.currTotal}편(${r.currPct}%)으로 ${prevLabel}와 같았어요.`;
     }
     return `${label} ${r.prevCount}/${r.prevTotal}편(${r.prevPct}%)에서 ${r.currCount}/${r.currTotal}편(${r.currPct}%)으로 ${Math.abs(r.deltaPct)}%포인트 ${r.deltaPct > 0 ? '늘었어요' : '줄었어요'}.`;
   };
 
-  // 비교 가능한 쌍(두 주 모두 답변이 있는 AI)만 집계하고, 비교할 수 없는 AI는 미확인으로 밝힌다.
+  // 비교 가능한 쌍(두 주 모두 답변이 있는 AI)만 집계하고, 비교할 수 없는 AI는 어느 쪽 답이 없는지 밝힌다.
   const comparable = diff.aiChanges.filter((r) => r.wide.comparable && r.grade.comparable);
-  const missing = diff.aiChanges.length - comparable.length;
+  const missingRows = diff.aiChanges.filter((r) => !(r.wide.comparable && r.grade.comparable));
+  const missing = missingRows.length;
+  const noPrevOnly = missingRows.filter((r) => r.wide.prevTotal === 0 && r.wide.currTotal > 0).length;
+  const noCurrOnly = missingRows.filter((r) => r.wide.prevTotal > 0 && r.wide.currTotal === 0).length;
+  const noBoth = missingRows.filter((r) => r.wide.prevTotal === 0 && r.wide.currTotal === 0).length;
   const wideShift = comparable.filter((r) => r.wide.deltaPct !== 0);
   const gradeShift = comparable.filter((r) => r.grade.deltaPct !== 0);
-  const missingNote = missing > 0 ? ` 나머지 ${missing}곳은 이전 주 답이 없어 미확인으로 남겼어요.` : '';
+  const missingNote = missing > 0 ? ` ${missingBreakdownNote(prevLabel, missing, noPrevOnly, noCurrOnly, noBoth)}` : '';
   let aiText = '';
   if (diff.aiChanges.length > 0) {
     if (comparable.length === 0) {
-      aiText = '이전 주 AI별 답이 없어 변화를 확인하지 못했어요.';
+      aiText = noComparableText(prevLabel, diff.aiChanges.length, noPrevOnly, noCurrOnly, noBoth);
     } else if (wideShift.length === 0 && gradeShift.length === 0) {
       aiText =
         missing > 0
@@ -125,19 +181,32 @@ export function weekDiffBasis(diff: WeekDiff): string {
   const questions = diff.questionCount || 6;
   const prevMethod = diff.previous.methodologyVersion;
   const currMethod = diff.current.methodologyVersion;
-  const methodSentence =
-    prevMethod && currMethod && prevMethod !== currMethod
-      ? `두 주의 측정 기준이 바뀌었어요(${prevMethod} → ${currMethod}). 두 주 차이에 기준 변경이 섞여 있을 수 있어요. `
-      : currMethod
-        ? `두 주 모두 측정 기준 ${currMethod} 기준으로 세었어요. `
-        : '';
-  return `${diff.previous.edition}(${diff.previous.weekStart})와 ${diff.current.edition}(${diff.current.weekStart}) 자료를 같은 항목으로 세어 비교했어요. ${methodSentence}발볼·2E·4E 비율은 러닝화 질문 ${questions}개에 달린 답변 ${diff.answersTotal}편을 AI별로 센 값이고(2E·4E 폭 표기에는 일반적인 폭 안내도 들어가요), 모델 수는 AI가 추천한 러닝화 중 두 곳 이상이 추천한 모델 수예요. ${MODEL_NAME_NOTE} 이 표본 밖의 AI 답변이나 신발 전체를 비교한 건 아니에요.`;
+  let methodSentence: string;
+  if (prevMethod && currMethod) {
+    methodSentence =
+      prevMethod !== currMethod
+        ? `두 주의 측정 기준이 바뀌었어요(${prevMethod} → ${currMethod}). 두 주 차이에 기준 변경이 섞여 있을 수 있어요. `
+        : `두 주 모두 측정 기준 ${currMethod} 기준으로 세었어요. `;
+  } else if (!prevMethod && !currMethod) {
+    methodSentence = '두 주 모두 측정 기준을 확인하지 못해 두 주 기준이 같은지 비교할 수 없어요. ';
+  } else if (!prevMethod) {
+    methodSentence = `이전 주 기준 미확인(이번 주 ${currMethod}). 두 주 측정 기준이 같은지 확인할 수 없어요. `;
+  } else {
+    methodSentence = `이번 주 기준 미확인(이전 주 ${prevMethod}). 두 주 측정 기준이 같은지 확인할 수 없어요. `;
+  }
+  const prevAnswers = diff.wideMention.prevTotal;
+  const currAnswers = diff.wideMention.currTotal;
+  const answersClause =
+    prevAnswers === currAnswers
+      ? `러닝화 질문 ${questions}개에 달린 답변 ${currAnswers}편을 AI별로 센 값이고`
+      : `러닝화 질문 ${questions}개에 달린 답변이 ${prevAnswers}편 → ${currAnswers}편으로 달라 각 주 답변 수를 분모로 따로 센 값이고`;
+  return `${diff.previous.edition}(${diff.previous.weekStart})와 ${diff.current.edition}(${diff.current.weekStart}) 자료를 같은 항목으로 세어 비교했어요. ${methodSentence}발볼·2E·4E 비율은 ${answersClause}(2E·4E 폭 표기에는 일반적인 폭 안내도 들어가요), 모델 수는 AI가 추천한 러닝화 중 두 곳 이상이 추천한 모델 수예요. ${MODEL_NAME_NOTE} 이 표본 밖의 AI 답변이나 신발 전체를 비교한 건 아니에요.`;
 }
 
-function statTile(label: string, prevValue: string, currValue: string, delta: number | null, unit: string): HTMLElement {
+function statTile(label: string, prevValue: string, currValue: string, delta: number | null, unit: string, missingText = '비교할 자료가 없어요'): HTMLElement {
   const values =
     delta === null
-      ? [el('span', { class: 'wd-stat-missing' }, ['비교할 자료가 없어요'])]
+      ? [el('span', { class: 'wd-stat-missing' }, [missingText])]
       : [
           el('span', { class: 'wd-stat-prev' }, [prevValue]),
           el('span', { class: 'wd-stat-arrow', 'aria-hidden': 'true' }, ['→']),
@@ -169,10 +238,10 @@ function modelGroup(title: string, items: WeekDiff['entered'], isPrev: boolean, 
   return el('div', { class: 'wd-model-group' }, [el('h3', { class: 'wd-model-head' }, [title]), list]);
 }
 
-function rateLine(label: string, rate: RateChange): HTMLElement {
+function rateLine(label: string, rate: RateChange, prevLabel: string): HTMLElement {
   const children: Array<Node | string> = [
     el('span', { class: 'wd-rate-label' }, [label]),
-    el('b', { class: 'wd-rate-value' }, [rateValueText(rate)]),
+    el('b', { class: 'wd-rate-value' }, [rateValueText(rate, prevLabel)]),
   ];
   if (rate.comparable) children.push(deltaChip(rate.deltaPct, '%포인트'));
   return el('div', { class: 'wd-rate' }, children);
@@ -184,7 +253,11 @@ export function mountWeekDiff(root: HTMLElement, diff: WeekDiff): void {
   const m = diff.totalModels;
   const w = diff.wideMention;
   const g = diff.gradeMention;
-  const answers = diff.answersTotal || w.currTotal;
+  // 답변 수(분모)가 두 주에 같을 때만 수치 카드 제목에 분모를 적는다. 다르면 값 줄이 이미 양쪽 분모를 보여 준다.
+  const answersLabel =
+    w.prevTotal === w.currTotal && w.currTotal > 0
+      ? `러닝화 답변 ${w.currTotal}편 중 발볼·넓은 사이즈를 말한 답`
+      : '러닝화 답변 중 발볼·넓은 사이즈를 말한 답';
 
   const stats = el('ul', { class: 'wd-stats', 'aria-label': `${prevLabel}와 이번 주 주요 수치` }, [
     statTile(
@@ -195,11 +268,12 @@ export function mountWeekDiff(root: HTMLElement, diff: WeekDiff): void {
       '개',
     ),
     statTile(
-      `러닝화 답변 ${answers}편 중 발볼·넓은 사이즈를 말한 답`,
+      answersLabel,
       `${w.prevCount}/${w.prevTotal}편 ${w.prevPct}%`,
       `${w.currCount}/${w.currTotal}편 ${w.currPct}%`,
       w.comparable ? w.deltaPct : null,
       '%포인트',
+      rateMissingText(w, prevLabel),
     ),
     statTile(
       '그중 2E·4E 폭 표기까지 말한 답',
@@ -207,6 +281,7 @@ export function mountWeekDiff(root: HTMLElement, diff: WeekDiff): void {
       `${g.currCount}/${g.currTotal}편 ${g.currPct}%`,
       g.comparable ? g.deltaPct : null,
       '%포인트',
+      rateMissingText(g, prevLabel),
     ),
   ]);
 
@@ -233,7 +308,7 @@ export function mountWeekDiff(root: HTMLElement, diff: WeekDiff): void {
   ]);
 
   const aiBlock =
-    diff.aiChanges.length === 0 || diff.answersTotal === 0
+    diff.aiChanges.length === 0
       ? el('p', { class: 'wd-ai-empty' }, ['이 자료에는 AI별 답변 근거가 없어 AI별 비율을 비교하지 않았어요.'])
       : el('div', { class: 'wd-ai' }, [
           el('h3', { class: 'wd-ai-title' }, ['AI별로는 어떻게 바뀌었나요?']),
@@ -246,8 +321,8 @@ export function mountWeekDiff(root: HTMLElement, diff: WeekDiff): void {
                   el('span', { class: 'wd-ai-name' }, [row.name]),
                   ...(row.provider ? [el('span', { class: 'wd-ai-provider' }, [row.provider])] : []),
                 ]),
-                rateLine('발볼·넓은 사이즈 언급', row.wide),
-                rateLine('2E·4E 폭 표기', row.grade),
+                rateLine('발볼·넓은 사이즈 언급', row.wide, prevLabel),
+                rateLine('2E·4E 폭 표기', row.grade, prevLabel),
               ]),
             ),
           ),
