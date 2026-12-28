@@ -162,13 +162,15 @@
 
         <section id="insight-root" class="band" aria-label="AI 추천에 빠진 것"></section>
 
-        <section id="compare-root" class="band compare-band" aria-label="AI 6곳과 브랜드 비교">
+        <section id="compare-root" class="band compare-band" aria-label="AI 6곳과 브랜드, 지난주 변화 비교">
           <div class="compare-tabs" role="tablist" aria-label="비교 보기 전환">
             <button type="button" role="tab" id="compare-tab-ai" class="compare-tab" aria-controls="ai-report-root" aria-selected="true" data-compare-tab="ai">AI 6곳 비교</button>
             <button type="button" role="tab" id="compare-tab-brand" class="compare-tab" aria-controls="brand-report-root" aria-selected="false" data-compare-tab="brand" tabindex="-1">브랜드별 비교</button>
+            <button type="button" role="tab" id="compare-tab-week" class="compare-tab" aria-controls="week-diff-root" aria-selected="false" data-compare-tab="week" tabindex="-1">지난주 변화</button>
           </div>
           <section id="ai-report-root" role="tabpanel" aria-labelledby="compare-tab-ai" aria-label="AI 6곳 발볼 넓은 신발 추천 성적표"></section>
           <section id="brand-report-root" role="tabpanel" aria-labelledby="compare-tab-brand" aria-label="브랜드별 발볼 넓은 사이즈 확인 비교" hidden></section>
+          <section id="week-diff-root" role="tabpanel" aria-labelledby="compare-tab-week" aria-label="지난주와 달라진 점" hidden></section>
         </section>
 
         <section id="revisit-root" class="band" aria-label="다시 오면 이어서"></section>

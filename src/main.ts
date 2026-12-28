@@ -35,6 +35,9 @@ import { mountRevisit } from './ui/revisit';
 import { mountStatus } from './ui/status';
 import { copyToClipboard, mountStoreCard } from './ui/store-card-view';
 import { mountUnspoken } from './ui/unspoken';
+import { mountWeekDiff, mountWeekDiffUnavailable } from './ui/week-diff-view';
+import { diffWeeks, pickWeekPair } from './lib/week-diff';
+import { dataSnapshots } from './data/week-history';
 import {
   brandPageUrl as brandPageUrlOf,
   brandWideStats,
@@ -857,6 +860,16 @@ mountBrandReport(qs(document, '#brand-report-root'), snapshot, {
   },
 });
 mountCompareTabs(qs(document, '#compare-root'));
+// 지난주 변화 — data/에 쌓인 주간 스냅샷에서 지금 측정 주의 바로 전 주를 찾아 자동 비교한다.
+const weekPair = pickWeekPair(dataSnapshots, snapshot.meta.weekStart);
+if (weekPair) {
+  mountWeekDiff(qs(document, '#week-diff-root'), diffWeeks(weekPair.previous, snapshot));
+} else {
+  mountWeekDiffUnavailable(qs(document, '#week-diff-root'), {
+    edition: snapshot.meta.edition,
+    weekStart: snapshot.meta.weekStart,
+  });
+}
 mountUnspoken(qs(document, '#unspoken-root'), snapshot);
 mountStatus(
   qs(document, '#status-root'),

@@ -49,6 +49,7 @@ describe('README — 첫 화면(도입부)에 바로 보여야 할 것', () => {
       '11-ai-report.png',
       '12-evidence-drawer.png',
       '14-slow-notice.png',
+      '15-week-diff.png',
       'card-export.png',
       'desktop-01-first.png',
       'desktop-02-insight.png',
@@ -64,6 +65,7 @@ describe('README — 첫 화면(도입부)에 바로 보여야 할 것', () => {
     expect(intro).toContain('docs/screenshots/11-ai-report.png');
     expect(intro).toContain('docs/screenshots/12-evidence-drawer.png');
     expect(intro).toContain('docs/screenshots/14-slow-notice.png');
+    expect(intro).toContain('docs/screenshots/15-week-diff.png');
     expect(intro).toContain('docs/screenshots/card-export.png');
     expect(intro).toContain('AI 6곳 발볼 넓은 신발 추천 성적표');
     expect(intro).toContain('2026-52주 (2026-12-20 기준)');
@@ -72,19 +74,20 @@ describe('README — 첫 화면(도입부)에 바로 보여야 할 것', () => {
   it('화면 제목이 핵심 화면 8컷(이미지 8장)과 맞고, 12차 변화(탭·공유 전용 모드·별칭 리다이렉트·개인화 PNG)를 적는다', () => {
     expect(readme).toContain('## 화면 — 모바일 390×844 핵심 화면 8컷');
     expect(readme).not.toContain('핵심 4컷');
-    expect(readme).toContain('AI 6곳 비교` | `브랜드별 비교');
+    expect(readme).toContain('AI 6곳 비교` | `브랜드별 비교` | `지난주 변화');
+    expect(readme).toContain('지난주 변화 탭');
     expect(readme).toContain('공유 조회 전용 모드');
     expect(readme).toContain('이 결과 내 기록에 저장');
     expect(readme).toContain('235/101.2');
     expect(readme).toContain('/widefit/brand/nike/');
-    expect(readme).toContain('AI 추천 28개 중 내 넓음(2E) 발 기준 후보 13개 · 사이즈 범위 확인 5개, 나머지 8개는 매장에서 확인');
+    expect(readme).toContain('AI 추천 30개 중 내 넓음(2E) 발 기준 후보 8개 · 사이즈 범위 확인 4개, 나머지 4개는 매장에서 확인');
     expect(readme).toContain('매장 확인 후보 8개 (사이즈 범위 미확인)');
     expect(readme).toContain('1440×1454');
-    expect(readme).toContain('8,572px(10.2화면)');
+    expect(readme).toContain('8,566px(10.2화면)');
     expect(readme).toContain('공유로 저장한 측정값으로 계산했어요.');
     expect(readme).toContain('02 상단');
     expect(readme).toContain('정적 45페이지(+영문 별칭 4·404)');
-    expect(readme).toContain('모바일 14 · 카드 PNG 1 · 데스크톱 5');
+    expect(readme).toContain('모바일 15 · 카드 PNG 1 · 데스크톱 5');
     expect(readme).not.toContain('정적 36페이지');
     expect(readme).not.toContain('1440×1398');
     expect(readme).not.toContain('모바일 11 · 데스크톱 5');

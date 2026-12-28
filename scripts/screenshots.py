@@ -53,6 +53,7 @@ DOCS_COPY = {
     "mobile-390x844-11-ai-report.png": "11-ai-report.png",
     "mobile-390x844-12-evidence-drawer.png": "12-evidence-drawer.png",
     "mobile-390x844-14-slow-notice.png": "14-slow-notice.png",
+    "mobile-390x844-15-week-diff.png": "15-week-diff.png",
     "card-export.png": "card-export.png",
     "desktop-1440x900-01-first.png": "desktop-01-first.png",
     "desktop-1440x900-02-insight.png": "desktop-02-insight.png",
@@ -204,6 +205,40 @@ def main() -> int:
         page.screenshot(path=str(OUT / "mobile-390x844-12-evidence-drawer.png"))
         page.locator('.evidence-close').click()
         page.wait_for_timeout(200)
+
+        # 15 지난주 변화 탭 — 52주 vs 53주 시계열 비교
+        page.locator('[data-compare-tab="week"]').click()
+        page.wait_for_timeout(300)
+        report["weekDiff"] = page.evaluate(
+            """() => ({
+              visible: !document.getElementById('week-diff-root')?.hidden,
+              aiHidden: document.getElementById('ai-report-root')?.hidden,
+              brandHidden: document.getElementById('brand-report-root')?.hidden,
+              selected: document.querySelector('[data-compare-tab="week"]')?.getAttribute('aria-selected'),
+              title: document.getElementById('week-diff-title')?.textContent,
+              stats: [...document.querySelectorAll('.wd-stat')].map((li) => li.innerText.replace(/\\s+/g, ' ').trim()),
+              modelCounts: [...document.querySelectorAll('.wd-model-counts li')].map((li) => li.innerText.replace(/\\s+/g, ' ').trim()),
+              aiRows: [...document.querySelectorAll('.wd-ai-row')].map((li) => li.innerText.replace(/\\s+/g, ' ').trim()),
+              insight: document.querySelector('.week-diff-insight')?.textContent,
+              basis: document.querySelector('.week-diff-basis')?.textContent,
+              summary: document.querySelector('.wd-model-details summary')?.textContent,
+              badgeCount: document.querySelectorAll('.week-badge').length,
+            })"""
+        )
+        page.evaluate("() => { const el = document.getElementById('compare-root'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 8); }")
+        page.wait_for_timeout(200)
+        page.screenshot(path=str(OUT / "mobile-390x844-15-week-diff.png"))
+        page.locator('.wd-model-details summary').click()
+        page.wait_for_timeout(150)
+        page.locator('.wd-model-details').scroll_into_view_if_needed()
+        page.wait_for_timeout(150)
+        report["weekDiff"]["modelListCount"] = page.evaluate("() => document.querySelectorAll('.wd-model-item').length")
+        report["weekDiff"]["modelListSample"] = page.evaluate("() => [...document.querySelectorAll('.wd-model-item')].slice(0, 3).map((li) => li.innerText.replace(/\\s+/g, ' ').trim())")
+        page.screenshot(path=str(OUT / "mobile-390x844-15b-week-diff-models.png"))
+        page.locator('.wd-model-details summary').click()
+        page.wait_for_timeout(120)
+        page.evaluate("() => window.scrollTo(0, 0)")
+        page.wait_for_timeout(100)
 
         # 02 데모 사진으로 발 재기 (필터·후보 자동 선택)
         page.evaluate("() => window.scrollTo(0, 0)")
@@ -412,8 +447,9 @@ def main() -> int:
         page.wait_for_timeout(100)
         page.screenshot(path=str(OUT / "mobile-390x844-10-offline-notice.png"))
         context.set_offline(False)
-        page.evaluate("() => window.dispatchEvent(new Event('online'))")
-        page.wait_for_timeout(300)
+        # 브라우저가 online 이벤트를 직접 보낸다 — 같은 이벤트를 수동으로 또 보내면
+        # 진행 중인 확인 요청이 취소돼 ERR_ABORTED가 실패 요청으로 잡힌다.
+        page.wait_for_function("() => document.querySelector('[data-out=\"connectionStatus\"]')?.dataset.connection === 'ok'", timeout=4000)
 
         # 14 느린 응답 안내 배너 — snapshot-meta.json 응답을 2.6초 늦춘 화면
         sctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="ko-KR", timezone_id="Asia/Seoul")
@@ -440,6 +476,8 @@ def main() -> int:
             """() => ({ banner: document.querySelector('.status-banner')?.innerText.replace(/\\s+/g, ' ').trim(), footer: document.querySelector('[data-out=\"connectionStatus\"]')?.textContent, kind: document.querySelector('[data-out=\"connectionStatus\"]')?.dataset.connection })"""
         )
         spage.screenshot(path=str(OUT / "mobile-390x844-14-slow-notice.png"))
+        # 늦춘 snapshot-meta.json 요청이 끝나기 전에 컨텍스트를 닫으면 ERR_ABORTED가 실패 요청으로 잡힌다.
+        spage.wait_for_timeout(800)
         sctx.close()
 
         # 폭별 넘침 검사 (측정 후 상태: 교차표 필터 행이 있는 화면)
@@ -542,6 +580,8 @@ def main() -> int:
     print("questionRoute:", report["questionRoute"])
     print("offline:", report["offline"])
     print("aiReport rows:", len(report.get("aiReport", {}).get("rows", [])))
+    print("weekDiff:", {k: v for k, v in report.get("weekDiff", {}).items() if k not in ("aiRows", "basis", "insight")})
+    print("weekDiff aiRows:", len(report.get("weekDiff", {}).get("aiRows", [])))
     print("aiDrawer:", report.get("aiDrawer"))
     print("png:", report.get("png"))
     print("slow:", report.get("slow"))
@@ -570,6 +610,11 @@ def main() -> int:
         and report["offline"]["hidden"] is False
         and len(report.get("aiReport", {}).get("rows", [])) == 6
         and report.get("aiDrawer", {}).get("count") == 6
+        and report.get("weekDiff", {}).get("visible") is True
+        and report.get("weekDiff", {}).get("selected") == "true"
+        and len(report.get("weekDiff", {}).get("stats", [])) == 3
+        and len(report.get("weekDiff", {}).get("aiRows", [])) == 6
+        and report.get("weekDiff", {}).get("badgeCount") == 6
         and report.get("png", {}).get("bytes", 0) > 20000
         and report.get("slow", {}).get("kind") == "slow"
     )
