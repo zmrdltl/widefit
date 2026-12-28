@@ -31,6 +31,7 @@ import {
   GENRANK_FIXED_SOURCE_NOTE,
 } from '../../scripts/lib/page-meta.mjs';
 import { modelPagePath, questionPagePath } from '../lib/url-state';
+import { weekBadgeEl } from './week-badge';
 
 export interface CrossTableState {
   grade: GradeResult | null;
@@ -157,6 +158,7 @@ export function mountCrossTable(
 
   root.innerHTML = `
     <div class="cross-controls">
+      <p class="cross-week" data-out="crossWeek"></p>
       <details class="source-details" data-out="sourceDetails">
         <summary>출처·조사 기준 보기</summary>
         <div class="source-details-body">
@@ -199,6 +201,10 @@ export function mountCrossTable(
   `;
 
   const panelEl = qs(root, '[data-out="panel"]');
+  qs(root, '[data-out="crossWeek"]').replaceChildren(
+    el('span', { class: 'micro' }, ['측정 주']),
+    weekBadgeEl(snapshot.meta),
+  );
   const sourceMetaEl = qs(root, '[data-out="sourceMeta"]');
   const sourceNoteEl = qs(root, '[data-out="sourceNote"]');
   const evidenceNoteEl = qs(root, '[data-out="evidenceNote"]');

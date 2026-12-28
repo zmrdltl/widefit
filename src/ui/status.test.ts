@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyMetaCheck, snapshotMetaUrl } from './status';
+import { classifyMetaCheck, connectionLineText, snapshotMetaUrl } from './status';
 
 const current = { edition: '2026-52주', weekStart: '2026-12-20' };
 
@@ -42,6 +42,24 @@ describe('classifyMetaCheck — 최신 측정 주 안내 파일 해석(edition +
     // weekStart 누락 — 구버전 안내 파일이어도 새 주로 추정하지 않는다
     expect(classifyMetaCheck(current, { edition: '2026-53주' })).toEqual({ kind: 'invalid' });
     expect(classifyMetaCheck(current, { edition: '2026-53주', weekStart: '2026-02-30' })).toEqual({ kind: 'invalid' });
+  });
+});
+
+describe('connectionLineText — 꼬리말 데이터 연결 상태 줄', () => {
+  const meta = { edition: '2026-52주', weekLabel: '2026년 12월 20일 주', weekStart: '2026-12-20' };
+
+  it('정상 연결이면 측정 주와 자동 안내 문구를 그대로 보여 준다', () => {
+    expect(connectionLineText('ok', meta)).toBe('정상 연결 · 2026-52주 · 오프라인/지연 시 자동 안내');
+  });
+
+  it('지연·오프라인·확인 필요 상태를 구분해 적는다', () => {
+    expect(connectionLineText('slow', meta)).toBe('응답 지연 확인 중 · 2026-52주 · 오프라인/지연 시 자동 안내');
+    expect(connectionLineText('offline', meta)).toBe('오프라인 · 2026-52주 · 연결되면 자동으로 다시 확인해요');
+    expect(connectionLineText('warn', meta)).toBe('연결 확인 필요 · 2026-52주 · 오프라인/지연 시 자동 안내');
+    for (const kind of ['ok', 'slow', 'offline', 'warn'] as const) {
+      expect(connectionLineText(kind, meta)).toContain('2026-52주');
+      expect(connectionLineText(kind, meta)).not.toContain('습니다');
+    }
   });
 });
 

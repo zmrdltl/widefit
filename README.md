@@ -4,12 +4,31 @@
 
 집에서 신용카드(가로 85.6mm) 옆에 발을 두고 사진 한 장만 찍으면 발 길이·발볼·발볼 등급이 나와요.
 내 발볼에 맞는 신발만 남기고, 매장에서 보여 줄 "말하기 카드" 문구까지 복사해 줘요.
+**AI 6곳이 각각 추천한 신발 중 발볼 넓은 사이즈가 실제로 있는 비율을 비교한 'AI 성적표'**, **숫자를 누르면 열리는 답변별 근거 드로어**, **매장 카드를 PNG 이미지로 저장**까지 들어 있어요.
 
 - **라이브**: https://zmrdltl.github.io/widefit/
 - **시연 영상**: https://youtu.be/wCvm2zuojsA
 - **저장소**: https://github.com/zmrdltl/widefit
-- **데이터 출처**: GenRank.com API v2 — 측정 주 **2026-12-20 (2026-52주)**, 방법론 **7.2**
+- **데이터 출처**: GenRank.com API v2 — 측정 주 **2026-12-20 (2026-52주)**, 방법론 **7.2** · 화면 배지 표기 `2026-52주 (2026-12-20 기준)`
 - **만든 방식**: Vite 8 + TypeScript 7 + Vitest 5 · 런타임 의존성 0 · 정적 빌드(`dist/`) · MIT
+
+## 화면 — 모바일 390×844 핵심 4컷 (새 라이브 화면)
+
+| 첫 화면 | AI 6곳 발볼 넓은 신발 추천 성적표 |
+|---|---|
+| ![첫 화면](docs/screenshots/01-first-screen.png) | ![AI 성적표](docs/screenshots/11-ai-report.png) |
+| **내 발에 맞는 신발 (교차표)** | **매장 말하기 카드 (+ `카드 이미지 저장 (PNG)` 버튼)** |
+| ![내 발에 맞는 신발](docs/screenshots/03-cross-table.png) | ![매장 말하기 카드](docs/screenshots/05-store-card.png) |
+
+| 답변 근거 드로어 (인사이트 28편·5편, AI 성적표 숫자 클릭) | 오프라인 안내 배너 (꼬리말 연결 상태 줄 포함) |
+|---|---|
+| ![답변 근거 드로어](docs/screenshots/12-evidence-drawer.png) | ![오프라인 안내 배너](docs/screenshots/10-offline-notice.png) |
+| **느린 응답 안내 배너 (`응답이 조금 느려요…`)** | **매장 카드 PNG 파일 (1440×1290, 겸 영수증 없이 매장에 보여 줄 이미지)** |
+| ![느린 응답 안내 배너](docs/screenshots/14-slow-notice.png) | ![매장 카드 PNG 파일](docs/screenshots/card-export.png) |
+
+스크린샷 전체 목록은 `docs/screenshots/`에 있어요: 첫 화면(`01`), 데모 측정(`02`), 교차표(`03`), 구매 전 꼭 확인할 것(`04`·`04b`), 매장 카드(`05`),
+인사이트(`06`), 다시 오면 이어서(`07`), 모델 전용 주소(`08`), 질문 전용 주소(`09`), 오프라인 안내(`10`), AI 성적표(`11`), 답변 근거 드로어(`12`), 지연 안내(`14`),
+매장 카드 PNG(`card-export.png`), 데스크톱 5장(`desktop-*`).
 
 ---
 
@@ -38,27 +57,14 @@ cp data/genrank-<주>.snapshot.json src/data/snapshot.json    # 화면용 스냅
 npm run build                                                # 메타·sitemap·og 없이 빌드 (prebuild 포함)
 ```
 
-## 화면 — 모바일 390×844 · 데스크톱 1440×900
-
-| 모바일 | 데스크톱 |
-|---|---|
-| ![첫 화면](docs/screenshots/01-first-screen.png) | ![데스크톱 첫 화면](docs/screenshots/desktop-01-first.png) |
-| ![AI 추천에 빠진 것](docs/screenshots/06-insight.png) | ![데스크톱 인사이트](docs/screenshots/desktop-02-insight.png) |
-| ![내 발에 맞는 신발](docs/screenshots/03-cross-table.png) | ![데스크톱 교차표](docs/screenshots/desktop-03-cross-table.png) |
-| ![매장 말하기 카드](docs/screenshots/05-store-card.png) | ![데스크톱 매장 카드](docs/screenshots/desktop-04-store-card.png) |
-| ![다시 오면 이어서](docs/screenshots/07-revisit.png) | ![데스크톱 다시 오기](docs/screenshots/desktop-05-revisit.png) |
-
-스크린샷 전체 목록은 `docs/screenshots/`에 있어요: 첫 화면(`01`), 데모 측정(`02`), 교차표(`03`), 구매 전 꼭 확인할 것(`04`·`04b`), 매장 카드(`05`),
-인사이트(`06`), 다시 오면 이어서(`07`), 모델 전용 주소(`08`), 질문 전용 주소(`09`), 오프라인 안내(`10`), 데스크톱 5장(`desktop-*`).
-
 ## 테스트
 
 ```
-Test Files  19 passed (19)
-Tests       263 passed (263)
+Test Files  23 passed (23)
+Tests       292 passed (292)
 ```
 
-`npm test` 기준이에요. 공개 CI에서는 `tests/fetch-from-raw.test.mjs`의 raw 원문 파일(로컬 보관, `.gitignore`)이 없어 그 1건만 건너뛰어 **19 files · 262 passed + 1 skipped**로 돌아요.
+`npm test` 기준이에요. 공개 CI에서는 `tests/fetch-from-raw.test.mjs`의 raw 원문 파일(로컬 보관, `.gitignore`)이 없어 그 1건만 건너뛰어 **23 files · 291 passed + 1 skipped**로 돌아요.
 
 ---
 
@@ -92,6 +98,22 @@ Tests       263 passed (263)
 
 그래서 화면 첫 흐름에 **AI 추천에 빠진 것** 카드를 넣었어요: 발볼 언급 78% vs 2E·4E 표기 14%, 추천 28개 = 제조사 공식 5 · 판매처 참고 7 · 과거 확인 1 · 확인 못 함 10 · 없음 5.
 문장도 이렇게 바꿨어요: **"AI는 발볼을 안 말하는 게 아니라, 모델·사이즈별 2E/4E는 거의 말하지 않는다."**
+
+### AI 6곳 발볼 넓은 신발 추천 성적표 (2026-52주 · 남성 2E 기준)
+
+AI 6곳 중 2곳 이상이 언급한 모델 28개 중, 각 AI가 부른 모델의 발볼 넓은 사이즈(남성 2E 기준)가 확인된 모델 수와 비율이에요. 분자는 `footEvidenceTier`가 `official`·`retailer`·`past_record`인 모델(제조사 공식·판매처 참고·과거 확인), 분모는 그 AI가 부른 28개 안의 모델이에요.
+
+| AI (제공사) | 발볼 넓은 사이즈 확인 | 비율 | 제조사 공식 | 판매처 참고 | 과거 확인 | 확인 못 함 | 없음 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Naver AI Briefing (Naver) | 7/14개 | 50% | 5 | 2 | 0 | 5 | 2 |
+| Google AI Overviews (Google) | 7/15개 | 47% | 3 | 4 | 0 | 5 | 3 |
+| Naver AI Tab (Naver) | 5/11개 | 45% | 3 | 1 | 1 | 4 | 2 |
+| Claude Haiku 5.5 (Anthropic) | 8/19개 | 42% | 2 | 5 | 1 | 7 | 4 |
+| GPT-6 Luna (OpenAI) | 5/13개 | 38% | 3 | 1 | 1 | 4 | 4 |
+| Gemini 3.5 Flash-Lite (Google) | 4/13개 | 31% | 1 | 3 | 0 | 7 | 2 |
+
+- 한 줄 인사이트: `발볼 넓은 신발을 가장 자주 추천한 AI는 Naver AI Briefing(14개 중 7개, 50%)이고, 가장 적게 추천한 AI는 Gemini 3.5 Flash-Lite(13개 중 4개, 31%)예요.`
+- 분모 합 85 = 모델별 `aiCount` 합 85. 각 줄을 누르면 그 AI의 러닝화 답변 6편(질문·발췌·언급 모델·GenRank 링크)이 열려요.
 
 ### 발볼 넓은 사이즈 확인 현황 (2026-12-28 옵션·성별 근거 레코드 `optionEvidence` 일원화 · 단일 집계)
 
@@ -213,23 +235,31 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 
 ## 6. 핵심 3 — 화면과 디자인
 
-순서: **AI 추천에 빠진 것 → 다시 오면 이어서 → 01 발 재기 → 02 내 발에 맞는 신발 → 03 구매 전 꼭 확인할 것 → 04 매장 말하기 카드**.
+순서: **AI 추천에 빠진 것 → AI 성적표 → 다시 오면 이어서 → 01 발 재기 → 02 내 발에 맞는 신발 → 03 구매 전 꼭 확인할 것 → 04 매장 말하기 카드**.
 
 - **디자인**: 화이트·쿨그레이·차콜 + 코발트(`#2563EB`) 한 점. 배경 `#F8F9FB`, 카드 `#FFFFFF`, 본문 `#111318`, 보조 `#5E6673`, 선 `#E5E7EB`. Pretendard 가변 폰트 자체 호스팅. 그라데이션 0 · 유리 효과 0 · 이모지 0. WCAG 2.1 AA 명도 대비 320·390px 전수 확인 미달 0건, 탭 대상 44px 이상.
 - **첫 화면**: `신용카드로 발볼 재고, 발볼 넓은 사이즈 있는 신발만 골라 줘요` + `매장에서 볼 모델과 확인 질문은 이 카드 한 장만 보여 주세요.` 두 문장, `내 발 재기 시작`·`데모 사진으로 바로 해보기` 버튼, 01~04 바로가기, `지난 측정·찜한 모델 다시 보기` 링크.
-- **AI 추천에 빠진 것(`06-insight.png`)**: 답변 36편 중 발볼 언급 28/36(78%) vs 2E·4E 표기 5/36(14%) 막대 2개, 추천 28개 = 제조사 공식 5 · 판매처 참고 7 · 과거 확인 1 · 확인 못 함 10 · 없음 5 누적 막대.
+- **AI 추천에 빠진 것(`06-insight.png`)**: 답변 36편 중 발볼 언급 28/36(78%) vs 2E·4E 표기 5/36(14%) 막대 2개, 추천 28개 = 제조사 공식 5 · 판매처 참고 7 · 과거 확인 1 · 확인 못 함 10 · 없음 5 누적 막대. 두 숫자(`발볼·넓은 사이즈를 말한 답`, `그중 2E·4E 폭 표기까지 말한 답`)를 누르면 그 숫자를 만든 실제 답변 목록(28편· 5편)이 근거 드로어로 열려요.
+- **AI 6곳 발볼 넓은 신발 추천 성적표(`11-ai-report.png`)**: AI 6곳 중 2곳 이상이 언급한 모델 28개를 기준으로, 각 AI가 부른 모델 중 남성 2E 기준 발볼 넓은 사이즈가 확인된 모델(제조사 공식·판매처 참고·과거 확인)의 개수와 비율을 막대로 비교해요. 스냅샷에서 계산한 실제 값만 써요 — Naver AI Briefing 7/14개(50%) · Google AI Overviews 7/15개(47%) · Naver AI Tab 5/11개(45%) · Claude Haiku 5.5 8/19개(42%) · GPT-6 Luna 5/13개(38%) · Gemini 3.5 Flash-Lite 4/13개(31%), 한 줄 인사이트 `발볼 넓은 신발을 가장 자주 추천한 AI는 Naver AI Briefing(14개 중 7개, 50%)이고, 가장 적게 추천한 AI는 Gemini 3.5 Flash-Lite(13개 중 4개, 31%)예요.` 각 줄을 누르면 그 AI의 러닝화 답변 6편이 근거 드로어로 열려요.
+- **답변 근거 드로어(`12-evidence-drawer.png`)**: 인사이트의 28편·5편과 AI 성적표의 각 숫자를 누르면 `<dialog>` 하단 드로어가 열려, 스냅샷 `answers`(러닝화 답변 36편 각각의 AI·질문·발볼 언급·2E·4E 표기·언급 모델·원문 발췌)를 보여 줘요. 항목마다 AI 이름·질문과 `GenRank.com 질문 페이지 ↗`·`이 질문 전용 주소`·원문 발췌·언급 모델(근거 등급과 `GenRank.com` 모델 링크·`앱에서 보기`)이 붙어요. 발췌는 지어낸 요약이 아니라 `response_text`에서 2E·4E → 발볼·넓은 사이즈 → 첫 문장 순으로 고른 원문 일부이고, 줄인 부분은 말줄임표로 표시해요.
+- **측정 주 배지**: 인사이트 카드·AI 성적표·교차표 상단·매장 카드의 본문 바로 옆에 `2026-52주 (2026-12-20 기준)`을 선명한 배지로 붙여요(`weekBadgeText` 한 곳에서 만들어요).
+- **매장 카드 PNG 저장**: `카드 이미지 저장 (PNG)` 버튼을 누르면 외부 라이브러리 없이 Canvas 2D로 `한치수-매장카드-2026-52주.png`(1440×1290, 2배 해상도)를 그려 내려받아요. 화면 카드와 같은 측정값·말해 보세요 문장·확인 질문·근거 한 줄·발볼 표기·`출처: GenRank.com · 2026-52주 (2026-12-20 기준)`을 담아요. 결과는 `docs/screenshots/card-export.png`.
+- **꼬리말 데이터 연결 상태 줄**: 화면 맨 아래에 `정상 연결 · 2026-52주 · 오프라인/지연 시 자동 안내`를 항상 보여 주고, 지연·오프라인·확인 필요 상태면 그 자리에서 `응답 지연 확인 중 · …`·`오프라인 · … · 연결되면 자동으로 다시 확인해요`·`연결 확인 필요 · …`으로 바뀌어요(`connectionLineText`).
 - **다시 오면 이어서(`07-revisit.png`)**: 측정 주 배지(`2026-12-20 (2026-52주)`), 최근 측정 5개(각 `이 값 다시 보기`), 지난 측정 대비 변화 문장, 찜한 모델, 저장한 매장 카드, `이 기기의 저장 기록 지우기`. 새 주가 나오면 "새 주 측정이 나왔어요"와 새로 들어온·빠진 모델을 보여 줘요.
 - **상태 안내**: 열릴 때 `snapshot-meta.json`을 확인해요. 응답이 느리면 "응답이 조금 느려요…", 6초 넘게 없으면 "확인하지 못했어요(응답 없음)" + `다시 확인`, 연결 오류·오프라인·화면 오류에도 기준일(`2026-12-20 (2026-52주)`)과 `다시 확인`/`새로고침` 버튼을 띄워요.
 - **모델·질문 전용 주소**: `/widefit/model/<entitySlug>/`는 모델 패널(이름·브랜드·AI 언급 수·발볼 넓은 사이즈와 출처 등급·확인일·근거 링크·링크 입증 범위·링크 상태·메모·`GenRank.com 모델 페이지 ↗`·`이 모델 주소 복사`·`매장 말하기 카드에 담기`)과 강조 행을 보여 줘요. `/widefit/question/<slug>/`는 질문 요약과 그 질문 답변에 나온 모델만 보여 줘요. 정적 페이지마다 고유 `<title>`·`meta description`·`canonical`·`OG`·`Twitter`·`JSON-LD`·첫 HTML 요약이 있고, 예전 `?model=`·`?question=` 주소도 그대로 읽어요.
 - **근거 링크**: 옵션·성별별 근거 레코드(`optionEvidence`)의 `url`·`label`·`sku`·`checkedAt`·`linkStatus`·`tier`·`note`를 교차표 행·모델 상세·정적 모델 페이지·매장 카드가 같은 `resolveOptionEvidence()`로 읽어요. 링크 이름은 실제 이동 대상 이름(예: `남성 2E 공식몰`) 또는 `참고 근거 원문 미확인`이고, 다른 옵션·성별 링크는 `다른 옵션 참고: 여성 와이드 공식몰`처럼 구분해요. 남성·넓음 기준 제조사 공식 5개 / 판매처 참고 7개 / 과거 확인 1개 / 확인 못 함 10개 / 없음 5개를 나누고, 확인 못 함은 검증 근거가 아니라 참고 링크로 표시해요. 링크가 직접 입증하는 범위(`evidenceScope`)와 링크 응답 상태(`linkStatus`: 스토어 운영 종료 안내·접근 차단(403)·응답 시간 초과)를 `링크 입증 범위: …`·`현재 링크 상태: …` 줄로 따로 적고, 과거 기록·접근 불가 레코드는 `과거 기록상 확인(실제 재고 미확인)` 줄을 따로 붙여요. GenRank 모델·질문 링크는 현재 공개 페이지이고 `당시 스냅샷 기준 · 고정 원문 링크 미확보`를 함께 적어요.
 - **GenRank.com 연결**: 모델 행마다 `GenRank.com 모델 페이지 ↗`, 질문 목록마다 `GenRank.com 질문 페이지 ↗`와 `이 질문 전용 주소`, 꼬리말에 질문 8개·카테고리 2개 직행 링크(첫 HTML에 그대로 있음).
 - **검색·공유**: `index.html` 4곳(description·og:description·twitter:description·JSON-LD)이 스냅샷에서 계산한 같은 문장(`러닝화 28개 중 발볼 넓은 사이즈 옵션이 있는 13개 모델(제조사 공식 5개·판매처 참고 7개·과거 확인 1개, 이 중 2E 5개·4E 2개 중복 포함)`)을 써요. `og:image`(1200×630 `public/og-image.png`)·`twitter:card`·`JSON-LD(WebApplication)`; 모델·질문 정적 페이지마다 고유 canonical·OG·JSON-LD; `public/robots.txt`(전체 허용 + 사이트맵), `public/sitemap.xml`(정적 주소 37개).
-- **매장 말하기 카드**: 측정값, 사이즈 후보, 말해 보세요 문구, 대안 모델, 확인 질문 3~4개. 등급 경계 사진 추정값이면 작은 회색 한 줄. `카드 문구 복사`·`이 카드 저장하기`.
+- **매장 말하기 카드**: 측정값, 사이즈 후보, 말해 보세요 문구, 대안 모델, 확인 질문 3~4개. 등급 경계 사진 추정값이면 작은 회색 한 줄. `카드 문구 복사`·`카드 이미지 저장 (PNG)`·`이 카드 저장하기`.
 - **04 카드 자간 수정**: Pretendard 가변 글꼴(굵기 780 이상)에서 앞에 따옴표가 오면 글꼴 `kern` 기능이 `A`–`S`를 벌려 `"A SICS`처럼 보이던 문제를, `.talk-say`에 `font-feature-settings: 'kern' 0`을 적용해 고쳤어요.
 - **문체**: 화면 문구는 해요체. 03번 실측 문장(`snapshot.json`)은 데이터라 원문 그대로예요.
 - **폴백·빌드**: 정적 빌드 `dist/` (index.html + JS 126KB/gzip 37KB + CSS 29KB/gzip 5.9KB + 폰트 + og-image). `mode: MOCK` 스냅샷이면 `[샘플 데이터 — API 프로브 대기]` 배지.
 
 ### 대표 스크린샷 (`docs/screenshots/`)
+
+데스크톱 1440×900 대표 컷: `docs/screenshots/desktop-01-first.png` · `desktop-02-insight.png` · `desktop-03-cross-table.png` · `desktop-04-store-card.png` · `desktop-05-revisit.png`.
+모바일 대표 컷 경로: `docs/screenshots/06-insight.png` · `docs/screenshots/07-revisit.png` · `docs/screenshots/02-measure-demo.png` · `docs/screenshots/04-unspoken.png`.
 
 | 파일 | 화면 |
 |---|---|
@@ -238,11 +268,15 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 | `03-cross-table.png` | 필터 적용 교차표 (28개 중 13개) |
 | `04-unspoken.png` · `04b-citations.png` | 구매 전 꼭 확인할 것 · 인용 출처 펼침 |
 | `05-store-card.png` | 매장 말하기 카드 (복사됨 · 저장됨 · `ASICS` 자간 정상) |
-| `06-insight.png` | AI 추천에 빠진 것 (78% vs 14% · 근거 등급 5·7·1·10·5) |
+| `06-insight.png` | AI 추천에 빠진 것 (78% vs 14% · 근거 등급 5·7·1·10·5 · 답변 보기 버튼 · 측정 주 배지) |
 | `07-revisit.png` | 다시 오면 이어서 (최근 측정 · 찜한 모델 · 저장한 카드) |
 | `08-model-page.png` | 모델 전용 주소 (`/model/아식스-노바블라스트5/`) |
 | `09-question-page.png` | 질문 전용 주소 (`/question/sports-running-best-general/`) |
 | `10-offline-notice.png` | 오프라인 안내 배너 |
+| `11-ai-report.png` | AI 6곳 발볼 넓은 신발 추천 성적표 |
+| `12-evidence-drawer.png` | 답변 근거 드로어 (AI·질문·원문 발췌·언급 모델·GenRank 링크) |
+| `14-slow-notice.png` | 느린 응답 안내 배너 |
+| `card-export.png` | 매장 말하기 카드 PNG 파일 (1440×1290) |
 | `desktop-01-first.png` | 데스크톱 첫 화면 (1440×900) |
 | `desktop-02-insight.png` | 데스크톱 인사이트 2단 |
 | `desktop-03-cross-table.png` | 데스크톱 교차표 |
@@ -262,7 +296,11 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 | 매장 카드 복사·저장 | 버튼 `복사됨`·`저장됨`, 클립보드에 plainText 복사 확인 |
 | 이 기기 저장 | 측정 1 · 찜 1 · 카드 1 → 새로고침 뒤에도 유지 |
 | 모델·질문 전용 주소 | `/model/<slug>/` 정적 페이지 직행·새로고침, `/question/<slug>/` 질문 패널 + 그 질문 모델만 (12개), 예전 `?model=`·`?question=` 호환 |
-| 오프라인 안내 | 배너 표시 + 기준일 + `다시 확인` |
+| 오프라인 안내 | 배너 표시 + 기준일 + `다시 확인`, 꼬리말 `오프라인 · 2026-52주 · 연결되면 자동으로 다시 확인해요` |
+| AI 성적표 | 6줄 · 맨 위 `Naver AI Briefing 7/14개 · 50%` · 꼴찌 `Gemini 3.5 Flash-Lite 4/13개 · 31%` · 실제 스냅샷 계산값 |
+| 답변 근거 드로어 | AI 줄 클릭 → 답변 6편, 인사이트 28편 클릭 → 28편, 5편 클릭 → 5편 · 닫기 동작 |
+| 매장 카드 PNG | `한치수-매장카드-2026-52주.png` 198,785B · 1440×1290 PNG 다운로드 |
+| 측정 주 배지 | 인사이트 2 · AI 성적표 1 · 교차표 1 · 매장 카드 1 = `2026-52주 (2026-12-20 기준)` |
 | 04 카드 `ASICS` 자간 | `font-feature-settings: "kern" 0` 적용 확인 |
 
 ---
@@ -323,18 +361,22 @@ widefit/
 ## 8. 테스트
 
 ```
-Test Files  19 passed (19)
-Tests       263 passed (263)
+Test Files  23 passed (23)
+Tests       292 passed (292)
 ```
 
-공개 CI에서는 raw 원문 파일이 없어 `tests/fetch-from-raw.test.mjs` 1건이 건너뛰어져 `262 passed + 1 skipped`예요.
+공개 CI에서는 raw 원문 파일이 없어 `tests/fetch-from-raw.test.mjs` 1건이 건너뛰어져 `291 passed + 1 skipped`예요.
 
 - `src/lib/storage.test.ts` — localStorage 읽기·쓰기·깨진 값 복구, 최근 5개 유지, 같은 측정 중복 방지, 지난 측정 비교, 찜 토글, 카드 저장·삭제, 새 주 변화 비교, 구버전 seen(`legacy_missing`) 기준선 복구 → 2027-01 → 2027-02 새 주 알림 회귀, 구버전 2027-02(weekStart 누락)에 2026-52·2027-01 역행 캐시가 와도 older로 보존하고 2027-03에서만 조용히 복구
 - `src/lib/edition.test.ts` — edition·weekStart 분류(같음·이전·다음·연말연초·잘못된 날짜·충돌·구버전 누락 `legacy_missing`), 구버전 저장본 역순 3단계(2026-52 → 2027-01 → 2027-03에서만 legacy_missing)와 정상 순서 2026-51 → 2026-52 → 2027-01 → 2027-02
 - `src/lib/url-state.test.ts` — `?model=`·`?question=` 해석·생성, 기록 갱신, 페이지 제목
 - `src/ui/insight.test.ts` — 78% vs 14%, 근거 등급 5·7·1·10·5(합 28)
+- `src/ui/ai-report.test.ts` — AI 6곳 성적표 계산(분모·분자·비율·정렬·1위/꼴찌 통찰·aiIds 정합·샘플 폴백)
+- `src/ui/evidence.test.ts` — 답변 36편 중 발볼 언급 28편·2E·4E 표기 5편, 발췌의 2E·4E 포함, AI별 6편 모델 합집합 = 분모, GenRank 링크
+- `src/lib/card-image.test.ts` — 카드 PNG 문구·레이아웃 폭·줄바꿈·그리기 호출·파일 이름
+- `src/ui/week-badge.test.ts` — 측정 주 배지 `2026-52주 (2026-12-20 기준)`
 - `src/ui/revisit.test.ts` — 찜한 모델 한 줄 요약(옵션 있는 모델만 `발볼 넓은 사이즈 …`, 없는 모델은 `없음 (제조사 공식)`·`확인 못 함 (링크 차단 403)`) · `발볼 넓은 사이즈 발볼 넓은 사이즈` 0건
-- `src/ui/status.test.ts` — 최신 주 안내 파일 해석(같음·새 주·잘못된 값)
+- `src/ui/status.test.ts` — 최신 주 안내 파일 해석(같음·새 주·잘못된 값) · 꼬리말 연결 상태 줄(정상·지연·오프라인·확인 필요)
 - `src/data/seo.test.ts` — robots·sitemap(37주소)·snapshot-meta·og-image(1200×630 PNG)·index.html 메타·JSON-LD·GenRank 직행 링크·정적 모델 페이지의 링크 입증 범위·현재 링크 상태·3개 모델 `참고 근거 원문 미확인`/`다른 옵션 참고: …` 링크 이름과 대상 일치
 - `src/lib/homography.test.ts` · `measure.test.ts` · `grade.test.ts` · `recommend.test.ts` · `store-card.test.ts` — 측정·등급·필터·카드 회귀
 - `src/data/snapshot.test.ts` — 실측 스냅샷 불변식·회귀(링크 상태 4건·입증 범위 13개·확인표와 스냅샷 optionTier·optionEvidence 일치·남성 270mm/2E 5버킷 합 28·본디 9/레볼루션 8/님버스 28 제조사 공식 아님·아디다스 차단 2건 확인 못 함·optionEvidence 링크/대상 일치·레벨 v4 2E 270mm `과거 기록상 270mm 포함(실제 재고 미확인)` 분리·매장 카드 같은 레코드)

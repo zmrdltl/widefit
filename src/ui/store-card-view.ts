@@ -5,8 +5,10 @@
 import type { RecommendationModel, Snapshot } from '../data/types';
 import type { GradeResult, Sex } from '../lib/grade';
 import type { MeasurementResult } from '../lib/measure';
+import { buildCardImageContent, cardImageFileName, renderCardBlob } from '../lib/card-image';
 import { buildStoreCard, footWidthLegend, type StoreCardContent, type StoreCardInput } from '../lib/store-card';
 import { el, qs } from './dom';
+import { weekBadgeText } from './week-badge';
 
 export interface StoreCardViewState {
   measurement: MeasurementResult | null;
@@ -36,6 +38,8 @@ export interface StoreCardCallbacks {
 
 const COPY_LABEL = '카드 문구 복사';
 const COPIED_LABEL = '복사됨';
+const PNG_LABEL = '카드 이미지 저장 (PNG)';
+const PNG_DONE_LABEL = 'PNG로 저장됨';
 const SAVE_LABEL = '이 카드 저장하기';
 const SAVED_LABEL = '저장됨';
 
@@ -77,7 +81,10 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot, callbacks:
       <article class="talk-card" aria-label="매장 말하기 카드">
         <header class="talk-head">
           <span class="talk-brand">한치수</span>
-          <span class="talk-kind">매장 말하기 카드</span>
+          <span class="talk-head-right">
+            <span class="talk-kind">매장 말하기 카드</span>
+            <span class="week-badge talk-week" data-out="weekBadge"></span>
+          </span>
         </header>
         <p class="talk-measure" data-out="measure"></p>
         <p class="talk-size" data-out="size" hidden></p>
@@ -98,12 +105,14 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot, callbacks:
         </footer>
       </article>
       <button type="button" class="btn btn-primary btn-copy" data-act="copy">${COPY_LABEL}</button>
+      <button type="button" class="btn btn-png" data-act="png" disabled>${PNG_LABEL}</button>
       <button type="button" class="btn btn-save" data-act="save" disabled>${SAVE_LABEL}</button>
       <p class="copy-status" data-out="copyStatus" role="status" aria-live="polite"></p>
     </div>
   `;
 
   const out = {
+    weekBadge: qs(root, '[data-out="weekBadge"]'),
     measure: qs(root, '[data-out="measure"]'),
     size: qs(root, '[data-out="size"]'),
     sayBlock: qs(root, '[data-out="sayBlock"]'),
@@ -117,6 +126,7 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot, callbacks:
     copyStatus: qs(root, '[data-out="copyStatus"]'),
   };
   const copyBtn = qs<HTMLButtonElement>(root, '[data-act="copy"]');
+  const pngBtn = qs<HTMLButtonElement>(root, '[data-act="png"]');
   const saveBtn = qs<HTMLButtonElement>(root, '[data-act="save"]');
 
   let current: StoreCardContent = buildStoreCard({
@@ -128,6 +138,8 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot, callbacks:
     sex: 'men',
   });
   let revertTimer: number | null = null;
+  let pngRevertTimer: number | null = null;
+  let pngBusy = false;
   let saveRevertTimer: number | null = null;
   let lastInput: StoreCardInput = { measurement: null, grade: null, model: null, alternate: null, mock, sex: 'men' };
 
@@ -143,6 +155,8 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot, callbacks:
     };
     current = buildStoreCard(lastInput);
     saveBtn.disabled = !current.ready;
+    pngBtn.disabled = !current.ready || pngBusy;
+    out.weekBadge.textContent = weekBadgeText(snapshot.meta);
 
     // '발 268mm · 발볼 107mm · 2E · 넓음' 을 토큰별로 나눠 줄바꿈이 항목 경계에서만 일어나게 한다.
     const rawParts = current.measurementLine.split(' · ');
@@ -197,6 +211,50 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot, callbacks:
       copyBtn.textContent = COPY_LABEL;
       copyBtn.dataset.state = '';
       revertTimer = null;
+    }, 2600);
+  });
+
+  pngBtn.addEventListener('click', async () => {
+    if (!current.ready || pngBusy) return;
+    pngBusy = true;
+    pngBtn.disabled = true;
+    pngBtn.dataset.state = 'working';
+    try {
+      if (typeof document !== 'undefined' && document.fonts && typeof document.fonts.ready?.then === 'function') {
+        await document.fonts.ready;
+      }
+    } catch {
+      /* 글꼴 준비 확인은 선택 */
+    }
+    const content = buildCardImageContent(current, {
+      weekBadge: weekBadgeText(snapshot.meta),
+      sex: lastInput.sex ?? 'men',
+    });
+    const rendered = await renderCardBlob(content, 2);
+    pngBusy = false;
+    pngBtn.disabled = !current.ready;
+    if (!rendered) {
+      pngBtn.dataset.state = 'failed';
+      out.copyStatus.textContent = '카드 이미지를 만들지 못했어요. 화면을 캡처해 주세요.';
+      return;
+    }
+    const url = URL.createObjectURL(rendered.blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = cardImageFileName(snapshot.meta.edition);
+    link.rel = 'noopener';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+    pngBtn.dataset.state = 'saved';
+    pngBtn.textContent = PNG_DONE_LABEL;
+    out.copyStatus.textContent = `카드 이미지를 PNG 파일(${rendered.width}×${rendered.height})로 저장했어요. 매장에서 이미지로 보여 주세요.`;
+    if (pngRevertTimer !== null) window.clearTimeout(pngRevertTimer);
+    pngRevertTimer = window.setTimeout(() => {
+      pngBtn.textContent = PNG_LABEL;
+      pngBtn.dataset.state = '';
+      pngRevertTimer = null;
     }, 2600);
   });
 

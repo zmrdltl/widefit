@@ -165,12 +165,33 @@ export interface RecommendationModel {
   /** 6곳 중 몇 곳의 답변이 이 모델을 불렀는지 */
   aiCount: number;
   aiTotal: number;
+  /** 이 모델을 부른 AI의 panel id 목록 — AI별 성적표·답변별 근거가 쓴다. */
+  aiIds?: string[];
   /** 러닝화 질문들에서의 최고 순서 (1이 가장 먼저) */
   bestRank: number | null;
   appearances: ModelAppearance[];
   wide: WideOptionInfo;
   /** 발볼 넓은 사람 질문에서도 호명된 모델인지 */
   inWideQuestion?: boolean;
+}
+
+/**
+ * 답변 한 편의 근거 — 러닝화 질문 답변 36편 각각의 AI·질문·발볼 언급 여부·언급 모델·원문 발췌.
+ * 인사이트 카드(28편·5편)와 AI 성적표의 숫자를 눌렀을 때 실제 답변 목록을 보여 준다.
+ */
+export interface AnswerEvidence {
+  /** 답한 AI의 panel id (panel[].id) */
+  aiId: string;
+  /** 질문 id (questions[].id) */
+  questionId: string;
+  /** '발볼·넓은 사이즈'를 말한 답인지 */
+  wideMention: boolean;
+  /** '2E·4E' 폭 표기까지 말한 답인지 */
+  gradeMention: boolean;
+  /** 이 답변이 부른 추천 모델 28개(entitySlug) 목록 */
+  modelSlugs: string[];
+  /** 답 원문에서 뽑은 실제 발췌(요약이 아님) */
+  excerpt: string;
 }
 
 export interface UnspokenFact {
@@ -228,6 +249,8 @@ export interface Snapshot {
   stats?: SnapshotStats;
   citationSummary?: CitationSummary;
   panel?: PanelModel[];
+  /** 러닝화 질문 답변 36편의 답변별 근거(없는 샘플 스냅샷은 화면에서 안내만 남긴다) */
+  answers?: AnswerEvidence[];
 }
 
 export function isMock(snapshot: Snapshot): boolean {

@@ -8,7 +8,7 @@
     "edition": "2026-52주",
     "methodologyVersion": "7.2",
     "fetchedAt": "2026-12-25T10:42:21.418Z",
-    "note": "GenRank.com API v2에서 2026-12-25T10:42:21.418Z에 내려받은 스냅샷입니다. 측정 주 2026-12-20(일요일 KST 시작), 방법론 7.2. 와이드 옵션 '확인 못 함'은 제조사·판매 페이지를 아직 확인하지 않은 모델입니다."
+    "note": "GenRank.com API v2에서 2026-12-25T10:42:21.418Z에 내려받은 스냅샷입니다. 측정 주 2026-12-20(일요일 KST 시작), 방법론 7.2. 와이드 옵션 '확인 못 함'은 제조사·판매 페이지를 아직 확인하지 않은 모델입니다. 옵션·성별별 입증 등급(optionTier)은 2026-12-28 Dots 재검수 반영으로 추가했다. 옵션·성별별 근거 레코드(optionEvidence)에 url·label·sku·checkedAt·linkStatus·tier·note를 같은 레코드로 묶었다. 직접 입증 링크가 없는 옵션은 url을 비우고 \"참고 근거 원문 미확인\"으로 표시하며, 다른 옵션·성별 링크는 reference에 정확한 이름으로만 붙인다. 답변별 근거(answers: AI·질문·발볼/2E·4E 언급·언급 모델·원문 발췌)와 모델별 추천 AI(aiIds)를 함께 담았다."
   },
   "questions": [
     {
@@ -109,6 +109,14 @@
       "url": "https://www.genrank.com/ko-kr/e/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%95%98%EC%9D%B4%EB%B8%8C%EB%A6%AC%EB%93%9C-rn",
       "aiCount": 6,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "google/gemini-3.5-flash-lite",
+        "openai/gpt-6-luna",
+        "serpapi/google-ai-overview",
+        "serpapi/naver-ai-mode",
+        "serpapi/naver-ai-overview"
+      ],
       "bestRank": 1,
       "appearances": [
         {
@@ -139,6 +147,14 @@
       "url": "https://www.genrank.com/ko-kr/e/%EC%95%84%EB%94%94%EB%8B%A4%EC%8A%A4-%EC%95%84%EB%94%94%EC%98%A4%EC%8A%A4-%ED%94%84%EB%A1%9C-4",
       "aiCount": 6,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "google/gemini-3.5-flash-lite",
+        "openai/gpt-6-luna",
+        "serpapi/google-ai-overview",
+        "serpapi/naver-ai-mode",
+        "serpapi/naver-ai-overview"
+      ],
       "bestRank": 1,
       "appearances": [
         {
@@ -163,7 +179,8 @@
         "sourceKind": "manufacturer",
         "sourceUrl": "https://www.adidas.co.kr/%EC%95%84%EB%94%94%EC%A0%9C%EB%A1%9C-%EC%95%84%EB%94%94%EC%98%A4%EC%8A%A4-%ED%94%84%EB%A1%9C-4/KH7344.html",
         "checkedAt": "2026-12-26",
-        "note": "공식몰 검색 \"아디오스 프로 4 와이드\"에 와이드 SKU 없음(남 KH7343·여 KH7344 표준만, 299,000원). 공식몰 현재 판매중이나 사이즈 재고 미확인 — 와이드 옵션 없음으로 수정."
+        "note": "2026-12-26 공식몰 검색 \"아디오스 프로 4 와이드\"에서 와이드 SKU는 없었지만(남 KH7343·여 KH7344 표준만, 299,000원), 2026-12-27 링크가 403으로 막혀 원문을 다시 확인하지 못해 '확인 못 함 (링크 차단 403)'으로 표시함. 공식몰 현재 판매중이나 사이즈 재고 미확인.",
+        "linkStatus": "blocked"
       },
       "inWideQuestion": false
     },
@@ -175,6 +192,13 @@
       "url": "https://www.genrank.com/ko-kr/e/%EC%95%84%EC%8B%9D%EC%8A%A4-%EB%85%B8%EB%B0%94%EB%B8%94%EB%9D%BC%EC%8A%A4%ED%8A%B85",
       "aiCount": 5,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "google/gemini-3.5-flash-lite",
+        "serpapi/google-ai-overview",
+        "serpapi/naver-ai-mode",
+        "serpapi/naver-ai-overview"
+      ],
       "bestRank": 1,
       "appearances": [
         {
@@ -213,7 +237,27 @@
         "sourceKind": "manufacturer",
         "sourceUrl": "https://www.asics.co.kr/p/21559",
         "checkedAt": "2026-12-26",
-        "note": "공식몰 노바블라스트 5(2E) 남성 1011B975.020 확인 — 현재 표시 사이즈 260 품절(2E 재고 없음). 표준 1011B974.100. ASICS 폭표상 2E = 남성 와이드."
+        "note": "공식몰 노바블라스트 5(2E) 남성 1011B975.020 확인 — 현재 표시 사이즈 260 품절(2E 재고 없음). 표준 1011B974.100. ASICS 폭표상 2E = 남성 와이드.",
+        "evidenceScope": "남성 2E만",
+        "optionTier": {
+          "2E": {
+            "men": "official"
+          }
+        },
+        "optionEvidence": {
+          "2E": {
+            "men": {
+              "url": "https://www.asics.co.kr/p/21559",
+              "label": "남성 2E 공식몰",
+              "sku": "1011B975.020",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "ok",
+              "tier": "official",
+              "note": "공식몰 2E 페이지 확인 — 당시 표시 사이즈 260 품절, 실제 재고 미확인.",
+              "reference": null
+            }
+          }
+        }
       },
       "inWideQuestion": false
     },
@@ -225,6 +269,13 @@
       "url": "https://www.genrank.com/ko-kr/e/adidas-adizero-evo-sl-2",
       "aiCount": 5,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "google/gemini-3.5-flash-lite",
+        "openai/gpt-6-luna",
+        "serpapi/naver-ai-mode",
+        "serpapi/naver-ai-overview"
+      ],
       "bestRank": 2,
       "appearances": [
         {
@@ -267,7 +318,8 @@
         "sourceKind": "manufacturer",
         "sourceUrl": "https://www.adidas.co.kr/search?q=evo%20sl%20%EC%99%80%EC%9D%B4%EB%93%9C",
         "checkedAt": "2026-12-26",
-        "note": "공식몰 \"evo sl 와이드\" 검색에 EVO SL 와이드 SKU 없음(아디제로 SL2 와이드만 노출). 엔티티명은 1세대 EVO SL 기준이며 후속 EVO SL 2(2026-12-11 출시, 남 LB0593·여 HQ5297)도 공식몰에 별도 판매 — 세대 혼재 주의."
+        "note": "2026-12-26 공식몰 \"evo sl 와이드\" 검색에서 EVO SL 와이드 SKU는 없었지만(아디제로 SL2 와이드만 노출), 2026-12-27 링크가 403으로 막혀 원문을 다시 확인하지 못해 '확인 못 함 (링크 차단 403)'으로 표시함. 엔티티명은 1세대 EVO SL 기준이며 후속 EVO SL 2(2026-12-11 출시, 남 LB0593·여 HQ5297)도 공식몰에 별도 판매 — 세대 혼재 주의. 사이즈 재고 미확인.",
+        "linkStatus": "blocked"
       },
       "inWideQuestion": false
     },
@@ -279,6 +331,12 @@
       "url": "https://www.genrank.com/ko-kr/e/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%8E%98%EA%B0%80%EC%88%98%EC%8A%A4-41",
       "aiCount": 4,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "google/gemini-3.5-flash-lite",
+        "serpapi/google-ai-overview",
+        "serpapi/naver-ai-overview"
+      ],
       "bestRank": 1,
       "appearances": [
         {
@@ -312,7 +370,71 @@
         "sourceKind": "manufacturer",
         "sourceUrl": "https://www.nike.com/kr/a/best-shoes-for-distance-running",
         "checkedAt": "2026-12-26",
-        "note": "나이키 코리아 공식 가이드에 엑스트라 와이드 확인(남 FN4932-002). 와이드는 남 KREAM 421882·여 KREAM 612806 매물. 공식몰 와이드 목록엔 현재 미노출, 표준 FD2722-002는 품절 — 사이즈 재고 미확인. 나이키 국내는 \"와이드/엑스트라 와이드\" 표기만(2E/4E 코드 미표기)."
+        "note": "나이키 코리아 공식 가이드에 엑스트라 와이드 확인(남 FN4932-002). 와이드는 남 KREAM 421882·여 KREAM 612806 매물. 공식몰 와이드 목록엔 현재 미노출, 표준 FD2722-002는 품절 — 사이즈 재고 미확인. 나이키 국내는 \"와이드/엑스트라 와이드\" 표기만(2E/4E 코드 미표기).",
+        "evidenceScope": "가이드는 일반·엑스트라 와이드만 명시(와이드는 판매처 매물 기준)",
+        "optionTier": {
+          "와이드": {
+            "men": "retailer",
+            "women": "retailer"
+          },
+          "엑스트라 와이드": {
+            "men": "official"
+          }
+        },
+        "optionEvidence": {
+          "와이드": {
+            "men": {
+              "url": null,
+              "label": null,
+              "sku": null,
+              "checkedAt": "2026-12-26",
+              "linkStatus": null,
+              "tier": "retailer",
+              "note": "KREAM 421882 매물만 확인 — 원문 링크 미확인. 실제 재고 미확인.",
+              "reference": {
+                "url": "https://www.nike.com/kr/a/best-shoes-for-distance-running",
+                "label": "엑스트라 와이드 가이드",
+                "option": "엑스트라 와이드",
+                "sex": "men",
+                "tier": "official",
+                "sku": "FN4932-002",
+                "checkedAt": "2026-12-26",
+                "linkStatus": "ok"
+              }
+            },
+            "women": {
+              "url": null,
+              "label": null,
+              "sku": null,
+              "checkedAt": "2026-12-26",
+              "linkStatus": null,
+              "tier": "retailer",
+              "note": "KREAM 612806 매물만 확인 — 원문 링크 미확인. 실제 재고 미확인.",
+              "reference": {
+                "url": "https://www.nike.com/kr/a/best-shoes-for-distance-running",
+                "label": "엑스트라 와이드 가이드",
+                "option": "엑스트라 와이드",
+                "sex": "men",
+                "tier": "official",
+                "sku": "FN4932-002",
+                "checkedAt": "2026-12-26",
+                "linkStatus": "ok"
+              }
+            }
+          },
+          "엑스트라 와이드": {
+            "men": {
+              "url": "https://www.nike.com/kr/a/best-shoes-for-distance-running",
+              "label": "엑스트라 와이드 가이드",
+              "sku": "FN4932-002",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "ok",
+              "tier": "official",
+              "note": "나이키 코리아 공식 가이드에서 엑스트라 와이드 확인 — 실제 재고 미확인.",
+              "reference": null
+            }
+          }
+        }
       },
       "inWideQuestion": false
     },
@@ -324,6 +446,12 @@
       "url": "https://www.genrank.com/ko-kr/e/%EC%95%84%EB%94%94%EB%8B%A4%EC%8A%A4-%EC%95%84%EB%94%94%EC%A0%9C%EB%A1%9C-%EB%93%9C%EB%A1%AD%EC%85%8B-%ED%94%84%EB%A1%9C",
       "aiCount": 4,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "google/gemini-3.5-flash-lite",
+        "openai/gpt-6-luna",
+        "serpapi/google-ai-overview"
+      ],
       "bestRank": 1,
       "appearances": [
         {
@@ -354,6 +482,12 @@
       "url": "https://www.genrank.com/ko-kr/e/nike-alphafly-3-2",
       "aiCount": 4,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "google/gemini-3.5-flash-lite",
+        "openai/gpt-6-luna",
+        "serpapi/google-ai-overview"
+      ],
       "bestRank": 1,
       "appearances": [
         {
@@ -390,6 +524,12 @@
       "url": "https://www.genrank.com/ko-kr/e/%EB%82%98%EC%9D%B4%ED%82%A4-%EC%A4%8Cx-%EB%B2%A0%EC%9D%B4%ED%8D%BC%ED%94%8C%EB%9D%BC%EC%9D%B4-4",
       "aiCount": 4,
       "aiTotal": 6,
+      "aiIds": [
+        "openai/gpt-6-luna",
+        "serpapi/google-ai-overview",
+        "serpapi/naver-ai-mode",
+        "serpapi/naver-ai-overview"
+      ],
       "bestRank": 2,
       "appearances": [
         {
@@ -420,6 +560,11 @@
       "url": "https://www.genrank.com/ko-kr/e/%EB%82%98%EC%9D%B4%ED%82%A4-%EB%B3%B4%EB%A9%94%EB%A1%9C-%ED%94%8C%EB%9F%AC%EC%8A%A4",
       "aiCount": 3,
       "aiTotal": 6,
+      "aiIds": [
+        "serpapi/google-ai-overview",
+        "serpapi/naver-ai-mode",
+        "serpapi/naver-ai-overview"
+      ],
       "bestRank": 1,
       "appearances": [
         {
@@ -440,7 +585,27 @@
         "sourceKind": "manufacturer",
         "sourceUrl": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%EB%B3%B4%EB%A9%94%EB%A1%9C-%ED%94%8C%EB%9F%AC%EC%8A%A4-%EB%82%A8%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-SUmL0LYm/IH3251-001",
         "checkedAt": "2026-12-26",
-        "note": "공식몰 남성 와이드 IH3251-001(209,000→177,600원)만 확인 — 국내 공식 엑스트라 와이드 SKU 없음. 해외/병행 매물이 같은 IH3251-001을 \"엑스트라 와이드\"로 부르는 표기 오류. 엑스트라 와이드 제거. 사이즈 재고 미확인."
+        "note": "공식몰 남성 와이드 IH3251-001(209,000→177,600원)만 확인 — 국내 공식 엑스트라 와이드 SKU 없음. 해외/병행 매물이 같은 IH3251-001을 \"엑스트라 와이드\"로 부르는 표기 오류. 엑스트라 와이드 제거. 사이즈 재고 미확인.",
+        "evidenceScope": "남성 와이드만",
+        "optionTier": {
+          "와이드": {
+            "men": "official"
+          }
+        },
+        "optionEvidence": {
+          "와이드": {
+            "men": {
+              "url": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%EB%B3%B4%EB%A9%94%EB%A1%9C-%ED%94%8C%EB%9F%AC%EC%8A%A4-%EB%82%A8%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-SUmL0LYm/IH3251-001",
+              "label": "남성 와이드 공식몰",
+              "sku": "IH3251-001",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "ok",
+              "tier": "official",
+              "note": "공식몰 남성 와이드 페이지 확인 — 실제 재고 미확인.",
+              "reference": null
+            }
+          }
+        }
       },
       "inWideQuestion": false
     },
@@ -452,6 +617,11 @@
       "url": "https://www.genrank.com/ko-kr/e/%ED%98%B8%EC%B9%B4-%EB%B3%B8%EB%94%94-9",
       "aiCount": 3,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "openai/gpt-6-luna",
+        "serpapi/naver-ai-mode"
+      ],
       "bestRank": 1,
       "appearances": [
         {
@@ -485,7 +655,54 @@
         "sourceKind": "manufacturer",
         "sourceUrl": "https://brand.naver.com/hoka",
         "checkedAt": "2026-12-26",
-        "note": "HOKA 코리아 공식 브랜드스토어 기준 — 남 와이드(2E) 1162013·여 와이드 1162014·남 엑스트라 와이드(4E) 1162015. 공식몰은 대부분 품절/미노출, 판매처 매물만 — 사이즈 재고 미확인."
+        "note": "HOKA 코리아 공식 브랜드스토어 기준 — 남 와이드(2E) 1162013·여 와이드 1162014·남 엑스트라 와이드(4E) 1162015. 공식몰은 대부분 품절/미노출, 판매처 매물만 — 사이즈 재고 미확인. 2026-12-27 이 링크에 접속하면 '현재 운영되고 있지 않습니다.' 안내가 떠서 스토어 운영 종료 안내로 표시함(옵션·품번은 확인일 2026-12-26 기준 기록).",
+        "linkStatus": "closed",
+        "evidenceScope": "남성 와이드(2E)·여성 와이드·남성 엑스트라 와이드(4E) 품번 기준",
+        "optionTier": {
+          "와이드": {
+            "men": "past_record",
+            "women": "past_record"
+          },
+          "엑스트라 와이드": {
+            "men": "past_record"
+          }
+        },
+        "optionEvidence": {
+          "와이드": {
+            "men": {
+              "url": "https://brand.naver.com/hoka",
+              "label": "HOKA 공식 브랜드스토어(운영 종료 안내)",
+              "sku": "1162013",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "closed",
+              "tier": "past_record",
+              "note": "과거 기록상 확인 — 스토어 운영 종료 안내로 원문 열 수 없음. 실제 재고 미확인.",
+              "reference": null
+            },
+            "women": {
+              "url": "https://brand.naver.com/hoka",
+              "label": "HOKA 공식 브랜드스토어(운영 종료 안내)",
+              "sku": "1162014",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "closed",
+              "tier": "past_record",
+              "note": "과거 기록상 확인 — 스토어 운영 종료 안내로 원문 열 수 없음. 실제 재고 미확인.",
+              "reference": null
+            }
+          },
+          "엑스트라 와이드": {
+            "men": {
+              "url": "https://brand.naver.com/hoka",
+              "label": "HOKA 공식 브랜드스토어(운영 종료 안내)",
+              "sku": "1162015",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "closed",
+              "tier": "past_record",
+              "note": "과거 기록상 확인 — 스토어 운영 종료 안내로 원문 열 수 없음. 실제 재고 미확인.",
+              "reference": null
+            }
+          }
+        }
       },
       "inWideQuestion": true
     },
@@ -497,6 +714,11 @@
       "url": "https://www.genrank.com/ko-kr/e/asics-novablast-6-2",
       "aiCount": 3,
       "aiTotal": 6,
+      "aiIds": [
+        "openai/gpt-6-luna",
+        "serpapi/naver-ai-mode",
+        "serpapi/naver-ai-overview"
+      ],
       "bestRank": 1,
       "appearances": [
         {
@@ -540,7 +762,27 @@
         "sourceKind": "manufacturer",
         "sourceUrl": "https://www.asics.co.kr/p/22796",
         "checkedAt": "2026-12-26",
-        "note": "공식몰 노바블라스트 6(2E) 남성 1011C242.002, 250~290 전 사이즈 재고 있음(2026-12-26). 여성은 D(표준)만. ASICS 폭표상 2E = 남성 와이드."
+        "note": "공식몰 노바블라스트 6(2E) 남성 1011C242.002, 250~290 전 사이즈 재고 있음(2026-12-26). 여성은 D(표준)만. ASICS 폭표상 2E = 남성 와이드.",
+        "evidenceScope": "남성 2E만",
+        "optionTier": {
+          "2E": {
+            "men": "official"
+          }
+        },
+        "optionEvidence": {
+          "2E": {
+            "men": {
+              "url": "https://www.asics.co.kr/p/22796",
+              "label": "남성 2E 공식몰",
+              "sku": "1011C242.002",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "ok",
+              "tier": "official",
+              "note": "공식몰 2E 페이지 확인 — 2026-12-26 당시 250~290mm 재고, 실제 재고 미확인.",
+              "reference": null
+            }
+          }
+        }
       },
       "inWideQuestion": false
     },
@@ -552,6 +794,11 @@
       "url": "https://www.genrank.com/ko-kr/e/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%8E%98%EA%B0%80%EC%88%98%EC%8A%A442",
       "aiCount": 3,
       "aiTotal": 6,
+      "aiIds": [
+        "openai/gpt-6-luna",
+        "serpapi/google-ai-overview",
+        "serpapi/naver-ai-overview"
+      ],
       "bestRank": 2,
       "appearances": [
         {
@@ -578,7 +825,38 @@
         "sourceKind": "manufacturer",
         "sourceUrl": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%8E%98%EA%B0%80%EC%88%98%EC%8A%A4-42-%EB%82%A8%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-XuHjeH83/IR1228-001",
         "checkedAt": "2026-12-26",
-        "note": "공식몰 남성 와이드 IR1228-001·108 / 여성 와이드 IH1847-001·100(143,600원~). 엑스트라 와이드 국내 미확인. 사이즈 재고 미확인."
+        "note": "공식몰 남성 와이드 IR1228-001·108 / 여성 와이드 IH1847-001·100(143,600원~). 엑스트라 와이드 국내 미확인. 사이즈 재고 미확인.",
+        "evidenceScope": "남성·여성 와이드",
+        "optionTier": {
+          "와이드": {
+            "men": "official",
+            "women": "official"
+          }
+        },
+        "optionEvidence": {
+          "와이드": {
+            "men": {
+              "url": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%8E%98%EA%B0%80%EC%88%98%EC%8A%A4-42-%EB%82%A8%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-XuHjeH83/IR1228-001",
+              "label": "남성 와이드 공식몰",
+              "sku": "IR1228-001·108",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "ok",
+              "tier": "official",
+              "note": "공식몰 남성 와이드 페이지 확인 — 실제 재고 미확인.",
+              "reference": null
+            },
+            "women": {
+              "url": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%8E%98%EA%B0%80%EC%88%98%EC%8A%A4-42-%EC%97%AC%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-wsTF7yIV/IH1847-001",
+              "label": "여성 와이드 공식몰",
+              "sku": "IH1847-001·100",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "ok",
+              "tier": "official",
+              "note": "공식몰 여성 와이드 페이지 확인 — 실제 재고 미확인.",
+              "reference": null
+            }
+          }
+        }
       },
       "inWideQuestion": false
     },
@@ -590,6 +868,11 @@
       "url": "https://www.genrank.com/ko-kr/e/%EB%89%B4%EB%B0%9C%EB%9E%80%EC%8A%A4-1080-v15",
       "aiCount": 3,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "openai/gpt-6-luna",
+        "serpapi/naver-ai-overview"
+      ],
       "bestRank": 2,
       "appearances": [
         {
@@ -632,7 +915,42 @@
         "sourceKind": "manufacturer",
         "sourceUrl": "https://www.nbkorea.com/product/searchResult.action?schWord=1080V15MEN",
         "checkedAt": "2026-12-26",
-        "note": "공식몰 남성 2E NBPFGS103M·W, 4E NBPFGF701J / 글로벌 M10805MD(2E). 2E 250~300·4E 255~300(일부 색상 265~290). 일부 색상 SOLD OUT, 여성은 D만. 1080 v15 별칭 엔티티 2개가 같은 품번을 공유(중복)."
+        "note": "공식몰 남성 2E NBPFGS103M·W, 4E NBPFGF701J / 글로벌 M10805MD(2E). 2E 250~300·4E 255~300(일부 색상 265~290). 일부 색상 SOLD OUT, 여성은 D만. 1080 v15 별칭 엔티티 2개가 같은 품번을 공유(중복).",
+        "evidenceScope": "남성 2E·4E 공식 페이지 직접 확인(여성은 D만)",
+        "optionTier": {
+          "2E": {
+            "men": "official"
+          },
+          "4E": {
+            "men": "official"
+          }
+        },
+        "optionEvidence": {
+          "2E": {
+            "men": {
+              "url": "https://www.nbkorea.com/product/searchResult.action?schWord=1080V15MEN",
+              "label": "뉴발란스 공식몰 1080 v15 남성 검색",
+              "sku": "NBPFGS103M·W",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "ok",
+              "tier": "official",
+              "note": "공식몰 남성 검색 결과에서 2E 확인 — 실제 재고 미확인.",
+              "reference": null
+            }
+          },
+          "4E": {
+            "men": {
+              "url": "https://www.nbkorea.com/product/searchResult.action?schWord=1080V15MEN",
+              "label": "뉴발란스 공식몰 1080 v15 남성 검색",
+              "sku": "NBPFGF701J",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "ok",
+              "tier": "official",
+              "note": "공식몰 남성 검색 결과에서 4E 확인 — 실제 재고 미확인.",
+              "reference": null
+            }
+          }
+        }
       },
       "inWideQuestion": false
     },
@@ -644,6 +962,11 @@
       "url": "https://www.genrank.com/ko-kr/e/%EB%A6%AC%EB%B3%B5-%EB%82%98%EB%85%B8-x5",
       "aiCount": 3,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "google/gemini-3.5-flash-lite",
+        "openai/gpt-6-luna"
+      ],
       "bestRank": 3,
       "appearances": [
         {
@@ -674,6 +997,11 @@
       "url": "https://www.genrank.com/ko-kr/e/new-balance-fresh-foam-x-1080-%EC%8B%9C%EB%A6%AC%EC%A6%88",
       "aiCount": 3,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "google/gemini-3.5-flash-lite",
+        "serpapi/naver-ai-overview"
+      ],
       "bestRank": 3,
       "appearances": [
         {
@@ -710,6 +1038,10 @@
       "url": "https://www.genrank.com/ko-kr/e/%EB%82%98%EC%9D%B4%ED%82%A4-%ED%8E%98%EA%B0%80%EC%88%98%EC%8A%A4-%EC%8B%9C%EB%A6%AC%EC%A6%88",
       "aiCount": 2,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "google/gemini-3.5-flash-lite"
+      ],
       "bestRank": 1,
       "appearances": [
         {
@@ -752,6 +1084,10 @@
       "url": "https://www.genrank.com/ko-kr/e/%EC%95%84%EC%8B%9D%EC%8A%A4-%EC%A0%A4-%EB%8B%98%EB%B2%84%EC%8A%A4",
       "aiCount": 2,
       "aiTotal": 6,
+      "aiIds": [
+        "google/gemini-3.5-flash-lite",
+        "serpapi/naver-ai-overview"
+      ],
       "bestRank": 1,
       "appearances": [
         {
@@ -782,6 +1118,10 @@
       "url": "https://www.genrank.com/ko-kr/e/%EC%95%84%EC%8B%9D%EC%8A%A4-%EC%A0%A4-%EB%8B%98%EB%B2%84%EC%8A%A4-28",
       "aiCount": 2,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "openai/gpt-6-luna"
+      ],
       "bestRank": 1,
       "appearances": [
         {
@@ -818,7 +1158,51 @@
         "sourceKind": "manufacturer",
         "sourceUrl": "https://www.asics.co.kr/p/21907",
         "checkedAt": "2026-12-26",
-        "note": "공식몰 남성 4E 1011C145.251(KR 112630227-251), 2E 1011C144.251(KR 112630226-404, Hmall 아식스본사). 4E 250~295(현재 260만 재고), 2E 250~290(판매처). 표준 1011C127."
+        "note": "공식몰 남성 4E 1011C145.251(KR 112630227-251), 2E 1011C144.251(KR 112630226-404, Hmall 아식스본사). 4E 250~295(현재 260만 재고), 2E 250~290(판매처). 표준 1011C127.",
+        "evidenceScope": "남성 4E만 직접 입증(2E는 판매처 기준)",
+        "optionTier": {
+          "2E": {
+            "men": "retailer"
+          },
+          "4E": {
+            "men": "official"
+          }
+        },
+        "optionEvidence": {
+          "2E": {
+            "men": {
+              "url": null,
+              "label": null,
+              "sku": "1011C144.251",
+              "checkedAt": "2026-12-26",
+              "linkStatus": null,
+              "tier": "retailer",
+              "note": "판매처(Hmall) 매물만 확인 — 원문 링크 미확인. 실제 재고 미확인.",
+              "reference": {
+                "url": "https://www.asics.co.kr/p/21907",
+                "label": "남성 4E 공식몰",
+                "option": "4E",
+                "sex": "men",
+                "tier": "official",
+                "sku": "1011C145.251",
+                "checkedAt": "2026-12-26",
+                "linkStatus": "ok"
+              }
+            }
+          },
+          "4E": {
+            "men": {
+              "url": "https://www.asics.co.kr/p/21907",
+              "label": "남성 4E 공식몰",
+              "sku": "1011C145.251",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "ok",
+              "tier": "official",
+              "note": "공식몰 4E 페이지 확인 — 2026-12-26 당시 260만 재고, 실제 재고 미확인.",
+              "reference": null
+            }
+          }
+        }
       },
       "inWideQuestion": true
     },
@@ -830,6 +1214,10 @@
       "url": "https://www.genrank.com/ko-kr/e/asics-metaspeed-sky-paris",
       "aiCount": 2,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "serpapi/google-ai-overview"
+      ],
       "bestRank": 1,
       "appearances": [
         {
@@ -860,6 +1248,10 @@
       "url": "https://www.genrank.com/ko-kr/e/%EB%82%98%EC%9D%B4%ED%82%A4-%EB%A0%88%EB%B3%BC%EB%A3%A8%EC%85%98-%EC%8B%9C%EB%A6%AC%EC%A6%88-8",
       "aiCount": 2,
       "aiTotal": 6,
+      "aiIds": [
+        "google/gemini-3.5-flash-lite",
+        "serpapi/naver-ai-mode"
+      ],
       "bestRank": 3,
       "appearances": [
         {
@@ -898,7 +1290,47 @@
         "sourceKind": "manufacturer",
         "sourceUrl": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%EB%A0%88%EB%B3%BC%EB%A3%A8%EC%85%98-8-%EC%97%AC%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-KKEtZuye",
         "checkedAt": "2026-12-26",
-        "note": "국내 공식몰은 여성 와이드 HQ1995-501·003만(80,100원~). 남성 와이드 HQ1996-001은 판매처(Hmall)·KREAM 683053 매물만 확인 — 공식몰 목록 미노출. 표준 남 HJ9198-002. 사이즈 재고 미확인."
+        "note": "국내 공식몰은 여성 와이드 HQ1995-501·003만(80,100원~). 남성 와이드 HQ1996-001은 판매처(Hmall)·KREAM 683053 매물만 확인 — 공식몰 목록 미노출. 표준 남 HJ9198-002. 사이즈 재고 미확인.",
+        "evidenceScope": "여성 와이드만(남성 와이드는 판매처 매물 기준)",
+        "optionTier": {
+          "와이드": {
+            "men": "retailer",
+            "women": "official"
+          }
+        },
+        "optionEvidence": {
+          "와이드": {
+            "men": {
+              "url": null,
+              "label": null,
+              "sku": "HQ1996-001",
+              "checkedAt": "2026-12-26",
+              "linkStatus": null,
+              "tier": "retailer",
+              "note": "Hmall·KREAM 683053 매물만 확인 — 원문 링크 미확인. 실제 재고 미확인.",
+              "reference": {
+                "url": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%EB%A0%88%EB%B3%BC%EB%A3%A8%EC%85%98-8-%EC%97%AC%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-KKEtZuye",
+                "label": "여성 와이드 공식몰",
+                "option": "와이드",
+                "sex": "women",
+                "tier": "official",
+                "sku": "HQ1995-501·003",
+                "checkedAt": "2026-12-26",
+                "linkStatus": "ok"
+              }
+            },
+            "women": {
+              "url": "https://www.nike.com/kr/t/%EB%82%98%EC%9D%B4%ED%82%A4-%EB%A0%88%EB%B3%BC%EB%A3%A8%EC%85%98-8-%EC%97%AC%EC%84%B1-%EB%A1%9C%EB%93%9C-%EB%9F%AC%EB%8B%9D%ED%99%94%EC%99%80%EC%9D%B4%EB%93%9C-KKEtZuye",
+              "label": "여성 와이드 공식몰",
+              "sku": "HQ1995-501·003",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "ok",
+              "tier": "official",
+              "note": "공식몰 여성 와이드 페이지 확인 — 실제 재고 미확인.",
+              "reference": null
+            }
+          }
+        }
       },
       "inWideQuestion": true
     },
@@ -910,6 +1342,10 @@
       "url": "https://www.genrank.com/ko-kr/e/%EC%98%A8-%ED%81%B4%EB%9D%BC%EC%9A%B0%EB%93%9C-x4",
       "aiCount": 2,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "serpapi/google-ai-overview"
+      ],
       "bestRank": 3,
       "appearances": [
         {
@@ -940,6 +1376,10 @@
       "url": "https://www.genrank.com/ko-kr/e/adidas-supernova-rise-3",
       "aiCount": 2,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "serpapi/google-ai-overview"
+      ],
       "bestRank": 3,
       "appearances": [
         {
@@ -971,7 +1411,27 @@
         "sourceKind": "third_party",
         "sourceUrl": "https://prod.danawa.com/info/?cate=13227956&pcode=107989796",
         "checkedAt": "2026-12-26",
-        "note": "아디다스코리아공식 슈퍼노바 라이즈 3 와이드 JQ5953 남성 245~280 확인(159,000원). 엑스트라 와이드 없음/미확인. 공식판매처 재고 있음(2026-12-26 89,010원)."
+        "note": "아디다스코리아공식 슈퍼노바 라이즈 3 와이드 JQ5953 남성 245~280 확인(159,000원). 엑스트라 와이드 없음/미확인. 공식판매처 재고 있음(2026-12-26 89,010원).",
+        "evidenceScope": "남성 와이드만(판매처)",
+        "optionTier": {
+          "와이드": {
+            "men": "retailer"
+          }
+        },
+        "optionEvidence": {
+          "와이드": {
+            "men": {
+              "url": "https://prod.danawa.com/info/?cate=13227956&pcode=107989796",
+              "label": "다나와 판매처 와이드 상품",
+              "sku": "JQ5953",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "ok",
+              "tier": "retailer",
+              "note": "다나와 판매처에서 남성 와이드 확인 — 실제 재고 미확인.",
+              "reference": null
+            }
+          }
+        }
       },
       "inWideQuestion": false
     },
@@ -983,6 +1443,10 @@
       "url": "https://www.genrank.com/ko-kr/e/%EB%85%B8%EC%8A%A4%EB%9E%9C%EB%93%9C-%EC%B9%B4%EB%B3%B8-%EB%A7%88%EB%9D%BC%ED%86%A4%ED%99%94",
       "aiCount": 2,
       "aiTotal": 6,
+      "aiIds": [
+        "serpapi/naver-ai-mode",
+        "serpapi/naver-ai-overview"
+      ],
       "bestRank": 4,
       "appearances": [
         {
@@ -1013,6 +1477,10 @@
       "url": "https://www.genrank.com/ko-kr/e/%EB%89%B4%EB%B0%9C%EB%9E%80%EC%8A%A4-%ED%93%A8%EC%96%B4%EC%85%80-%EB%A0%88%EB%B2%A8-v4",
       "aiCount": 2,
       "aiTotal": 6,
+      "aiIds": [
+        "serpapi/google-ai-overview",
+        "serpapi/naver-ai-overview"
+      ],
       "bestRank": 4,
       "appearances": [
         {
@@ -1050,7 +1518,28 @@
         "sourceKind": "third_party",
         "sourceUrl": "https://kream.co.kr/products/416390",
         "checkedAt": "2026-12-26",
-        "note": "국내 2E 남성 NBPFFS153K·W·I·B / MFCXLG4(179,000원), 250~300. 공식몰 현행 라인업은 레벨 V5 2E라 V4는 판매처 재고만 — 사이즈 재고 미확인. 4E 미확인."
+        "note": "KREAM 상품 416390(아이보리, 모델번호 MFCXCN4, 2E 와이드)에서 국내 남성 2E 확인 — 거래 사이즈 250~300(179,000원). 남성 2E만 확인, 4E 미확인. 공식몰 현행 라인업은 레벨 V5 2E라 V4는 판매처 재고만 — 사이즈 재고 미확인. 2026-12-27 링크 응답 시간 초과.",
+        "linkStatus": "timeout",
+        "evidenceScope": "남성 2E만(판매처)",
+        "optionTier": {
+          "2E": {
+            "men": "retailer"
+          }
+        },
+        "optionEvidence": {
+          "2E": {
+            "men": {
+              "url": "https://kream.co.kr/products/416390",
+              "label": "KREAM 레벨 v4 매물",
+              "sku": "MFCXCN4",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "timeout",
+              "tier": "retailer",
+              "note": "KREAM 상품 416390 — 2026-12-27 응답 시간 초과로 원문 열 수 없음. 실제 재고 미확인.",
+              "reference": null
+            }
+          }
+        }
       },
       "inWideQuestion": true
     },
@@ -1062,6 +1551,10 @@
       "url": "https://www.genrank.com/ko-kr/e/%ED%98%B8%EC%B9%B4-%EA%B0%80%EB%B9%84%EC%98%A4%ED%83%80-6",
       "aiCount": 2,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "serpapi/google-ai-overview"
+      ],
       "bestRank": 4,
       "appearances": [
         {
@@ -1083,7 +1576,42 @@
         "sourceKind": "third_party",
         "sourceUrl": "https://www.handmk.com/news/articleView.html?idxno=35122",
         "checkedAt": "2026-12-26",
-        "note": "HOKA 코리아 공식 론칭: 레귤러·와이드(2E)·엑스트라 와이드(4E). 남 와이드 1171934, 남 4E 1171936, 여 D 1171935. 사이즈 재고 미확인/품절 다수."
+        "note": "HOKA 코리아 공식 론칭: 레귤러·와이드(2E)·엑스트라 와이드(4E). 남 와이드 1171934, 남 4E 1171936, 여 D 1171935. 사이즈 재고 미확인/품절 다수.",
+        "evidenceScope": "남성 와이드(2E)·남성 엑스트라 와이드(4E)(론칭 기사 기준)",
+        "optionTier": {
+          "와이드": {
+            "men": "retailer"
+          },
+          "엑스트라 와이드": {
+            "men": "retailer"
+          }
+        },
+        "optionEvidence": {
+          "와이드": {
+            "men": {
+              "url": "https://www.handmk.com/news/articleView.html?idxno=35122",
+              "label": "HOKA 가비오타 6 론칭 기사",
+              "sku": "1171934",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "ok",
+              "tier": "retailer",
+              "note": "론칭 기사에서 남성 와이드 확인 — 실제 재고 미확인.",
+              "reference": null
+            }
+          },
+          "엑스트라 와이드": {
+            "men": {
+              "url": "https://www.handmk.com/news/articleView.html?idxno=35122",
+              "label": "HOKA 가비오타 6 론칭 기사",
+              "sku": "1171936",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "ok",
+              "tier": "retailer",
+              "note": "론칭 기사에서 남성 엑스트라 와이드 확인 — 실제 재고 미확인.",
+              "reference": null
+            }
+          }
+        }
       },
       "inWideQuestion": false
     },
@@ -1095,6 +1623,10 @@
       "url": "https://www.genrank.com/ko-kr/e/%ED%98%B8%EC%B9%B4-%ED%81%B4%EB%A6%AC%ED%94%84%ED%84%B4",
       "aiCount": 2,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "google/gemini-3.5-flash-lite"
+      ],
       "bestRank": 4,
       "appearances": [
         {
@@ -1115,7 +1647,27 @@
         "sourceKind": "third_party",
         "sourceUrl": "https://www.rexmonde.com/products/view?no=845752",
         "checkedAt": "2026-12-26",
-        "note": "시리즈(10·11) — 남 와이드 2E: 클리프턴 10 1162032, 클리프턴 11 1177538 / 여 11 1177539. 두 세대 모두 와이드 확인, 세대별 품번 분리 기록. 엑스트라 와이드 국내 미확인."
+        "note": "시리즈(10·11) — 남 와이드 2E: 클리프턴 10 1162032, 클리프턴 11 1177538 / 여 11 1177539. 두 세대 모두 와이드 확인, 세대별 품번 분리 기록. 엑스트라 와이드 국내 미확인.",
+        "evidenceScope": "남성 11 와이드만(10·11 품번 기록)",
+        "optionTier": {
+          "와이드": {
+            "men": "retailer"
+          }
+        },
+        "optionEvidence": {
+          "와이드": {
+            "men": {
+              "url": "https://www.rexmonde.com/products/view?no=845752",
+              "label": "렉스몬드 클리프턴 매물",
+              "sku": "1177538",
+              "checkedAt": "2026-12-26",
+              "linkStatus": "ok",
+              "tier": "retailer",
+              "note": "렉스몬드 매물에서 남성 11 와이드 확인 — 실제 재고 미확인.",
+              "reference": null
+            }
+          }
+        }
       },
       "inWideQuestion": false
     },
@@ -1127,6 +1679,10 @@
       "url": "https://www.genrank.com/ko-kr/e/asics-metaspeed-sky-tokyo",
       "aiCount": 2,
       "aiTotal": 6,
+      "aiIds": [
+        "anthropic/claude-haiku-5.5",
+        "openai/gpt-6-luna"
+      ],
       "bestRank": 4,
       "appearances": [
         {
@@ -1157,6 +1713,10 @@
       "url": "https://www.genrank.com/ko-kr/e/new-balance-480-general-model",
       "aiCount": 2,
       "aiTotal": 6,
+      "aiIds": [
+        "serpapi/google-ai-overview",
+        "serpapi/naver-ai-mode"
+      ],
       "bestRank": 5,
       "appearances": [
         {
@@ -1191,43 +1751,43 @@
       "id": "u1",
       "kind": "confirmed",
       "stat": "28/36편",
-      "statement": "러닝화 질문 6개에 달린 답변 36편 가운데 28편(78%)이 '발볼·와이드'를 언급했습니다.",
-      "basis": "GenRank API 답 원문을 직접 센 값(2026-12-20 주)이며, 대부분은 \"발볼이 넓으면 와이드 버전을 고르라\"는 일반적인 조언이거나 발볼 정보를 묻는 말이었습니다."
+      "statement": "러닝화 질문 6개에 달린 답변 36편 가운데 28편(78%)이 '발볼'이나 '넓은 사이즈'를 언급했어요.",
+      "basis": "GenRank API 답 원문을 직접 센 값(2026-12-20 주)이고, 대부분은 \"발볼이 넓으면 넓은 사이즈를 고르라\"는 일반적인 조언이거나 발볼 정보를 묻는 말이었어요."
     },
     {
       "id": "u2",
       "kind": "confirmed",
       "stat": "5편",
-      "statement": "그중 '2E·4E' 같은 폭 표기까지 꺼낸 답은 5편뿐입니다.",
-      "basis": "특정 모델·사이즈의 2E/4E 옵션을 짚어 준 답은 이만큼뿐이었고, 나머지는 \"와이드 버전을 고르라\"는 브랜드 단위 조언이었습니다."
+      "statement": "그중 '2E·4E' 같은 폭 표기까지 꺼낸 답은 5편뿐이에요.",
+      "basis": "특정 모델·사이즈의 2E/4E 옵션을 짚어 준 답은 이만큼뿐이었고, 나머지는 \"넓은 사이즈를 고르라\"는 브랜드 단위 조언이었어요."
     },
     {
       "id": "u3",
       "kind": "confirmed",
       "stat": "6/6편",
-      "statement": "'발볼 넓은 사람' 질문의 답변 6편은 모두 2E·4E·와이드를 언급했습니다.",
-      "basis": "같은 주 GenRank '신발 및 스니커즈' 질문의 답 원문을 센 값이며, 답변에서 와이드 전용으로 불린 모델명은 14개(호카 클리프톤 와이드, 아식스 젤 컨텐드 10 엑스트라 와이드, 뉴발란스 E430 4E 등)였습니다."
+      "statement": "'발볼 넓은 사람' 질문의 답변 6편은 모두 2E·4E·넓은 사이즈를 언급했어요.",
+      "basis": "같은 주 GenRank '신발 및 스니커즈' 질문의 답 원문을 센 값이고, 답변에서 넓은 사이즈 전용으로 불린 모델명은 14개(호카 클리프톤 와이드, 아식스 젤 컨텐드 10 엑스트라 와이드, 뉴발란스 E430 4E 등)였어요."
     },
     {
       "id": "u4",
       "kind": "confirmed",
       "stat": "8개",
-      "statement": "러닝화 질문에 나온 모델 150개와 '발볼 넓은 사람' 질문에 나온 모델 40개 가운데 겹치는 모델은 8개입니다.",
-      "basis": "AI 3곳 이상이 부른 러닝화 모델 15개 중 겹친 모델은 2개뿐이라, '발볼이 넓다'는 조건을 넣으면 AI가 부르는 모델이 크게 바뀝니다."
+      "statement": "러닝화 질문에 나온 모델 150개와 '발볼 넓은 사람' 질문에 나온 모델 40개 가운데 겹치는 모델은 8개예요.",
+      "basis": "AI 3곳 이상이 부른 러닝화 모델 15개 중 겹친 모델은 2개뿐이라서, '발볼이 넓다'는 조건을 넣으면 AI가 부르는 모델이 크게 바뀌어요."
     },
     {
       "id": "u5",
       "kind": "confirmed",
       "stat": "0개",
-      "statement": "러닝화 질문 6개 가운데 '발볼'을 물은 질문은 없었습니다.",
-      "basis": "질문 목록은 다음과 같습니다. 러닝 입문자에게 좋은 러닝화는? / 요즘 많이 신는 러닝화 추천해 줘 / 가성비 좋은 러닝화는? / 무릎 부담 적은 쿠션 러닝화 추천해 줘 / 마라톤 대회용 카본 러닝화 추천해 줘 / 러닝과 근력 운동을 같이 하는 하이브리드 트레이닝용 운동화 추천해 줘."
+      "statement": "러닝화 질문 6개 가운데 '발볼'을 물은 질문은 없었어요.",
+      "basis": "질문 목록은 다음과 같아요. 러닝 입문자에게 좋은 러닝화는? / 요즘 많이 신는 러닝화 추천해 줘 / 가성비 좋은 러닝화는? / 무릎 부담 적은 쿠션 러닝화 추천해 줘 / 마라톤 대회용 카본 러닝화 추천해 줘 / 러닝과 근력 운동을 같이 하는 하이브리드 트레이닝용 운동화 추천해 줘."
     },
     {
       "id": "u6",
       "kind": "confirmed",
       "stat": "0개",
-      "statement": "GenRank에는 '러닝화 × 발볼'을 함께 물은 질문이 없습니다.",
-      "basis": "러닝화 질문은 '러닝화 및 러닝 장비' 카테고리에, 발볼 질문은 '신발 및 스니커즈' 카테고리에 나뉘어 있어 따로 측정하고 있습니다."
+      "statement": "GenRank에는 '러닝화 × 발볼'을 함께 물은 질문이 없어요.",
+      "basis": "러닝화 질문은 '러닝화 및 러닝 장비' 카테고리에, 발볼 질문은 '신발 및 스니커즈' 카테고리에 나뉘어 있어서 따로 측정하고 있어요."
     }
   ],
   "stats": {
@@ -1312,6 +1872,435 @@
       }
     ]
   },
+  "answers": [
+    {
+      "aiId": "anthropic/claude-haiku-5.5",
+      "questionId": "running-shoes-beginners-ko",
+      "wideMention": true,
+      "gradeMention": true,
+      "modelSlugs": [
+        "나이키-페가수스-시리즈",
+        "아식스-노바블라스트5",
+        "new-balance-fresh-foam-x-1080-시리즈",
+        "호카-클리프턴",
+        "adidas-supernova-rise-3"
+      ],
+      "excerpt": "10만 원 안팎 예산이라면 아식스 젤 컨텐드 8처럼 와이드(4E 등) 옵션이 있는 모델을 찾아보는 것도 방법입니다."
+    },
+    {
+      "aiId": "google/gemini-3.5-flash-lite",
+      "questionId": "running-shoes-beginners-ko",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "나이키-페가수스-시리즈",
+        "new-balance-fresh-foam-x-1080-시리즈",
+        "호카-클리프턴"
+      ],
+      "excerpt": "여유 있는 발볼(와이드 사이즈 고려): 달릴 때는 발이 쉽게 붓고 앞으로 쏠리기 때문에 평소 신는 일상화보다 5~10mm 크게 사거나, 발볼이 넓다면 WIDE(와이드) 버전을 선택하는 것이 좋습니다."
+    },
+    {
+      "aiId": "openai/gpt-6-luna",
+      "questionId": "running-shoes-beginners-ko",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "나이키-페가수스42"
+      ],
+      "excerpt": "발볼이 넓거나 쿠션감 취향이 뚜렷하면 추천이 달라질 수 있어요."
+    },
+    {
+      "aiId": "serpapi/google-ai-overview",
+      "questionId": "running-shoes-beginners-ko",
+      "wideMention": true,
+      "gradeMention": true,
+      "modelSlugs": [
+        "아식스-노바블라스트5",
+        "나이키-페가수스-41",
+        "나이키-페가수스42"
+      ],
+      "excerpt": "지큐 코리아(GQ Korea) 전문가 추천과 후기에서 입문용 밸런스 모델로 자주 언급되며, 2E 와이드 옵션도 선택지로 거론됩니다."
+    },
+    {
+      "aiId": "serpapi/naver-ai-mode",
+      "questionId": "running-shoes-beginners-ko",
+      "wideMention": false,
+      "gradeMention": false,
+      "modelSlugs": [
+        "asics-novablast-6-2"
+      ],
+      "excerpt": "러닝 입문자에게는 미즈노 네오 코스모 2를 추천해요."
+    },
+    {
+      "aiId": "serpapi/naver-ai-overview",
+      "questionId": "running-shoes-beginners-ko",
+      "wideMention": false,
+      "gradeMention": false,
+      "modelSlugs": [
+        "아식스-노바블라스트5",
+        "나이키-페가수스-41",
+        "나이키-페가수스42",
+        "new-balance-fresh-foam-x-1080-시리즈"
+      ],
+      "excerpt": "러닝 입문자에게 좋은 러닝화는 자신의 발 모양, 주행 강도, 운동 목적에 맞는 데일리 트레이너로 시작하는 것이 가장 중요합니다."
+    },
+    {
+      "aiId": "anthropic/claude-haiku-5.5",
+      "questionId": "sports-running-best-general",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "adidas-adizero-evo-sl-2",
+        "뉴발란스-1080-v15",
+        "nike-alphafly-3-2"
+      ],
+      "excerpt": "고르는 팁 발볼이 넓다면 뉴발란스 1080 계열이 좋은 선택지로 언급됩니다."
+    },
+    {
+      "aiId": "google/gemini-3.5-flash-lite",
+      "questionId": "sports-running-best-general",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "나이키-페가수스-시리즈"
+      ],
+      "excerpt": "💡 구매 팁: 러닝화는 브랜드마다 발볼(와이드 버젼 유무)이나 사이즈 느낌이 조금씩 다릅니다."
+    },
+    {
+      "aiId": "openai/gpt-6-luna",
+      "questionId": "sports-running-best-general",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "asics-novablast-6-2",
+        "adidas-adizero-evo-sl-2"
+      ],
+      "excerpt": "단, 러닝화는 발볼·발등에 따라 느낌 차이가 커서 가능하면 매장에서 양쪽을 신고 걸어보고, 발가락 앞에 여유가 있는지 확인하세요."
+    },
+    {
+      "aiId": "serpapi/google-ai-overview",
+      "questionId": "sports-running-best-general",
+      "wideMention": true,
+      "gradeMention": true,
+      "modelSlugs": [
+        "아식스-노바블라스트5",
+        "나이키-페가수스-41",
+        "뉴발란스-퓨어셀-레벨-v4"
+      ],
+      "excerpt": "참고 사항: 발볼이 넓은 편이라면 일반 모델 대신 와이드(2E) 버전을 선택하는 것이 좋습니다."
+    },
+    {
+      "aiId": "serpapi/naver-ai-mode",
+      "questionId": "sports-running-best-general",
+      "wideMention": true,
+      "gradeMention": true,
+      "modelSlugs": [
+        "나이키-레볼루션-시리즈-8",
+        "new-balance-480-general-model",
+        "호카-본디-9"
+      ],
+      "excerpt": "발볼이 넓거나 편한 러닝화 추천 뉴발란스 480 (국내매장판) 뉴발란스 480 발볼넓은 발편한 런닝화 운동화 (4E) 상품명에 4E가 표시된 발볼 넓은 모델이에요."
+    },
+    {
+      "aiId": "serpapi/naver-ai-overview",
+      "questionId": "sports-running-best-general",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "나이키-페가수스-41",
+        "아식스-노바블라스트5",
+        "아디다스-아디오스-프로-4"
+      ],
+      "excerpt": "…일리 트레이너(기본 쿠션화)'로 시작하는 것이 권장됩니다.러닝화 선택 시에는 남들이 좋다는 제품보다 자신의 발볼이나 발등에 편안한 신발을 고르는 것이 가장 중요합니다.러닝화는 목적에 따라 데일리 쿠션화, 안정화,…"
+    },
+    {
+      "aiId": "anthropic/claude-haiku-5.5",
+      "questionId": "running-shoes-offer-value-money-ko",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "아식스-노바블라스트5",
+        "뉴발란스-1080-v15",
+        "나이키-페가수스-41",
+        "adidas-adizero-evo-sl-2"
+      ],
+      "excerpt": "발볼: 발볼 너비에 따라 맞는 모델이 크게 달라지니 직접 신어보고 고르는 것이 좋습니다."
+    },
+    {
+      "aiId": "google/gemini-3.5-flash-lite",
+      "questionId": "running-shoes-offer-value-money-ko",
+      "wideMention": true,
+      "gradeMention": true,
+      "modelSlugs": [
+        "나이키-페가수스-시리즈",
+        "나이키-페가수스-41",
+        "아식스-노바블라스트5",
+        "나이키-레볼루션-시리즈-8"
+      ],
+      "excerpt": "아식스 같은 브랜드는 와이드(Wide, 2E) 버전을 따로 제공하니 본인 발 모양을 꼭 체크하세요."
+    },
+    {
+      "aiId": "openai/gpt-6-luna",
+      "questionId": "running-shoes-offer-value-money-ko",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "나이키-페가수스42"
+      ],
+      "excerpt": "다만 러닝화는 발볼과 착화감이 중요하니, 가능하면 신어 보고 발가락 앞에 여유가 있는지 확인하세요."
+    },
+    {
+      "aiId": "serpapi/google-ai-overview",
+      "questionId": "running-shoes-offer-value-money-ko",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "나이키-페가수스-41",
+        "new-balance-480-general-model",
+        "아식스-노바블라스트5"
+      ],
+      "excerpt": "뉴발란스 480: 10만 원 이하 가격대에서 와이드 핏 선택지와 함께 가벼운 워킹·데일리 겸용으로 비교되는 모델입니다."
+    },
+    {
+      "aiId": "serpapi/naver-ai-mode",
+      "questionId": "running-shoes-offer-value-money-ko",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [],
+      "excerpt": "발편한 V1 발편한 발볼넓은 남자 운동화 V1 가벼운 런닝화 러닝화 조깅화 헬스 헬스장 운동화 인조가죽과 메시를 사용한 남녀공용 모델입니다."
+    },
+    {
+      "aiId": "serpapi/naver-ai-overview",
+      "questionId": "running-shoes-offer-value-money-ko",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "asics-novablast-6-2",
+        "나이키-페가수스42",
+        "뉴발란스-1080-v15",
+        "뉴발란스-퓨어셀-레벨-v4"
+      ],
+      "excerpt": "…가성비가 좋다고 언급되었습니다.러닝화 선택 시 발가락 앞쪽에 0.5 \\~ 1cm의 여유 공간을 확보하고, 발볼에 맞는 모델을 선택하는 것이 중요합니다."
+    },
+    {
+      "aiId": "anthropic/claude-haiku-5.5",
+      "questionId": "sports-running-best-general-3",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "호카-본디-9",
+        "아식스-젤-님버스-28",
+        "뉴발란스-1080-v15",
+        "호카-가비오타-6"
+      ],
+      "excerpt": "발볼이 넓을 때: 뉴발란스 계열이나 브룩스 고스트 맥스 3(발볼 넓은 가성비 옵션)이 추천됩니다."
+    },
+    {
+      "aiId": "google/gemini-3.5-flash-lite",
+      "questionId": "sports-running-best-general-3",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "아식스-젤-님버스"
+      ],
+      "excerpt": "발볼 넓이 확인: 발볼이 꽉 끼면 러닝 시 발의 피로도가 급격히 높아지고 자세가 무너져 무릎 통증으로 이어질 수 있습니다."
+    },
+    {
+      "aiId": "openai/gpt-6-luna",
+      "questionId": "sports-running-best-general-3",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "아식스-젤-님버스-28",
+        "뉴발란스-1080-v15",
+        "호카-본디-9"
+      ],
+      "excerpt": "(asics.com) 뉴발란스 1080v15 — 부드러운 쿠션감과 넉넉한 발볼 선택지가 중요하다면 후보로 보세요."
+    },
+    {
+      "aiId": "serpapi/google-ai-overview",
+      "questionId": "sports-running-best-general-3",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "나이키-보메로-플러스",
+        "adidas-supernova-rise-3",
+        "호카-가비오타-6"
+      ],
+      "excerpt": "착화감 우선: 같은 쿠션화라도 체중, 보폭, 발볼에 따라 체감이 다르므로 매장 시착 후 결정하는 것이 좋습니다."
+    },
+    {
+      "aiId": "serpapi/naver-ai-mode",
+      "questionId": "sports-running-best-general-3",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "adidas-adizero-evo-sl-2",
+        "asics-novablast-6-2",
+        "나이키-보메로-플러스",
+        "아식스-노바블라스트5"
+      ],
+      "excerpt": "추천 쿠션 러닝화 상세 정보 뉴발란스 880 V15 뉴발란스 런닝화 880 V15 프레쉬폼X 발볼넓은 발편한 경량 쿠셔닝 마라톤화 운동화 상품명에 프레쉬폼X와 발볼 넓은이 명시돼 있어요."
+    },
+    {
+      "aiId": "serpapi/naver-ai-overview",
+      "questionId": "sports-running-best-general-3",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "아식스-젤-님버스",
+        "나이키-보메로-플러스",
+        "아식스-노바블라스트5"
+      ],
+      "excerpt": "…조건 편안한 '데일리 트레이너(기본 쿠션화)'로 시작하는 것이 정석입니다.러닝화 선택 시에는 쿠션감 외에도 발볼 너비, 착지감, 그리고 자신의 운동 목적에 맞는 신발을 고르는 것이 중요합니다.매장 방문 시에는 러닝…"
+    },
+    {
+      "aiId": "anthropic/claude-haiku-5.5",
+      "questionId": "sports-running-best-general-2",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "nike-alphafly-3-2",
+        "아디다스-아디오스-프로-4",
+        "asics-metaspeed-sky-tokyo",
+        "asics-metaspeed-sky-paris"
+      ],
+      "excerpt": "목표 기록, 주간 훈련 거리, 발볼과 착지 방식을 알려주시면 더 좁혀서 추천해 드릴 수 있습니다."
+    },
+    {
+      "aiId": "google/gemini-3.5-flash-lite",
+      "questionId": "sports-running-best-general-2",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "nike-alphafly-3-2",
+        "아디다스-아디오스-프로-4"
+      ],
+      "excerpt": "참고사항: 아식스 고유의 편안한 족형 덕분에 발볼이 넓은 한국인 러너들에게도 비교적 호불호 없이 잘 맞는 편입니다."
+    },
+    {
+      "aiId": "openai/gpt-6-luna",
+      "questionId": "sports-running-best-general-2",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "아디다스-아디오스-프로-4",
+        "nike-alphafly-3-2",
+        "나이키-줌x-베이퍼플라이-4",
+        "asics-metaspeed-sky-tokyo"
+      ],
+      "excerpt": "(runrepeat.com) 평소 마라톤 예상 기록, 발볼(좁음/보통/넓음), 주로 신는 러닝화 모델을 알려주시면 후보를 더 좁혀드릴게요."
+    },
+    {
+      "aiId": "serpapi/google-ai-overview",
+      "questionId": "sports-running-best-general-2",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "asics-metaspeed-sky-paris",
+        "나이키-줌x-베이퍼플라이-4",
+        "nike-alphafly-3-2",
+        "아디다스-아디오스-프로-4"
+      ],
+      "excerpt": "본인의 목표 거리(10km·하프·풀)와 평소 페이스, 발볼·발목 컨디션을 알려주시면 더 좁혀드릴 수 있어요."
+    },
+    {
+      "aiId": "serpapi/naver-ai-mode",
+      "questionId": "sports-running-best-general-2",
+      "wideMention": false,
+      "gradeMention": false,
+      "modelSlugs": [
+        "아디다스-아디오스-프로-4",
+        "나이키-줌x-베이퍼플라이-4",
+        "노스랜드-카본-마라톤화"
+      ],
+      "excerpt": "마라톤 대회용으로는 아디다스 아디제로 아디오스 프로 4, 나이키 베이퍼플라이 4, 리닝 페이디안 6 엘리트를 추천해요."
+    },
+    {
+      "aiId": "serpapi/naver-ai-overview",
+      "questionId": "sports-running-best-general-2",
+      "wideMention": false,
+      "gradeMention": false,
+      "modelSlugs": [
+        "아디다스-아디오스-프로-4",
+        "나이키-줌x-베이퍼플라이-4",
+        "노스랜드-카본-마라톤화",
+        "adidas-adizero-evo-sl-2"
+      ],
+      "excerpt": "마라톤 대회용 카본 러닝화는 기록 단축을 목표로 하는 중상급자 및 전문 러너에게 적합하며, 대회 전 충분한 점검주를 거치는 것이 중요합니다."
+    },
+    {
+      "aiId": "anthropic/claude-haiku-5.5",
+      "questionId": "proposal-ko-4f8bf187",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "아디다스-아디제로-드롭셋-프로",
+        "나이키-하이브리드-rn",
+        "리복-나노-x5",
+        "온-클라우드-x4"
+      ],
+      "excerpt": "발볼이 넓을 때: 알트라 솔스티스 XT 3(Solstice XT 3)이 발볼 넓은 사용자용으로 꼽힙니다."
+    },
+    {
+      "aiId": "google/gemini-3.5-flash-lite",
+      "questionId": "proposal-ko-4f8bf187",
+      "wideMention": false,
+      "gradeMention": false,
+      "modelSlugs": [
+        "나이키-하이브리드-rn",
+        "아디다스-아디제로-드롭셋-프로",
+        "리복-나노-x5",
+        "adidas-adizero-evo-sl-2"
+      ],
+      "excerpt": "러닝과 근력 운동(웨이트 트레이닝)을 병행하는 하이브리드 트레이닝(크로스 트레이닝, 하이록스 등)은 최근 몇 년간 가장 주목받고 있는 운동 트렌드입니다."
+    },
+    {
+      "aiId": "openai/gpt-6-luna",
+      "questionId": "proposal-ko-4f8bf187",
+      "wideMention": false,
+      "gradeMention": false,
+      "modelSlugs": [
+        "나이키-하이브리드-rn",
+        "아디다스-아디제로-드롭셋-프로",
+        "리복-나노-x5"
+      ],
+      "excerpt": "러닝과 근력 운동을 한 세션에서 번갈아 한다면 러닝화처럼 푹신하기만 한 신발보다, 밑창이 넓고 발을 잘 잡아주는 하이브리드 트레이너가 잘 맞아요."
+    },
+    {
+      "aiId": "serpapi/google-ai-overview",
+      "questionId": "proposal-ko-4f8bf187",
+      "wideMention": true,
+      "gradeMention": false,
+      "modelSlugs": [
+        "나이키-하이브리드-rn",
+        "아디다스-아디제로-드롭셋-프로",
+        "온-클라우드-x4"
+      ],
+      "excerpt": "착화감·사이즈: 두꺼운 쿠션화만 신던 사람은 초반에 접지 중심 설계가 낯설 수 있고, 모델에 따라 반 치수 업 등 발볼·발등 락다운 확인이 중요합니다."
+    },
+    {
+      "aiId": "serpapi/naver-ai-mode",
+      "questionId": "proposal-ko-4f8bf187",
+      "wideMention": false,
+      "gradeMention": false,
+      "modelSlugs": [
+        "나이키-하이브리드-rn",
+        "나이키-레볼루션-시리즈-8"
+      ],
+      "excerpt": "러닝과 근력 운동을 함께 한다면 나이키 하이브리드 RN, 다리마티 BR-001, 제로투히어로 알파 드라이브를 추천해요."
+    },
+    {
+      "aiId": "serpapi/naver-ai-overview",
+      "questionId": "proposal-ko-4f8bf187",
+      "wideMention": false,
+      "gradeMention": false,
+      "modelSlugs": [
+        "나이키-하이브리드-rn"
+      ],
+      "excerpt": "러닝과 근력 운동을 병행하는 하이브리드 트레이닝에 적합한 운동화는 러닝의 쿠셔닝과 트레이닝의 안정성을 모두 갖춘 제품을 고려하시는 것이 좋습니다."
+    }
+  ],
   "panel": [
     {
       "id": "anthropic/claude-haiku-5.5",

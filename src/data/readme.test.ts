@@ -46,6 +46,10 @@ describe('README — 첫 화면(도입부)에 바로 보여야 할 것', () => {
       '08-model-page.png',
       '09-question-page.png',
       '10-offline-notice.png',
+      '11-ai-report.png',
+      '12-evidence-drawer.png',
+      '14-slow-notice.png',
+      'card-export.png',
       'desktop-01-first.png',
       'desktop-02-insight.png',
       'desktop-03-cross-table.png',
@@ -54,6 +58,15 @@ describe('README — 첫 화면(도입부)에 바로 보여야 할 것', () => {
     ]) {
       expect(existsSync(path.join(ROOT, 'docs', 'screenshots', f))).toBe(true);
     }
+  });
+
+  it('맨 위에 새 라이브 화면 2×2 표와 AI 성적표·근거 드로어·PNG 카드를 보여 준다', () => {
+    expect(intro).toContain('docs/screenshots/11-ai-report.png');
+    expect(intro).toContain('docs/screenshots/12-evidence-drawer.png');
+    expect(intro).toContain('docs/screenshots/14-slow-notice.png');
+    expect(intro).toContain('docs/screenshots/card-export.png');
+    expect(intro).toContain('AI 6곳 발볼 넓은 신발 추천 성적표');
+    expect(intro).toContain('2026-52주 (2026-12-20 기준)');
   });
 
   it('사진·저장 범위 안내가 정확하다', () => {

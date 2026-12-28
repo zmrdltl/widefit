@@ -21,6 +21,64 @@ const GEAR_RE = /벨트|양말|모자|장갑|물통|조끼|시계|이어폰|헤�
 /** 와이드 전용 모델명(엔티티 이름에 폭 표기가 들어간 것). */
 const WIDE_NAMED_RE = /와이드|wide|(^|[^a-z0-9])[24]e([^a-z0-9]|$)/i;
 
+/**
+ * 답 원문에서 화면에 보여 줄 발췌(요약이 아니라 원문 일부)를 뽑는다.
+ * - 마크다운 장식(**·##·링크·URL)을 걷어내고
+ * - 2E·4E 표기(GRADE) → 발볼·넓은 사이즈(WIDE) → 첫 문장 순으로 그 말이 나온 문장을 고른다.
+ * - 문장이 maxLen을 넘으면 그 말 주변만 잘라 앞뒤를 말줄임표로 표시한다.
+ */
+export function excerptOf(text, maxLen = 120) {
+  const cleaned = String(text ?? '')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/^\s*#{1,6}\s+/gm, '')
+    .replace(/[*`]+/g, '')
+    .replace(/\[\d+(?:,\s*\d+)*\]\s*/g, '')
+    .replace(/^\s*(?:[-+•]|\d+[.)])\s+/gm, '')
+    .replace(/\s*[-—]{3,}\s*/g, ' ')
+    .replace(/^[\s\p{Extended_Pictographic}\uFE0F·•-]+/u, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return '';
+  const pick = (re) => {
+    const m = new RegExp(re.source, re.flags.replace('g', '')).exec(cleaned);
+    return m ? m.index : -1;
+  };
+  let at = pick(GRADE_RE);
+  if (at < 0) at = pick(WIDE_RE);
+  let segment;
+  let rel = 0;
+  if (at < 0) {
+    // 언급이 없으면 첫 문장을 그대로 쓴다.
+    const firstEnd = /[.?!。](?:\s|$)/.exec(cleaned);
+    segment = firstEnd ? cleaned.slice(0, firstEnd.index + 1).trim() : cleaned;
+  } else {
+    // 이 말이 들어간 문장만 고른다.
+    const before = cleaned.slice(0, at);
+    const startAt = (sep) => {
+      const i = before.lastIndexOf(sep);
+      return i >= 0 ? i + sep.length : 0;
+    };
+    const start = Math.max(startAt('. '), startAt('? '), startAt('! '), startAt('。'), startAt('\n'), 0);
+    const rest = cleaned.slice(at);
+    const ends = ['. ', '? ', '! ', '。', '\n']
+      .map((sep) => rest.indexOf(sep))
+      .filter((i) => i >= 0)
+      .sort((a, b) => a - b);
+    const end = ends.length > 0 ? at + ends[0] + 1 : cleaned.length;
+    segment = cleaned.slice(start, end).trim();
+    rel = Math.max(0, at - start);
+  }
+  if (segment.length <= maxLen) return segment;
+  if (at < 0) return `${segment.slice(0, maxLen - 1).trimEnd()}…`;
+  const localStart = Math.max(0, rel - Math.floor(maxLen / 2));
+  const cut = segment.slice(localStart, localStart + maxLen - 1).trim();
+  const prefix = localStart > 0 ? '…' : '';
+  const suffix = localStart + maxLen - 1 < segment.length ? '…' : '';
+  return `${prefix}${cut}${suffix}`;
+}
+
 export function mentionsWide(text) {
   return WIDE_RE.test(String(text ?? ''));
 }
@@ -291,6 +349,8 @@ export function adaptToSnapshot(input) {
   const perQuestion = new Map();
   /** @type {Map<string, any>} */
   const shoeModels = new Map();
+  /** 답변별 근거(질문·AI·발볼/폭 표기 언급·언급 모델·원문 발췌)를 모아 둔다 — 목록 확정 뒤 추린다. */
+  const shoeAnswerDrafts = [];
   const wideEntitySlugs = new Set();
   let wideNamedEntityCount = 0;
 
@@ -361,6 +421,14 @@ export function adaptToSnapshot(input) {
       shoeWideGrade += gradeMentions;
 
       for (const r of responses) {
+        shoeAnswerDrafts.push({
+          aiId: r.model_id,
+          questionId: q.slug,
+          wideMention: mentionsWide(r.response_text),
+          gradeMention: mentionsWideGrade(r.response_text),
+          excerpt: excerptOf(r.response_text),
+          entitySlugs: (r.entities ?? []).map((e) => e?.slug ?? e?.id).filter(Boolean),
+        });
         for (const e of r.entities ?? []) {
           const slug = e?.slug ?? e?.id;
           if (!slug) continue;
@@ -433,6 +501,11 @@ export function adaptToSnapshot(input) {
 
   const aiTotal = panelMap.size > 0 ? panelMap.size : 6;
   const questionOrder = new Map(questions.map((q, i) => [q.id, i]));
+  const panelOrder = [...panelMap.keys()];
+  const panelOrderOf = (id) => {
+    const i = panelOrder.indexOf(id);
+    return i < 0 ? panelOrder.length : i;
+  };
 
   const models = [...shoeModels.values()]
     .map((entry) => {
@@ -450,6 +523,8 @@ export function adaptToSnapshot(input) {
         url: entityPublicUrl(entry.slug),
         aiCount: entry.models.size,
         aiTotal,
+        // 이 모델을 부른 AI의 panel id 목록 — AI별 성적표·답변 근거가 쓴다.
+        aiIds: [...entry.models].sort((a, b) => panelOrderOf(a) - panelOrderOf(b)),
         bestRank: entry.bestRank,
         appearances,
         wide: normalizeWideOption(optionRecord),
@@ -465,6 +540,25 @@ export function adaptToSnapshot(input) {
       if (ra !== rb) return ra - rb;
       return a.name.localeCompare(b.name, 'ko');
     });
+
+  // ── 답변별 근거(러닝화 답변 36편) ───────────────────────────
+  // 질문 순서 → AI 패널 순서. 언급 모델은 추천 목록 28개에 남은 모델만 담는다(별칭·1곳 언급 제외).
+  const trackedSlugs = new Set(models.map((m) => m.entitySlug));
+  const answers = shoeAnswerDrafts
+    .slice()
+    .sort(
+      (a, b) =>
+        (questionOrder.get(a.questionId) ?? 99) - (questionOrder.get(b.questionId) ?? 99) ||
+        panelOrderOf(a.aiId) - panelOrderOf(b.aiId),
+    )
+    .map((a) => ({
+      aiId: a.aiId,
+      questionId: a.questionId,
+      wideMention: a.wideMention,
+      gradeMention: a.gradeMention,
+      modelSlugs: [...new Set(a.entitySlugs)].filter((slug) => trackedSlugs.has(slug)),
+      excerpt: a.excerpt,
+    }));
 
   // ── 발견 문장용 교차 통계 ────────────────────────────────
   const shoeEntityCount = shoeModels.size;
@@ -599,6 +693,7 @@ export function adaptToSnapshot(input) {
       topDomains,
       types,
     },
+    answers,
     panel: [...panelMap.values()],
     sources,
   };

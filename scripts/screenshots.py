@@ -50,6 +50,10 @@ DOCS_COPY = {
     "mobile-390x844-08-model-page.png": "08-model-page.png",
     "mobile-390x844-09-question-page.png": "09-question-page.png",
     "mobile-390x844-10-offline-notice.png": "10-offline-notice.png",
+    "mobile-390x844-11-ai-report.png": "11-ai-report.png",
+    "mobile-390x844-12-evidence-drawer.png": "12-evidence-drawer.png",
+    "mobile-390x844-14-slow-notice.png": "14-slow-notice.png",
+    "card-export.png": "card-export.png",
     "desktop-1440x900-01-first.png": "desktop-01-first.png",
     "desktop-1440x900-02-insight.png": "desktop-02-insight.png",
     "desktop-1440x900-03-cross.png": "desktop-03-cross-table.png",
@@ -122,6 +126,7 @@ def main() -> int:
             locale="ko-KR",
             timezone_id="Asia/Seoul",
             permissions=["clipboard-read", "clipboard-write"],
+            accept_downloads=True,
         )
         page = context.new_page()
         page.on("console", lambda m: report["console"].append({"type": m.type, "text": m.text}) if m.type in ("error", "warning") else None)
@@ -164,6 +169,31 @@ def main() -> int:
             })"""
         )
         page.screenshot(path=str(OUT / "mobile-390x844-06-insight.png"))
+
+        # 11 AI 6곳 발볼 넓은 신발 추천 성적표 + 12 답변 근거 드로어
+        page.evaluate("() => { const el = document.getElementById('ai-report-root'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 8); }")
+        page.wait_for_timeout(250)
+        report["aiReport"] = page.evaluate(
+            """() => ({
+              rows: [...document.querySelectorAll('.ai-report-row')].map((li) => li.innerText.replace(/\\s+/g, ' ').trim()),
+              insight: document.querySelector('.ai-report-insight')?.textContent,
+              badge: document.querySelector('.ai-report .week-badge')?.textContent,
+            })"""
+        )
+        page.screenshot(path=str(OUT / "mobile-390x844-11-ai-report.png"))
+        page.locator('.ai-report-open').first.click()
+        page.wait_for_timeout(300)
+        report["aiDrawer"] = page.evaluate(
+            """() => ({
+              open: document.querySelector('#evidence-drawer')?.open,
+              title: document.querySelector('.evidence-title')?.textContent,
+              count: document.querySelectorAll('.evidence-item').length,
+              links: [...document.querySelectorAll('.evidence-item a')].slice(0, 4).map((a) => a.getAttribute('href')),
+            })"""
+        )
+        page.screenshot(path=str(OUT / "mobile-390x844-12-evidence-drawer.png"))
+        page.locator('.evidence-close').click()
+        page.wait_for_timeout(200)
 
         # 02 데모 사진으로 발 재기 (필터·후보 자동 선택)
         page.evaluate("() => window.scrollTo(0, 0)")
@@ -283,6 +313,21 @@ def main() -> int:
             report["copy"]["plainTextError"] = str(exc)
         page.screenshot(path=str(OUT / "mobile-390x844-05-store-card.png"))
 
+        # 13 매장 카드 PNG 이미지 저장(다운로드)
+        report["png"] = {}
+        try:
+            with page.expect_download(timeout=8000) as dl_info:
+                page.locator('[data-act="png"]').click()
+            dl = dl_info.value
+            dl.save_as(str(OUT / "card-export.png"))
+            report["png"] = {
+                "suggested": dl.suggested_filename,
+                "bytes": (OUT / "card-export.png").stat().st_size,
+                "status": page.evaluate("() => document.querySelector('[data-out=\"copyStatus\"]')?.textContent"),
+            }
+        except Exception as exc:  # noqa: BLE001
+            report["png"] = {"error": str(exc)}
+
         # 07 다시 오면 이어서 (측정 1 · 찜 1 · 저장 카드 1)
         page.evaluate("() => document.getElementById('revisit').scrollIntoView({block: 'start'})")
         page.wait_for_timeout(200)
@@ -359,6 +404,33 @@ def main() -> int:
         context.set_offline(False)
         page.evaluate("() => window.dispatchEvent(new Event('online'))")
         page.wait_for_timeout(300)
+
+        # 14 느린 응답 안내 배너 — snapshot-meta.json 응답을 2.6초 늦춘 화면
+        sctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="ko-KR", timezone_id="Asia/Seoul")
+        spage = sctx.new_page()
+        spage.add_init_script("""
+          (() => {
+            const orig = window.fetch.bind(window);
+            window.fetch = (...args) => {
+              const url = String(args[0] ?? '');
+              if (url.includes('snapshot-meta.json')) {
+                return new Promise((resolve, reject) => {
+                  const timer = setTimeout(() => { orig(...args).then(resolve, reject); }, 2600);
+                  const sig = args[1] && args[1].signal;
+                  if (sig) sig.addEventListener('abort', () => { clearTimeout(timer); reject(new DOMException('Aborted', 'AbortError')); });
+                });
+              }
+              return orig(...args);
+            };
+          })();
+        """)
+        spage.goto(base, wait_until="domcontentloaded")
+        spage.wait_for_timeout(2300)
+        report["slow"] = spage.evaluate(
+            """() => ({ banner: document.querySelector('.status-banner')?.innerText.replace(/\\s+/g, ' ').trim(), footer: document.querySelector('[data-out=\"connectionStatus\"]')?.textContent, kind: document.querySelector('[data-out=\"connectionStatus\"]')?.dataset.connection })"""
+        )
+        spage.screenshot(path=str(OUT / "mobile-390x844-14-slow-notice.png"))
+        sctx.close()
 
         # 폭별 넘침 검사 (측정 후 상태: 교차표 필터 행이 있는 화면)
         overflows = {}
@@ -458,6 +530,10 @@ def main() -> int:
     print("modelRoute:", report["modelRoute"])
     print("questionRoute:", report["questionRoute"])
     print("offline:", report["offline"])
+    print("aiReport rows:", len(report.get("aiReport", {}).get("rows", [])))
+    print("aiDrawer:", report.get("aiDrawer"))
+    print("png:", report.get("png"))
+    print("slow:", report.get("slow"))
     print("summary:", report["summary"])
     for w, v in report["overflows"].items():
         print(f"  width {w}: scrollWidth={v['scrollWidth']} innerWidth={v['innerWidth']} bad={v['bad'][:3]}")
@@ -481,6 +557,10 @@ def main() -> int:
         and report["modelRoute"]["kind"] == "model"
         and report["questionRoute"]["kind"] == "question"
         and report["offline"]["hidden"] is False
+        and len(report.get("aiReport", {}).get("rows", [])) == 6
+        and report.get("aiDrawer", {}).get("count") == 6
+        and report.get("png", {}).get("bytes", 0) > 20000
+        and report.get("slow", {}).get("kind") == "slow"
     )
     print("RESULT:", "PASS" if ok else "CHECK")
     return 0 if ok else 2

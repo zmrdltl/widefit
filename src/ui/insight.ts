@@ -8,6 +8,8 @@
 import type { Snapshot } from '../data/types';
 import { wideOptionCounts } from '../lib/recommend';
 import { el } from './dom';
+import { openAnswersFor } from './evidence-drawer';
+import { weekBadgeEl } from './week-badge';
 
 export interface InsightData {
   panelCount: number;
@@ -60,17 +62,30 @@ export function insightOf(snapshot: Snapshot): InsightData {
 export function mountInsight(root: HTMLElement, snapshot: Snapshot): void {
   const d = insightOf(snapshot);
   const pct = (part: number, total: number) => (total > 0 ? `${(part / total) * 100}%` : '0%');
+  const badge = weekBadgeEl(snapshot.meta, 'gap-week');
 
-  const bar = (label: string, value: string, widthPct: number, tone: 'ink' | 'cobalt') =>
-    el('div', { class: 'gap-row' }, [
-      el('div', { class: 'gap-row-head' }, [
+  // 숫자·막대를 누르면 그 수치를 만든 실제 답변 목록(근거 드로어)이 열린다.
+  const bar = (
+    label: string,
+    value: string,
+    widthPct: number,
+    tone: 'ink' | 'cobalt',
+    kind: 'wide' | 'grade',
+    answerCount: number,
+  ) => {
+    const btn = el('button', { type: 'button', class: 'gap-row gap-row-button', 'data-evidence-kind': kind }, [
+      el('span', { class: 'gap-row-head' }, [
         el('span', { class: 'gap-label' }, [label]),
         el('span', { class: 'gap-value' }, [value]),
       ]),
-      el('div', { class: 'gap-track', 'aria-hidden': 'true' }, [
+      el('span', { class: 'gap-track', 'aria-hidden': 'true' }, [
         el('span', { class: `gap-fill gap-fill-${tone}`, style: `width:${Math.max(2, widthPct).toFixed(1)}%` }),
       ]),
+      el('span', { class: 'gap-open' }, [`답변 ${answerCount}편 보기 →`]),
     ]);
+    btn.addEventListener('click', () => openAnswersFor(snapshot, kind));
+    return btn;
+  };
 
   const segments = [
     { key: 'official', count: d.official, label: '제조사 공식' },
@@ -128,15 +143,15 @@ export function mountInsight(root: HTMLElement, snapshot: Snapshot): void {
       ]),
       el('div', { class: 'insight-pair' }, [
       el('div', { class: 'gap-card' }, [
-        el('p', { class: 'gap-head' }, [`AI ${d.panelCount}곳의 러닝화 답변 ${d.answers}편`]),
-        bar('발볼·넓은 사이즈를 말한 답', `${d.mentioned}/${d.answers}편 · ${d.mentionedPct}%`, d.mentionedPct, 'ink'),
-        bar('그중 2E·4E 폭 표기까지 말한 답', `${d.gradeMentions}/${d.answers}편 · ${d.gradePct}%`, d.gradePct, 'cobalt'),
+        el('p', { class: 'gap-head' }, [`AI ${d.panelCount}곳의 러닝화 답변 ${d.answers}편`, badge]),
+        bar('발볼·넓은 사이즈를 말한 답', `${d.mentioned}/${d.answers}편 · ${d.mentionedPct}%`, d.mentionedPct, 'ink', 'wide', d.mentioned),
+        bar('그중 2E·4E 폭 표기까지 말한 답', `${d.gradeMentions}/${d.answers}편 · ${d.gradePct}%`, d.gradePct, 'cobalt', 'grade', d.gradeMentions),
         el('p', { class: 'gap-note' }, [
           `'발볼 넓은 사람' 질문 답변은 ${d.wideAnswers}편 모두(100%) 넓은 사이즈를 말했어요. 다만 러닝화 질문 6개 중 발볼을 물은 질문은 하나도 없었어요.`,
         ]),
       ]),
       el('div', { class: 'stack-card' }, [
-        el('p', { class: 'gap-head' }, [`AI ${d.panelCount}곳이 언급한 러닝화 ${d.totalModels}개`]),
+        el('p', { class: 'gap-head' }, [`AI ${d.panelCount}곳이 언급한 러닝화 ${d.totalModels}개`, weekBadgeEl(snapshot.meta, 'gap-week')]),
         stackBar,
         legend,
         el('p', { class: 'gap-note' }, [

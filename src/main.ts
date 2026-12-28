@@ -24,6 +24,7 @@ import {
 } from './lib/storage';
 import { homePath, parseRoute, replaceRoute, routeTitle, type RouteState } from './lib/url-state';
 import { qs, qsa } from './ui/dom';
+import { mountAiReport } from './ui/ai-report';
 import { mountCrossTable, rowAnchorId } from './ui/cross-table';
 import { mountInsight } from './ui/insight';
 import { mountMeasureView } from './ui/measure-view';
@@ -708,12 +709,17 @@ qs(document, '[data-act="hero-demo"]').addEventListener('click', () => {
 });
 
 mountInsight(qs(document, '#insight-root'), snapshot);
+mountAiReport(qs(document, '#ai-report-root'), snapshot);
 mountUnspoken(qs(document, '#unspoken-root'), snapshot);
-mountStatus(qs(document, '#status-root'), {
-  edition: snapshot.meta.edition,
-  weekLabel: snapshot.meta.weekLabel,
-  weekStart: snapshot.meta.weekStart,
-});
+mountStatus(
+  qs(document, '#status-root'),
+  {
+    edition: snapshot.meta.edition,
+    weekLabel: snapshot.meta.weekLabel,
+    weekStart: snapshot.meta.weekStart,
+  },
+  { connectionEl: qs(document, '[data-out="connectionStatus"]') },
+);
 
 // 첫 렌더 (측정 전: 전체 모델 목록 + 빈 매장 카드)
 crossView.update({

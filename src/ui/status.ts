@@ -74,12 +74,24 @@ export interface BannerState {
   onAction?: (() => void) | null;
 }
 
+export type ConnectionKind = 'ok' | 'slow' | 'offline' | 'warn';
+
+/** 꼬리말 데이터 연결 상태 줄 — 화면 아래에 항상 보이는 한 줄. */
+export function connectionLineText(kind: ConnectionKind, meta: StatusMeta): string {
+  if (kind === 'offline') return `오프라인 · ${meta.edition} · 연결되면 자동으로 다시 확인해요`;
+  if (kind === 'slow') return `응답 지연 확인 중 · ${meta.edition} · 오프라인/지연 시 자동 안내`;
+  if (kind === 'warn') return `연결 확인 필요 · ${meta.edition} · 오프라인/지연 시 자동 안내`;
+  return `정상 연결 · ${meta.edition} · 오프라인/지연 시 자동 안내`;
+}
+
 export interface StatusOptions {
   metaUrl?: string;
   /** 이 시간 안에 응답이 없으면 '느리다'고 안내한다 */
   slowMs?: number;
   /** 이 시간이 지나면 확인을 포기하고 실패 안내를 보여 준다 */
   timeoutMs?: number;
+  /** 꼬리말의 데이터 연결 상태 줄 요소(선택) */
+  connectionEl?: HTMLElement | null;
 }
 
 export interface StatusHandle {
@@ -98,6 +110,14 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
   let abortTimer: number | null = null;
   let slowTimer: number | null = null;
   let currentAction: (() => void) | null = null;
+  const connectionEl = options.connectionEl ?? null;
+
+  function setConnection(kind: ConnectionKind): void {
+    if (!connectionEl) return;
+    connectionEl.dataset.connection = kind;
+    connectionEl.textContent = connectionLineText(kind, current);
+  }
+  setConnection('ok');
 
   function paint(): void {
     if (!state) {
@@ -152,6 +172,7 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
   const retry = () => check();
 
   function showOffline(): void {
+    setConnection('offline');
     set({
       tone: 'warn',
       text: `인터넷이 끊겼어요. 지금 화면과 이 기기에 저장한 기록은 그대로 볼 수 있어요. 연결되면 최신 측정 주를 다시 확인해요. ${baseNote}`,
@@ -161,6 +182,7 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
   }
 
   function showFailure(message: string): void {
+    setConnection('warn');
     set({
       tone: 'warn',
       text: `${message} ${baseNote}`,
@@ -188,6 +210,7 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
     }, timeoutMs);
     slowTimer = window.setTimeout(() => {
       if (mySeq === seq && abortTimer !== null) {
+        setConnection('slow');
         set({
           tone: 'info',
           text: `응답이 조금 느려요. 최신 측정 주를 확인하는 중이에요… ${baseNote}`,
@@ -209,10 +232,12 @@ export function mountStatus(root: HTMLElement, current: StatusMeta, options: Sta
       const result = classifyMetaCheck(current, payload);
       if (result.kind === 'same' || result.kind === 'older') {
         // 같은 주이거나 안내 파일이 지금 빌드보다 오래된 응답이면 새 주 알림을 하지 않는다.
+        setConnection('ok');
         set(null);
         return;
       }
       if (result.kind === 'newer') {
+        setConnection('ok');
         set({
           tone: 'warn',
           text: `새 주 측정이 나왔어요: ${result.weekLabel} (${result.edition}). 새로고침하면 새 측정으로 바뀌어요. ${baseNote}`,

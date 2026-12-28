@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   adaptToSnapshot,
   editionLabelFromStart,
+  excerptOf,
   mentionsWide,
   mentionsWideGrade,
   weekLabelFromStart,
@@ -140,6 +141,32 @@ describe('라벨 함수', () => {
   });
 });
 
+describe('excerptOf — 답 원문 발췌', () => {
+  it('마크다운 장식을 걷어내고 2E·4E가 나온 문장을 고른다', () => {
+    const t = '**기본 방향**\n- 첫 문장입니다.\n- **발볼**: 발볼이 넓다면 2E·4E 같은 와이드 옵션이 있는지 확인하세요.\n- 다음 문장.';
+    const ex = excerptOf(t);
+    expect(ex).toContain('2E·4E');
+    expect(ex).not.toContain('**');
+    expect(ex).not.toContain('\n');
+  });
+
+  it('2E·4E가 없으면 발볼·넓은 사이즈가 나온 문장을 고르고, 그것도 없으면 첫 문장을 쓴다', () => {
+    expect(excerptOf('첫 문장. 두 번째로 발볼이 넓다면 와이드 버전을 고르세요. 셋째 문장.')).toBe(
+      '두 번째로 발볼이 넓다면 와이드 버전을 고르세요.',
+    );
+    expect(excerptOf('첫 문장입니다. 둘째 문장입니다.')).toBe('첫 문장입니다.');
+    expect(excerptOf('   ')).toBe('');
+  });
+
+  it('긴 문장은 maxLen 안으로 잘라 말줄임표를 붙인다', () => {
+    const long = `발볼이 넓다면 ${'아주 긴 설명 '.repeat(30)}끝.`;
+    const ex = excerptOf(long, 60);
+    expect(ex.length).toBeLessThanOrEqual(61);
+    expect(ex).toContain('발볼');
+    expect(ex.endsWith('…')).toBe(true);
+  });
+});
+
 describe('adaptToSnapshot', () => {
   it('질문 역할(shoe/gear/wide)과 신발 통계는 장비 질문을 뺀다', () => {
     const snap = adaptToSnapshot(makeInput());
@@ -194,6 +221,11 @@ describe('adaptToSnapshot', () => {
     expect(snap.models.some((m) => m.name.includes('플립벨트'))).toBe(false);
     expect(snap.models.some((m) => m.name.includes('클리프톤'))).toBe(false);
 
+    // 모델을 부른 AI panel id 목록 — 패널 순서(m1→m2→m3)로 정렬돼 있다
+    expect(nova.aiIds).toEqual(['m1', 'm3']);
+    expect(snap.models.find((m) => m.name === '나이키 페가수스 41').aiIds).toEqual(['m1', 'm2']);
+    expect(snap.models.every((m) => m.aiIds.length === m.aiCount)).toBe(true);
+
     // 확인 전 모델은 verified:false, 빈 옵션
     const bondi = snap.models.find((m) => m.name === '호카 본디 9');
     expect(bondi.wide).toMatchObject({ options: [], verified: false, sourceUrl: null });
@@ -245,6 +277,33 @@ describe('adaptToSnapshot', () => {
     expect(snap.sources.some((s) => s.url.includes('/c/products-sports-running'))).toBe(true);
     expect(snap.sources.some((s) => s.url.includes('/q/wide-q'))).toBe(true);
     expect(snap.sources.some((s) => s.url.includes('/c/products-fashion-shoes'))).toBe(true);
+  });
+
+  it('답변별 근거(answers): 러닝화 답변만 질문→AI 순으로 담고, 소형 모델·발볼 언급·폭 표기·발췌를 맞춘다', () => {
+    const snap = adaptToSnapshot(makeInput());
+    expect(snap.answers).toHaveLength(6);
+    expect(snap.answers.map((a) => [a.questionId, a.aiId])).toEqual([
+      ['shoe-q1', 'm1'],
+      ['shoe-q1', 'm2'],
+      ['shoe-q1', 'm3'],
+      ['shoe-q2', 'm1'],
+      ['shoe-q2', 'm2'],
+      ['shoe-q2', 'm3'],
+    ]);
+    expect(snap.answers.filter((a) => a.wideMention)).toHaveLength(snap.stats.shoeWideAny);
+    expect(snap.answers.filter((a) => a.gradeMention)).toHaveLength(snap.stats.shoeWideGrade);
+    const first = snap.answers[0];
+    expect(first).toMatchObject({ wideMention: true, gradeMention: true });
+    expect(first.modelSlugs).toEqual(['아식스-노바블라스트5', '호카-본디-9']);
+    expect(first.excerpt).toContain('2E');
+    // 엔티티가 없는 답변(shoe-q2 m3)도 목록에 남고 modelSlugs는 비어 있다
+    expect(snap.answers[5]).toMatchObject({ wideMention: true, gradeMention: false, modelSlugs: [] });
+    // 별칭·1곳 언급으로 목록에서 빠진 엔티티는 modelSlugs에 들어가지 않는다
+    for (const a of snap.answers) {
+      for (const slug of a.modelSlugs) {
+        expect(snap.models.some((m) => m.entitySlug === slug)).toBe(true);
+      }
+    }
   });
 
   it('minAiCount 로 목록 길이를 조절할 수 있다', () => {
