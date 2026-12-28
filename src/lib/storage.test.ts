@@ -12,6 +12,7 @@ import {
   removeCard,
   shouldReplaceSeen,
   toggleFavorite,
+  withEuroRo,
   writeStore,
   type SeenSnapshot,
   type StorageLike,
@@ -99,7 +100,18 @@ describe('storage — 이 기기(localStorage) 기록', () => {
     expect(compareMeasurements(base, same)).toBe('지난 측정과 같은 숫자예요(268mm · 107mm · 2E · 넓음).');
     const text = compareMeasurements(base, wider);
     expect(text).toContain('발볼 +5mm');
-    expect(text).toContain('등급이 2E · 넓음 → 4E · 아주 넓음로 바뀌었어요');
+    expect(text).toContain('등급이 2E · 넓음 → 4E · 아주 넓음으로 바뀌었어요');
+    expect(text).not.toContain('아주 넓음로');
+    // 반대 방향(받침 있는 등급으로 돌아올 때)도 '으로'
+    expect(compareMeasurements(wider, base)).toContain('등급이 4E · 아주 넓음 → 2E · 넓음으로 바뀌었어요');
+  });
+
+  it("조사 '으로'/'로' — 받침 유무와 ㄹ 받침을 구분한다", () => {
+    expect(withEuroRo('아주 넓음')).toBe('아주 넓음으로');
+    expect(withEuroRo('2E · 넓음')).toBe('2E · 넓음으로');
+    expect(withEuroRo('부산')).toBe('부산으로');
+    expect(withEuroRo('서울')).toBe('서울로');
+    expect(withEuroRo('2E')).toBe('2E로');
   });
 
   it('찜 토글과 카드 저장·중복·삭제', () => {

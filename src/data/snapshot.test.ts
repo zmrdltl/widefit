@@ -431,9 +431,12 @@ describe('실제 응답 스냅샷 (snapshot.json, LIVE)', () => {
       expect(f.statement.endsWith('.')).toBe(true);
       expect(/[.?]$/.test(f.basis)).toBe(true);
       expect(f.basis).not.toMatch(/ — |집계\(/);
+      // 카드 본문은 짧고 자연스러운 해요체 — 딱딱한 ~습니다/입니다/합니다 종결 0건
+      expect(f.statement).not.toMatch(/습니다|입니다|합니다/);
+      expect(f.basis).not.toMatch(/습니다|입니다|합니다/);
     }
     expect(live.unspoken[0]?.statement).toBe(
-      "러닝화 질문 6개에 달린 답변 36편 가운데 28편(78%)이 '발볼'이나 '넓은 사이즈'를 언급했습니다.",
+      "러닝화 질문 6개에 달린 답변 36편 가운데 28편(78%)이 '발볼'이나 '넓은 사이즈'를 언급했어요.",
     );
   });
 

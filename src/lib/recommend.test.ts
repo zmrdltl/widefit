@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { OptionEvidenceRecord, RecommendationModel } from '../data/types';
 import {
   effectiveSizeRange,
+  evidenceViewOf,
   filterModelsForFoot,
   fitsFoot,
   footFilterSummary,
   gradeCodeFromLabel,
   hasWideOptionForGrade,
+  modelPanelView,
   parseWideOptions,
   partitionModelsForFoot,
   pickDefaultStoreCardModel,
@@ -733,5 +735,71 @@ describe('wideOptionCounts / wideOptionSummary — 전체 탭 한 줄 요약 (5�
     const c = wideOptionCounts([nimbus, wideOnly, none], 'men', 'extraWide');
     expect(c).toEqual({ official: 1, retailer: 0, past_record: 0, unconfirmed: 0, none: 1, otherWide: 1 });
     expect(c.official + c.retailer + c.past_record + c.unconfirmed + c.none + c.otherWide).toBe(3);
+  });
+});
+
+describe('modelPanelView — 등급 변경 시 모델 패널 모순 방지', () => {
+  const base = { sizesMinMm: null, sizesMaxMm: null, sourceUrl: null, checkedAt: '2026-12-26' };
+  // 노바블라스트5형: 2E만 제조사 공식
+  const novablast = {
+    ...base,
+    options: ['2E'],
+    verified: true,
+    sourceKind: 'manufacturer' as const,
+    optionTier: { '2E': { men: 'official' as const, women: 'retailer' as const } },
+  };
+  const nimbus = {
+    ...base,
+    options: ['2E', '4E'],
+    verified: true,
+    sourceKind: 'manufacturer' as const,
+    optionTier: { '2E': { men: 'retailer' as const }, '4E': { men: 'official' as const } },
+  };
+
+  it('4E 측정인데 2E 옵션만 있는 모델 — 요청 4E 옵션 없음을 알리고 근거 줄은 2E 옵션 기준으로 바꾼다', () => {
+    const v = modelPanelView(novablast, 'men', 'extraWide', false, '4E');
+    expect(v.optionMissing).toBe(true);
+    expect(v.requestedCode).toBe('4E');
+    expect(v.wideText).toBe('발볼 넓은 사이즈: 2E (제조사 공식)');
+    expect(v.missingNotice).toContain('요청하신 4E 옵션 근거는 확인되지 않았어요');
+    expect(v.missingNotice).toContain('2E');
+    expect(v.evidenceGrade).toBe('wide');
+    expect(v.evidencePrefix).toBe('이 모델의 2E 옵션 근거: ');
+    expect(v.canAddToCard).toBe(false);
+    // 근거 줄은 실제 2E 옵션 등급(제조사 공식) — '확인 못 함'이 동시에 뜨지 않는다
+    const ev = evidenceViewOf(novablast, 'men', v.evidenceGrade);
+    expect(ev.tier).toBe('official');
+    expect(ev.tierLabel).toBe('제조사 공식');
+    expect(ev.metaText).not.toContain('확인 못 함');
+  });
+
+  it('요청 등급 옵션이 있으면(2E 측정·4E 모델) 기존처럼 요청 등급 기준 그대로 둔다', () => {
+    const ok2e = modelPanelView(novablast, 'men', 'wide', false, '2E');
+    expect(ok2e.optionMissing).toBe(false);
+    expect(ok2e.missingNotice).toBeNull();
+    expect(ok2e.evidencePrefix).toBeNull();
+    expect(ok2e.evidenceGrade).toBe('wide');
+    expect(ok2e.canAddToCard).toBe(true);
+    const ok4e = modelPanelView(nimbus, 'men', 'extraWide', false, '4E');
+    expect(ok4e.optionMissing).toBe(false);
+    expect(ok4e.evidenceGrade).toBe('extraWide');
+    expect(ok4e.canAddToCard).toBe(true);
+    expect(ok4e.wideText).toBe('발볼 넓은 사이즈: 2E · 4E (2E 판매처 참고 · 4E 제조사 공식)');
+  });
+
+  it('측정 전·표준 폭이면 기본(wide) 근거로 본다', () => {
+    const none = modelPanelView(nimbus, 'men', null, false, null);
+    expect(none.optionMissing).toBe(false);
+    expect(none.evidenceGrade).toBe('wide');
+    expect(none.requestedCode).toBeNull();
+    expect(none.wideText).toBe('발볼 넓은 사이즈: 2E · 4E (2E 판매처 참고 · 4E 제조사 공식)');
+  });
+
+  it('발볼 넓은 옵션이 아예 없는 모델은 옵션 없음 안내를 그대로 둔다', () => {
+    const absent = { ...base, options: [] as string[], verified: true, sourceKind: 'manufacturer' as const };
+    const v = modelPanelView(absent, 'men', 'extraWide', false, '4E');
+    expect(v.optionMissing).toBe(false);
+    expect(v.wideText).toBe('발볼 넓은 사이즈: 없음 (제조사 공식)');
+    expect(v.canAddToCard).toBe(true);
   });
 });

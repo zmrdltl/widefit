@@ -376,10 +376,13 @@ describe('adaptToSnapshot', () => {
     for (const fact of snap.unspoken) {
       expect(fact.statement.endsWith('.')).toBe(true);
       expect(fact.basis.endsWith('.')).toBe(true);
+      // 카드 본문은 해요체 — 딱딱한 ~습니다/입니다/합니다 종결 0건
+      expect(fact.statement).not.toMatch(/습니다|입니다|합니다/);
+      expect(fact.basis).not.toMatch(/습니다|입니다|합니다/);
     }
     const u3 = snap.unspoken.find((f) => f.id === 'u3');
-    expect(u3.statement).toContain("답변 1편은 모두 2E·4E·와이드를 언급했습니다.");
+    expect(u3.statement).toContain("답변 1편은 모두 2E·4E·넓은 사이즈를 언급했어요.");
     const u6 = snap.unspoken.find((f) => f.id === 'u6');
-    expect(u6.statement).toBe("GenRank에는 '러닝화 × 발볼'을 함께 물은 질문이 없습니다.");
+    expect(u6.statement).toBe("GenRank에는 '러닝화 × 발볼'을 함께 물은 질문이 없어요.");
   });
 });

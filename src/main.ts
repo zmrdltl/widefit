@@ -4,7 +4,7 @@ import type { RecommendationModel, Snapshot } from './data/types';
 import type { GradeResult, Sex } from './lib/grade';
 import { needsWideOption, suggestShoeSizes } from './lib/grade';
 import type { MeasurementResult } from './lib/measure';
-import { partitionModelsForFoot, pickDefaultStoreCardModel, sortModels, wideTierLabel, wideSummary, sizeRangeLabel, optionTierPhrase, absenceValueOf, type FootFitSpec } from './lib/recommend';
+import { partitionModelsForFoot, pickDefaultStoreCardModel, sortModels, modelPanelView, type FootFitSpec } from './lib/recommend';
 import {
   addCard,
   addMeasurement,
@@ -279,11 +279,10 @@ function renderRoutePanel(): void {
 
   function buildModelPanel(m: RecommendationModel): HTMLElement {
     const panelSex = state.grade?.sex ?? state.sex ?? 'men';
-    const panelGrade = state.filterMine && state.grade && needsWideOption(state.grade.grade) ? state.grade.grade : 'wide';
-    const evidenceView = evidenceViewOf(m.wide, panelSex, panelGrade);
-    const wideText = m.wide.options.length > 0
-      ? `발볼 넓은 사이즈: ${m.wide.options.join(' · ')}${sizeRangeLabel(m.wide) ? ` · ${sizeRangeLabel(m.wide)}` : ''} (${optionTierPhrase(m.wide, panelSex) ?? wideTierLabel(m.wide, mock, panelSex, panelGrade)})`
-      : `발볼 넓은 사이즈: ${mock ? wideSummary(m.wide, mock, panelSex) : absenceValueOf(m.wide)}`;
+    const reqGrade = state.grade && needsWideOption(state.grade.grade) ? state.grade.grade : null;
+    const panelInfo = modelPanelView(m.wide, panelSex, reqGrade, mock, state.grade?.gradeCode ?? null);
+    const evidenceView = evidenceViewOf(m.wide, panelSex, panelInfo.evidenceGrade);
+    const wideText = panelInfo.wideText;
     const tier = evidenceView.tier;
     const panel = document.createElement('section');
     panel.className = 'route-panel';
@@ -306,6 +305,15 @@ function renderRoutePanel(): void {
     wide.textContent = wideText;
     panel.append(micro, h3, meta, wide);
 
+    // 요청 등급 옵션이 없는 모델 — '제조사 공식'과 '근거: 확인 못 함'이 나란히 뜨지 않게 안내를 따로 둔다.
+    if (panelInfo.missingNotice) {
+      const missing = document.createElement('p');
+      missing.className = 'route-unavailable';
+      missing.dataset.out = 'routeUnavailable';
+      missing.textContent = panelInfo.missingNotice;
+      panel.append(missing);
+    }
+
     if (m.wide.note) {
       const note = document.createElement('p');
       note.className = 'route-note';
@@ -317,7 +325,7 @@ function renderRoutePanel(): void {
     const evidence = document.createElement('p');
     evidence.className = 'route-evidence';
     evidence.dataset.tier = mock ? 'mock' : evidenceView.tier;
-    evidence.append(document.createTextNode(`근거: ${evidenceView.metaText}`));
+    evidence.append(document.createTextNode(`${panelInfo.evidencePrefix ?? '근거: '}${evidenceView.metaText}`));
     if (evidenceView.link) {
       evidence.append(document.createTextNode(' · '));
       const evLink = document.createElement('a');
@@ -377,6 +385,12 @@ function renderRoutePanel(): void {
     selectBtn.className = 'btn btn-small btn-primary';
     selectBtn.dataset.act = 'route-select';
     selectBtn.textContent = state.measurement ? '매장 말하기 카드에 담기' : '발을 재고 이 모델로 카드 만들기';
+    if (!panelInfo.canAddToCard) {
+      // 요청 등급 옵션이 없는 모델은 카드에 담지 않는다 — 담으면 다른 등급 기준의 카드가 만들어진다.
+      selectBtn.disabled = true;
+      selectBtn.textContent = `매장 말하기 카드에 담을 수 없어요`;
+      selectBtn.title = panelInfo.missingNotice ?? '';
+    }
     selectBtn.addEventListener('click', () => {
       if (!state.measurement) {
         document.getElementById('measure')?.scrollIntoView({ block: 'start' });

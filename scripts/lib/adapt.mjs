@@ -499,15 +499,15 @@ export function adaptToSnapshot(input) {
       id: 'u1',
       kind: 'confirmed',
       stat: `${shoeWideAny}/${shoeAnswers}편`,
-      statement: `러닝화 질문 ${shoeQuestionCount}개에 달린 답변 ${shoeAnswers}편 가운데 ${shoeWideAny}편(${pct}%)이 '발볼·와이드'를 언급했습니다.`,
-      basis: `GenRank API 답 원문을 직접 센 값(${weekStart} 주)이며, 대부분은 "발볼이 넓으면 와이드 버전을 고르라"는 일반적인 조언이거나 발볼 정보를 묻는 말이었습니다.`,
+      statement: `러닝화 질문 ${shoeQuestionCount}개에 달린 답변 ${shoeAnswers}편 가운데 ${shoeWideAny}편(${pct}%)이 '발볼'이나 '넓은 사이즈'를 언급했어요.`,
+      basis: `GenRank API 답 원문을 직접 센 값(${weekStart} 주)이고, 대부분은 "발볼이 넓으면 넓은 사이즈를 고르라"는 일반적인 조언이거나 발볼 정보를 묻는 말이었어요.`,
     },
     {
       id: 'u2',
       kind: 'confirmed',
       stat: `${shoeWideGrade}편`,
-      statement: `그중 '2E·4E' 같은 폭 표기까지 꺼낸 답은 ${shoeWideGrade}편뿐입니다.`,
-      basis: `특정 모델·사이즈의 2E/4E 옵션을 짚어 준 답은 이만큼뿐이었고, 나머지는 "와이드 버전을 고르라"는 브랜드 단위 조언이었습니다.`,
+      statement: `그중 '2E·4E' 같은 폭 표기까지 꺼낸 답은 ${shoeWideGrade}편뿐이에요.`,
+      basis: `특정 모델·사이즈의 2E/4E 옵션을 짚어 준 답은 이만큼뿐이었고, 나머지는 "넓은 사이즈를 고르라"는 브랜드 단위 조언이었어요.`,
     },
     {
       id: 'u3',
@@ -515,16 +515,16 @@ export function adaptToSnapshot(input) {
       stat: `${wideGradeMentions}/${wideAnswers}편`,
       statement:
         wideAnswers > 0 && wideGradeMentions === wideAnswers
-          ? `'발볼 넓은 사람' 질문의 답변 ${wideAnswers}편은 모두 2E·4E·와이드를 언급했습니다.`
-          : `'발볼 넓은 사람' 질문의 답변 ${wideAnswers}편 가운데 ${wideGradeMentions}편이 2E·4E·와이드를 언급했습니다.`,
-      basis: `같은 주 GenRank '신발 및 스니커즈' 질문의 답 원문을 센 값이며, 답변에서 와이드 전용으로 불린 모델명은 ${wideNamedEntityCount}개(호카 클리프톤 와이드, 아식스 젤 컨텐드 10 엑스트라 와이드, 뉴발란스 E430 4E 등)였습니다.`,
+          ? `'발볼 넓은 사람' 질문의 답변 ${wideAnswers}편은 모두 2E·4E·넓은 사이즈를 언급했어요.`
+          : `'발볼 넓은 사람' 질문의 답변 ${wideAnswers}편 가운데 ${wideGradeMentions}편이 2E·4E·넓은 사이즈를 언급했어요.`,
+      basis: `같은 주 GenRank '신발 및 스니커즈' 질문의 답 원문을 센 값이고, 답변에서 넓은 사이즈 전용으로 불린 모델명은 ${wideNamedEntityCount}개(호카 클리프톤 와이드, 아식스 젤 컨텐드 10 엑스트라 와이드, 뉴발란스 E430 4E 등)였어요.`,
     },
     {
       id: 'u4',
       kind: 'confirmed',
       stat: `${intersectionCount}개`,
-      statement: `러닝화 질문에 나온 모델 ${shoeEntityCount}개와 '발볼 넓은 사람' 질문에 나온 모델 ${wideEntityCount}개 가운데 겹치는 모델은 ${intersectionCount}개입니다.`,
-      basis: `AI 3곳 이상이 부른 러닝화 모델 ${topModelCount}개 중 겹친 모델은 ${topModelIntersection}개뿐이라, '발볼이 넓다'는 조건을 넣으면 AI가 부르는 모델이 크게 바뀝니다.`,
+      statement: `러닝화 질문에 나온 모델 ${shoeEntityCount}개와 '발볼 넓은 사람' 질문에 나온 모델 ${wideEntityCount}개 가운데 겹치는 모델은 ${intersectionCount}개예요.`,
+      basis: `AI 3곳 이상이 부른 러닝화 모델 ${topModelCount}개 중 겹친 모델은 ${topModelIntersection}개뿐이라서, '발볼이 넓다'는 조건을 넣으면 AI가 부르는 모델이 크게 바뀌어요.`,
     },
     {
       id: 'u5',
@@ -532,17 +532,17 @@ export function adaptToSnapshot(input) {
       stat: `${shoeWithFoot}개`,
       statement:
         shoeWithFoot === 0
-          ? `러닝화 질문 ${shoeQuestionCount}개 가운데 '발볼'을 물은 질문은 없었습니다.`
-          : `러닝화 질문 ${shoeQuestionCount}개 가운데 '발볼'을 물은 질문은 ${shoeWithFoot}개입니다.`,
-      basis: shoeQuestionTexts.length ? `질문 목록은 다음과 같습니다. ${shoeQuestionTexts.join(' / ')}.` : '질문 목록이 없습니다.',
+          ? `러닝화 질문 ${shoeQuestionCount}개 가운데 '발볼'을 물은 질문은 없었어요.`
+          : `러닝화 질문 ${shoeQuestionCount}개 가운데 '발볼'을 물은 질문은 ${shoeWithFoot}개예요.`,
+      basis: shoeQuestionTexts.length ? `질문 목록은 다음과 같아요. ${shoeQuestionTexts.join(' / ')}.` : '질문 목록이 없어요.',
     },
     {
       id: 'u6',
       kind: 'confirmed',
       stat: '0개',
-      statement: "GenRank에는 '러닝화 × 발볼'을 함께 물은 질문이 없습니다.",
+      statement: "GenRank에는 '러닝화 × 발볼'을 함께 물은 질문이 없어요.",
       basis:
-        "러닝화 질문은 '러닝화 및 러닝 장비' 카테고리에, 발볼 질문은 '신발 및 스니커즈' 카테고리에 나뉘어 있어 따로 측정하고 있습니다.",
+        "러닝화 질문은 '러닝화 및 러닝 장비' 카테고리에, 발볼 질문은 '신발 및 스니커즈' 카테고리에 나뉘어 있어서 따로 측정하고 있어요.",
     },
   ];
 

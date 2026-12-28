@@ -579,3 +579,66 @@ export function wideOptionSummary(
   const c = wideOptionCounts(models, sex, grade);
   return `발볼 넓은 사이즈 근거(${sex === 'women' ? '여성' : '남성'} 기준): ${evidenceCountsText(c, grade)}`;
 }
+
+/**
+ * 모델 전용 패널의 '발볼 넓은 사이즈' 줄·근거 기준을 정한다.
+ * 측정 등급이 요구하는 옵션(예: 4E)이 이 모델에 없으면(2E만 있는 모델) '제조사 공식' 줄과
+ * '근거: 확인 못 함 · 참고 링크(검증 근거 아님)' 줄이 같은 카드에 함께 뜨지 않도록,
+ * 근거 줄을 모델에 실제로 있는 옵션(2E 우선) 기준으로 바꾸고 매장 카드 담기를 막는다.
+ */
+export interface ModelPanelView {
+  /** 측정 등급이 요구하는 옵션이 이 모델에 없다(다른 폭 옵션만 있다) */
+  optionMissing: boolean;
+  /** 측정 등급의 폭 코드(2E·4E·D·B 등) — 발볼 넓은 등급 요청이 아니면 null */
+  requestedCode: string | null;
+  /** '발볼 넓은 사이즈: …' 줄 */
+  wideText: string;
+  /** 요청 등급 옵션이 없을 때의 안내 한 줄 — 없으면 null */
+  missingNotice: string | null;
+  /** 근거 줄에 쓸 등급 — 요청 등급 옵션이 없으면 모델의 실제 옵션(2E 우선) 기준 */
+  evidenceGrade: WidthGrade;
+  /** 근거 줄 앞에 붙이는 접두어 — 요청 등급 옵션이 없을 때만 '이 모델의 2E 옵션 근거: ' */
+  evidencePrefix: string | null;
+  /** '매장 말하기 카드에 담기' 버튼을 쓸 수 있는지 */
+  canAddToCard: boolean;
+}
+
+export function modelPanelView(
+  wide: WideOptionInfo,
+  sex: Sex,
+  requestedGrade: WidthGrade | null,
+  mock: boolean,
+  requestedCode: string | null = null,
+): ModelPanelView {
+  const options = wide.options.map((o) => o.trim()).filter((o) => o.length > 0);
+  const req = requestedGrade && needsWideOption(requestedGrade) ? requestedGrade : null;
+  const code = req ? requestedCode ?? wideRequestCode(req) : null;
+  const matched = req && options.length > 0 ? matchedOptionsForGrade(options, req) : [];
+  const optionMissing = Boolean(req && options.length > 0 && matched.length === 0);
+  const baseGrade: WidthGrade = req ?? 'wide';
+  const wideText =
+    options.length > 0
+      ? `발볼 넓은 사이즈: ${options.join(' · ')}${sizeRangeLabel(wide) ? ` · ${sizeRangeLabel(wide)}` : ''} (${optionTierPhrase(wide, sex) ?? wideTierLabel(wide, mock, sex, baseGrade)})`
+      : `발볼 넓은 사이즈: ${mock ? wideSummary(wide, mock, sex) : absenceValueOf(wide)}`;
+  if (!optionMissing) {
+    return {
+      optionMissing: false,
+      requestedCode: code,
+      wideText,
+      missingNotice: null,
+      evidenceGrade: baseGrade,
+      evidencePrefix: null,
+      canAddToCard: true,
+    };
+  }
+  const ownOption = matchedOptionsForGrade(options, 'wide')[0] ?? options[0];
+  return {
+    optionMissing: true,
+    requestedCode: code,
+    wideText,
+    missingNotice: `요청하신 ${code} 옵션 근거는 확인되지 않았어요. 이 모델에서 확인된 발볼 넓은 옵션은 ${options.join(' · ')}예요. 매장 말하기 카드에는 ${code} 옵션이 확인된 모델만 담을 수 있어요.`,
+    evidenceGrade: 'wide',
+    evidencePrefix: `이 모델의 ${ownOption} 옵션 근거: `,
+    canAddToCard: false,
+  };
+}

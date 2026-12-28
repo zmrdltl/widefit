@@ -362,6 +362,15 @@ export function shouldReplaceSeen(prev: SeenSnapshot | null, current: SeenSnapsh
   return relation === 'newer' || relation === 'legacy_missing';
 }
 
+/** 받침에 맞는 조사 '으로'/'로' — '아주 넓음'처럼 받침이 있으면 '으로', '서울'·'2E'처럼 없거나 ㄹ 받침이면 '로'. */
+export function withEuroRo(word: string): string {
+  const last = word.trim().slice(-1);
+  const code = last.charCodeAt(0);
+  if (!(code >= 0xac00 && code <= 0xd7a3)) return `${word}로`;
+  const jong = (code - 0xac00) % 28;
+  return `${word}${jong !== 0 && jong !== 8 ? '으로' : '로'}`;
+}
+
 /** '지난 측정 대비' 한 줄 — 숫자 변화와 등급 변화. 비교할 이전 기록이 없으면 null. */
 export function compareMeasurements(prev: StoredMeasurement | null, cur: StoredMeasurement): string | null {
   if (!prev) return null;
@@ -369,7 +378,7 @@ export function compareMeasurements(prev: StoredMeasurement | null, cur: StoredM
   const dWid = cur.widthMm - prev.widthMm;
   const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
   const sameGrade = prev.gradeLabel === cur.gradeLabel && prev.sex === cur.sex;
-  const gradeText = sameGrade ? `등급은 그대로(${cur.gradeLabel})` : `등급이 ${prev.gradeLabel} → ${cur.gradeLabel}로 바뀌었어요`;
+  const gradeText = sameGrade ? `등급은 그대로(${cur.gradeLabel})` : `등급이 ${prev.gradeLabel} → ${withEuroRo(cur.gradeLabel)} 바뀌었어요`;
   if (dLen === 0 && dWid === 0) {
     return sameGrade
       ? `지난 측정과 같은 숫자예요(${cur.lengthMm}mm · ${cur.widthMm}mm · ${cur.gradeLabel}).`

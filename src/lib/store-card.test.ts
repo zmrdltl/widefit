@@ -98,7 +98,8 @@ describe('buildStoreCard', () => {
       '발볼 넓은 사이즈가 없으면, 그 사이즈가 있는 다른 모델을 보여주실 수 있나요?',
     ]);
     expect(card.plainText).toContain('[한치수 · 매장 말하기 카드]');
-    expect(card.plainText).toContain('내 발 발 268mm · 발볼 108mm · 2E · 넓음');
+    expect(card.plainText).toContain('내 발 268mm · 발볼 108mm · 2E · 넓음');
+    expect(card.plainText).not.toContain('내 발 발');
     expect(card.plainText).toContain('말해 보세요: "아식스 노바블라스트 5, 2E 270mm 있나요?"');
     expect(card.plainText).toContain('없으면 "호카 본디 9 2E 270mm도 보여주세요."');
     expect(card.plainText).toContain('4. 발볼 넓은 사이즈가 없으면');
@@ -147,7 +148,8 @@ describe('buildStoreCard', () => {
     expect(card.fallback).toBe('없으면 "아식스 젤 님버스 28 4E 270mm도 보여주세요."');
     // 사용자의 측정 등급은 질문 문장이 아니라 측정 줄에 그대로 남는다
     expect(card.measurementLine).toBe('발 270mm · 발볼 111mm · 4E · 아주 넓음');
-    expect(card.plainText).toContain('내 발 발 270mm · 발볼 111mm · 4E · 아주 넓음');
+    expect(card.plainText).toContain('내 발 270mm · 발볼 111mm · 4E · 아주 넓음');
+    expect(card.plainText).not.toContain('내 발 발');
     expect(card.plainText).toContain('말해 보세요: "나이키 페가수스 41, 엑스트라 와이드 270mm 있나요?"');
   });
 

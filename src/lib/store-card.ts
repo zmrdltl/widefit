@@ -201,7 +201,7 @@ export function buildStoreCard(input: StoreCardInput): StoreCardContent {
       : '발볼 넓은 사이즈가 없으면, 그 사이즈가 있는 다른 모델을 보여주실 수 있나요?',
   );
 
-  const lines: string[] = ['[한치수 · 매장 말하기 카드]', `내 발 ${measurementLine}`, sizeLine];
+  const lines: string[] = ['[한치수 · 매장 말하기 카드]', `내 ${measurementLine}`, sizeLine];
   if (say) lines.push(`말해 보세요: ${say}`);
   if (fallback) lines.push(fallback);
   lines.push('매장에서 확인할 것');

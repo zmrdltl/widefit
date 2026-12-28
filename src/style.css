@@ -774,7 +774,7 @@ a {
 
 .manual-entry form {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
   padding: 8px 0 6px;
 }
@@ -786,6 +786,7 @@ a {
 .field {
   display: grid;
   gap: 5px;
+  min-width: 0;
   font-size: 12.5px;
   font-weight: 650;
   color: var(--ink-soft);
@@ -795,10 +796,13 @@ a {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .field-input input {
-  width: 100%;
+  flex: 1 1 auto;
+  width: auto;
   min-width: 0;
   min-height: 48px;
   padding: 8px 12px;
@@ -813,6 +817,8 @@ a {
 }
 
 .field-input .unit {
+  flex: none;
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--ink-soft);
@@ -2134,6 +2140,15 @@ a {
   font-size: 12.5px;
   line-height: 1.5;
   color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.route-unavailable {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
