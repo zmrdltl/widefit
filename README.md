@@ -45,7 +45,18 @@
 
 ## 주소별 검색 메타 실측 (`curl` · 라이브 HTTP 200 · `<title>`·`<meta description>`·`og:image`가 주소마다 다름)
 
-<!-- URL-RESPONSES -->
+| 주소 | HTTP | `<title>` | `<meta description>` | `og:image` |
+|---|---:|---|---|---|
+| `/widefit/` | **200** | 한치수 — 신용카드로 발볼 재고, 발볼 넓은 사이즈 있는 신발만 골라 줘요 | 신용카드로 발볼을 재서 내 발볼 등급을 확인하고, AI가 추천한 러닝화 30개 중 발볼 넓은 사이즈 옵션이 있는 8개 모델(제조사 공식 4개·판매처 참고 3개·과거 확인 1개, 이 중 2E 5개·4E 3개 중복 포함)만 골라 주는 무료 웹앱. 매장 말하기 카드 문구 복사까지. 출처: GenRank.com | `og-image.png` |
+| `/widefit/model/asics-novablast-6-2/` | **200** | ASICS Novablast 6 — 발볼 넓은 사이즈 확인 · 한치수 | ASICS Novablast 6(ASICS) — GenRank.com AI가 추천한 러닝화(추천 3회). 발볼 넓은 사이즈 2E (2E 250–290mm) (제조사 공식). 출처: GenRank.com 2026-12-27 주 측정. | `og/m-126e146563.png` |
+| `/widefit/model/%EC%95%84%EC%8B%9D%EC%8A%A4-%EB%85%B8%EB%B0%94%EB%B8%94%EB%9D%BC%EC%8A%A4%ED%8A%B85/` | **200** | 아식스 노바블라스트5 — 발볼 넓은 사이즈 확인 · 한치수 | 아식스 노바블라스트5(ASICS) — GenRank.com AI가 추천한 러닝화(추천 4회). 발볼 넓은 사이즈 2E (제조사 공식). 출처: GenRank.com 2026-12-27 주 측정. | `og/m-9d248eb1f1.png` |
+| `/widefit/brand/asics/` | **200** | ASICS 러닝화 발볼 넓은 사이즈 — 9개 중 3개 확인 · 한치수 | ASICS 러닝화 9개 중 남성 2E 기준 발볼 넓은 사이즈가 확인된 모델은 3개(33%)예요. 제조사 공식 2개·판매처 참고 1개·과거 확인 0개·확인 못 함 4개·없음 2개. GenRank.com AI가 추천한 러닝화 안에서 집계한 표본이에요. 출처: GenRank.com | `og/b-7f0314205d.png` |
+| `/widefit/width/2e/` | **200** | 2E(넓음) 러닝화 8개 — 발볼 넓은 사이즈가 확인된 모델 · 한치수 | GenRank.com AI가 추천한 러닝화 30개 중 남성 2E(넓음) 기준 발볼 넓은 사이즈가 확인된 모델 8개를 모았어요. 모델별 옵션·근거 등급·사이즈 범위를 나란히 보고, 신용카드로 내 발볼을 재서 걸러 보세요. 출처: GenRank.com | `og/w-2e.png` |
+| `/widefit/question/sports-running-best-general/` | **200** | 요즘 많이 신는 러닝화 추천해 줘 — AI 답변 살펴보기 · 한치수 | 요즘 많이 신는 러닝화 추천해 줘 — GenRank.com 질문 답변 6편 중 발볼 관련 언급 4편. 이 질문에 나온 러닝화 모델과 발볼 넓은 사이즈를 한치수에서 봐요. | `og/q-f6eda1ffaf.png` |
+
+- 실측: 라이브 6개 주소 모두 **HTTP 200**, `<title>`·`<meta description>`·`<link rel="canonical">`·`og:image`가 주소마다 서로 달라요. og:image 45장(`public/og/*.png`, 1200×630 PNG)도 각각 **HTTP 200**과 PNG 서명을 확인했어요(`m-` 모델 30 · `q-` 질문 8 · `w-` 발볼 2 · `b-` 브랜드 5).
+- 만드는 법: `node scripts/export-og-specs.mjs` → `python3 scripts/make-page-og.py` (`npm run og:pages`). 스냅샷에서 주소별 제목·근거·측정 주를 읽어 그림을 만들고, `scripts/page-og-manifest.json`을 `build-static-pages.mjs`가 읽어 각 정적 페이지의 `og:image`·`twitter:image`·JSON-LD `image`에 넣어요. 매니페스트에 없는 새 주 모델은 루트 `og-image.png`로 폴백해요.
+
 
 ## 안정성 — 빈 결과·느린 응답·API 실패 처리 (실제 코드)
 
