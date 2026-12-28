@@ -40,14 +40,14 @@ describe('share-link — 내 발 측정 결과 공유 링크', () => {
       modelSlug: '나이키-페가수스42',
       // 실수로 다른 필드가 섞여 들어와도 query에는 숫자·성별·slug만 나간다
       photo: 'data:image/png;base64,AAAA',
-      name: '나니',
-      phone: '+821049635929',
+      name: 'synthetic-person',
+      phone: 'not-a-real-phone-0000',
     };
     const q = buildShareQuery(state)!;
     expect(q).not.toContain('data:');
     expect(q).not.toContain('photo');
-    expect(q).not.toContain('%EB%82%98%EB%8B%88'); // '나니' 이름
-    expect(q).not.toContain('5929');
+    expect(q).not.toContain('synthetic-person');
+    expect(q).not.toContain('0000');
     expect([...new URLSearchParams(q).keys()].sort()).toEqual(['gender', 'len', 'model', 'width']);
   });
 
