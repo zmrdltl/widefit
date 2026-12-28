@@ -178,7 +178,9 @@ export function weekDiffInsight(diff: WeekDiff): string {
 }
 
 export function weekDiffBasis(diff: WeekDiff): string {
-  const questions = diff.questionCount || 6;
+  const currQuestions = diff.questionCount || 6;
+  // 이전 주 질문 수를 모를 때(질문 목록 없는 스냅샷)는 이번 주와 같다고 보고 기존 문구를 유지한다.
+  const prevQuestions = diff.prevQuestionCount || currQuestions;
   const prevMethod = diff.previous.methodologyVersion;
   const currMethod = diff.current.methodologyVersion;
   let methodSentence: string;
@@ -196,10 +198,15 @@ export function weekDiffBasis(diff: WeekDiff): string {
   }
   const prevAnswers = diff.wideMention.prevTotal;
   const currAnswers = diff.wideMention.currTotal;
-  const answersClause =
-    prevAnswers === currAnswers
-      ? `러닝화 질문 ${questions}개에 달린 답변 ${currAnswers}편을 AI별로 센 값이고`
-      : `러닝화 질문 ${questions}개에 달린 답변이 ${prevAnswers}편 → ${currAnswers}편으로 달라 각 주 답변 수를 분모로 따로 센 값이고`;
+  let answersClause: string;
+  if (prevQuestions !== currQuestions) {
+    // 질문 수가 주마다 다르면 이번 주 질문 수를 이전 주 답변에 붙이면 틀리므로 각 주 질문 수·답변 수를 따로 적는다.
+    answersClause = `러닝화 질문 ${prevQuestions}개·답변 ${prevAnswers}편 → 질문 ${currQuestions}개·답변 ${currAnswers}편으로 달라 각 주 답변 수를 분모로 따로 센 값이고`;
+  } else if (prevAnswers === currAnswers) {
+    answersClause = `러닝화 질문 ${currQuestions}개에 달린 답변 ${currAnswers}편을 AI별로 센 값이고`;
+  } else {
+    answersClause = `러닝화 질문 ${currQuestions}개에 달린 답변이 ${prevAnswers}편 → ${currAnswers}편으로 달라 각 주 답변 수를 분모로 따로 센 값이고`;
+  }
   return `${diff.previous.edition}(${diff.previous.weekStart})와 ${diff.current.edition}(${diff.current.weekStart}) 자료를 같은 항목으로 세어 비교했어요. ${methodSentence}발볼·2E·4E 비율은 ${answersClause}(2E·4E 폭 표기에는 일반적인 폭 안내도 들어가요), 모델 수는 AI가 추천한 러닝화 중 두 곳 이상이 추천한 모델 수예요. ${MODEL_NAME_NOTE} 이 표본 밖의 AI 답변이나 신발 전체를 비교한 건 아니에요.`;
 }
 

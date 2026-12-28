@@ -71,8 +71,10 @@ export interface WeekDiff {
   panelCount: number;
   /** 러닝화 답변 수(분모) */
   answersTotal: number;
-  /** 러닝화 질문 수 */
+  /** 러닝화 질문 수(이번 주) */
   questionCount: number;
+  /** 러닝화 질문 수(이전 주) — 주마다 질문 구성이 달라지면 각 주 질문 수를 따로 적는다 */
+  prevQuestionCount: number;
   /** 두 측정 주 시작일 사이 일수 — 7이면 '지난주', 아니면 '직전 측정 주(N일 전)' */
   dayGap: number;
 }
@@ -296,6 +298,7 @@ export function diffWeeks(previous: Snapshot, current: Snapshot): WeekDiff {
   const prevCount = previous.models?.length ?? 0;
   const currCount = current.models?.length ?? 0;
   const questions = (current.questions ?? []).filter((q) => (q.role ?? 'shoe') === 'shoe');
+  const prevQuestions = (previous.questions ?? []).filter((q) => (q.role ?? 'shoe') === 'shoe');
   const panelCount = current.panel?.length ?? current.models?.[0]?.aiTotal ?? 0;
 
   return {
@@ -326,6 +329,7 @@ export function diffWeeks(previous: Snapshot, current: Snapshot): WeekDiff {
     panelCount,
     answersTotal: currMentions.wide.total,
     questionCount: questions.length,
+    prevQuestionCount: prevQuestions.length,
     dayGap: daysBetween(previous.meta.weekStart, current.meta.weekStart),
   };
 }

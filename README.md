@@ -80,10 +80,10 @@ npm run build                                                # 메타·sitemap·
 
 ```
 Test Files  31 passed (31)
-Tests       388 passed | 48 skipped (436)
+Tests       391 passed | 48 skipped (439)
 ```
 
-`npm test` 기준이에요. 공개 CI에서는 `tests/fetch-from-raw.test.mjs`의 raw 원문 파일(로컬 보관, `.gitignore`)이 없어 그 1건만 건너뛰어 **31 files · 387 passed + 49 skipped**로 돌아요.
+`npm test` 기준이에요. 공개 CI에서는 `tests/fetch-from-raw.test.mjs`의 raw 원문 파일(로컬 보관, `.gitignore`)이 없어 그 1건만 건너뛰어 **31 files · 390 passed + 49 skipped**로 돌아요.
 
 ---
 
@@ -221,7 +221,7 @@ AI가 추천한 러닝화 중 두 곳 이상이 추천한 모델 28개 안에서
 ```bash
 npm ci
 npm run dev          # http://127.0.0.1:5173
-npm test             # Vitest 31 files / 436 tests
+npm test             # Vitest 31 files / 439 tests
 npm run build        # prebuild(메타·sitemap) → tsc --noEmit → vite build → postbuild(정적 페이지 45개: 모델 30·질문 8·발볼 2·브랜드 5 + 404.html) → dist/
 npm run preview      # http://127.0.0.1:4173/widefit/ (dist 미리보기)
 npm run refresh:weekly  # GENRANK_API_KEY=<키> 필요 — 최신 주 확인 후 새 주일 때만 스냅샷 교체
@@ -462,10 +462,10 @@ widefit/
 
 ```
 Test Files  31 passed (31)
-Tests       388 passed | 48 skipped (436)
+Tests       391 passed | 48 skipped (439)
 ```
 
-공개 CI에서는 raw 원문 파일이 없어 `tests/fetch-from-raw.test.mjs` 1건이 건너뛰어져 `387 passed + 49 skipped`예요. 고정 수치 회귀 48건은 2026-52주 기준선에서만 돌고(`skipIf`), 일반 불변조건·회귀 388건은 새 주 데이터(`2026-53주` 388 passed + 48 skipped)에서도 돌아요.
+공개 CI에서는 raw 원문 파일이 없어 `tests/fetch-from-raw.test.mjs` 1건이 건너뛰어져 `390 passed + 49 skipped`예요. 고정 수치 회귀 48건은 2026-52주 기준선에서만 돌고(`skipIf`), 일반 불변조건·회귀 391건은 새 주 데이터(`2026-53주` 391 passed + 48 skipped)에서도 돌아요.
 
 - `src/lib/storage.test.ts` — localStorage 읽기·쓰기·깨진 값 복구, 최근 5개 유지, 같은 측정 중복 방지, 지난 측정 비교, 찜 토글, 카드 저장·삭제, 새 주 변화 비교, 구버전 seen(`legacy_missing`) 기준선 복구 → 2027-01 → 2027-02 새 주 알림 회귀, 구버전 2027-02(weekStart 누락)에 2026-52·2027-01 역행 캐시가 와도 older로 보존하고 2027-03에서만 조용히 복구
 - `src/lib/edition.test.ts` — edition·weekStart 분류(같음·이전·다음·연말연초·잘못된 날짜·충돌·구버전 누락 `legacy_missing`), 구버전 저장본 역순 3단계(2026-52 → 2027-01 → 2027-03에서만 legacy_missing)와 정상 순서 2026-51 → 2026-52 → 2027-01 → 2027-02

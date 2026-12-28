@@ -303,3 +303,62 @@ describe('두 주 답변 수(분모)가 다를 때 — 양쪽 분모를 모두 �
     expect(text).toContain('러닝화 답변 중 발볼·넓은 사이즈를 말한 답은 27/36편(75%)에서 24/32편(75%)으로, 비율은 지난주와 같았어요');
   });
 });
+
+describe('질문 수가 주마다 다를 때 — 각 주 질문 수를 따로 적는다 (Dots 반례 ④)', () => {
+  const droppedId = 'proposal-ko-4f8bf187';
+  const currFiveQ: Snapshot = (() => {
+    const answers = (curr.answers ?? []).filter((a) => a.questionId !== droppedId);
+    const st = curr.stats;
+    return {
+      ...curr,
+      questions: (curr.questions ?? []).filter((q) => q.id !== droppedId),
+      answers,
+      stats: st
+        ? {
+            ...st,
+            shoeQuestionCount: 5,
+            shoeAnswers: answers.length,
+            shoeWideAny: answers.filter((a) => a.wideMention).length,
+            shoeWideGrade: answers.filter((a) => a.gradeMention).length,
+          }
+        : undefined,
+    };
+  })();
+
+  it('이전 질문 6개·답변 36편 → 이번 질문 5개·답변 30편이면 이번 주 질문 수를 이전 주 답변에 붙이지 않는다', () => {
+    const d = diffWeeks(prev, currFiveQ);
+    expect(d.prevQuestionCount).toBe(6);
+    expect(d.questionCount).toBe(5);
+    expect(d.wideMention.currTotal).toBe(30);
+    const basis = weekDiffBasis(d);
+    expect(basis).toContain('러닝화 질문 6개·답변 36편 → 질문 5개·답변 30편으로 달라');
+    expect(basis).not.toContain('질문 5개에 달린');
+    expect(basis).toContain('각 주 답변 수를 분모로 따로 센 값');
+  });
+
+  it('질문 수만 다르고 답변 수가 같아도 각 주 질문 수를 따로 적는다', () => {
+    const currFiveQuestions: Snapshot = {
+      ...curr,
+      questions: (curr.questions ?? []).filter((q) => q.id !== droppedId),
+    };
+    const d = diffWeeks(prev, currFiveQuestions);
+    expect(d.wideMention.prevTotal).toBe(36);
+    expect(d.wideMention.currTotal).toBe(36);
+    const basis = weekDiffBasis(d);
+    expect(basis).toContain('러닝화 질문 6개·답변 36편 → 질문 5개·답변 36편으로 달라');
+    expect(basis).not.toContain('질문 5개에 달린 답변 36편을');
+  });
+
+  it('장비 질문이 늘어도 러닝화 질문 수가 같으면 기존 문구를 유지한다', () => {
+    const gear = (curr.questions ?? []).find((q) => q.role === 'gear');
+    expect(gear).toBeTruthy();
+    const withExtraGear: Snapshot = {
+      ...curr,
+      questions: [...(curr.questions ?? []), { ...gear!, id: 'gear-extra', slug: 'gear-extra' }],
+    };
+    const d = diffWeeks(prev, withExtraGear);
+    expect(d.prevQuestionCount).toBe(6);
+    expect(d.questionCount).toBe(6);
+    expect(weekDiffBasis(d)).toContain('러닝화 질문 6개에 달린 답변 36편을 AI별로 센 값이고');
+  });
+});

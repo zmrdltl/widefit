@@ -194,6 +194,7 @@ describe('diffWeeks — 답변 발볼 언급률 · 2E·4E 폭 표기율', () => 
     });
     expect(d.answersTotal).toBe(36);
     expect(d.questionCount).toBe(2);
+    expect(d.prevQuestionCount).toBe(2);
   });
 
   it('변화가 없으면 direction이 same이고 deltaPct는 0이다', () => {
