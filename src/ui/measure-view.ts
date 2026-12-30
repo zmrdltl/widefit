@@ -81,26 +81,26 @@ const TEMPLATE = `
 <div class="measure-stage" data-stage="empty">
   <div class="stage-empty">
     <svg class="stage-diagram" viewBox="0 0 320 190" role="img" aria-label="발 옆에 신용카드를 나란히 놓고 위에서 찍는 그림">
-      <rect x="4" y="4" width="312" height="182" fill="#F8F9FB"/>
-      <path d="M 74.9 18.0 L 69.2 18.9 L 63.9 23.3 L 61.2 31.2 L 59.9 42.2 L 59.0 55.4 L 57.7 68.6 L 55.5 81.8 L 52.0 97.2 L 53.3 106.9 L 56.8 115.7 L 61.7 123.6 L 65.6 128.9 L 69.6 132.8 L 73.1 135.5 L 76.2 135.9 L 79.7 135.0 L 83.2 132.4 L 87.2 127.1 L 91.2 119.2 L 94.2 110.4 L 97.8 97.2 L 99.1 84.0 L 99.1 69.9 L 97.3 56.7 L 94.7 44.4 L 92.0 33.4 L 88.5 24.6 L 83.2 19.8 L 78.8 18.0 Z" fill="#EADBC9" stroke="#7A6048" stroke-width="2"/>
+      <rect x="4" y="4" width="312" height="182" fill="#FFFFFF"/>
+      <path d="M 74.9 18.0 L 69.2 18.9 L 63.9 23.3 L 61.2 31.2 L 59.9 42.2 L 59.0 55.4 L 57.7 68.6 L 55.5 81.8 L 52.0 97.2 L 53.3 106.9 L 56.8 115.7 L 61.7 123.6 L 65.6 128.9 L 69.6 132.8 L 73.1 135.5 L 76.2 135.9 L 79.7 135.0 L 83.2 132.4 L 87.2 127.1 L 91.2 119.2 L 94.2 110.4 L 97.8 97.2 L 99.1 84.0 L 99.1 69.9 L 97.3 56.7 L 94.7 44.4 L 92.0 33.4 L 88.5 24.6 L 83.2 19.8 L 78.8 18.0 Z" fill="#DCE6F7" stroke="#475569" stroke-width="2"/>
       <line x1="52" y1="97" x2="99" y2="97" stroke="#111318" stroke-width="1.5" stroke-dasharray="4 3"/>
       <line x1="75" y1="18" x2="76" y2="136" stroke="#111318" stroke-width="1.5" stroke-dasharray="4 3"/>
       <g transform="rotate(-4 205 100)">
-        <rect x="158" y="71" width="94" height="59" rx="6" fill="#FFFFFF" stroke="#111318" stroke-width="2.5"/>
-        <rect x="168" y="88" width="16" height="12" rx="2" fill="#BFD3FA" stroke="#6A86C4" stroke-width="1"/>
-        <line x1="192" y1="92" x2="238" y2="92" stroke="#9AA6B8" stroke-width="3"/>
-        <line x1="192" y1="102" x2="228" y2="102" stroke="#9AA6B8" stroke-width="3"/>
-        <text x="205" y="122" text-anchor="middle" font-size="8" fill="#3A4049" letter-spacing="0.5">85.60 × 53.98 mm</text>
+        <rect x="158" y="71" width="94" height="59" rx="6" fill="#F4F6FA" stroke="#111318" stroke-width="2.5"/>
+        <rect x="168" y="88" width="16" height="12" rx="2" fill="#BFD3FA" stroke="#1D4ED8" stroke-width="1"/>
+        <line x1="192" y1="92" x2="238" y2="92" stroke="#CBD2DC" stroke-width="3"/>
+        <line x1="192" y1="102" x2="228" y2="102" stroke="#CBD2DC" stroke-width="3"/>
+        <text x="205" y="122" text-anchor="middle" font-size="8" fill="#111318" letter-spacing="0.5">85.60 × 53.98 mm</text>
       </g>
       <g font-size="9" font-weight="700" fill="#111318">
-        <circle cx="158" cy="71" r="7" fill="#FFFFFF" stroke="#111318" stroke-width="1.5"/><text x="158" y="74" text-anchor="middle">A</text>
-        <circle cx="252" cy="71" r="7" fill="#FFFFFF" stroke="#111318" stroke-width="1.5"/><text x="252" y="74" text-anchor="middle">B</text>
-        <circle cx="252" cy="130" r="7" fill="#FFFFFF" stroke="#111318" stroke-width="1.5"/><text x="252" y="133" text-anchor="middle">C</text>
-        <circle cx="158" cy="130" r="7" fill="#FFFFFF" stroke="#111318" stroke-width="1.5"/><text x="158" y="133" text-anchor="middle">D</text>
+        <circle cx="158" cy="71" r="7" fill="#F4F6FA" stroke="#111318" stroke-width="1.5"/><text x="158" y="74" text-anchor="middle">A</text>
+        <circle cx="252" cy="71" r="7" fill="#F4F6FA" stroke="#111318" stroke-width="1.5"/><text x="252" y="74" text-anchor="middle">B</text>
+        <circle cx="252" cy="130" r="7" fill="#F4F6FA" stroke="#111318" stroke-width="1.5"/><text x="252" y="133" text-anchor="middle">C</text>
+        <circle cx="158" cy="130" r="7" fill="#F4F6FA" stroke="#111318" stroke-width="1.5"/><text x="158" y="133" text-anchor="middle">D</text>
       </g>
       <text x="76" y="156" text-anchor="middle" font-size="9" font-weight="600" fill="#111318">발</text>
       <text x="205" y="160" text-anchor="middle" font-size="9" font-weight="600" fill="#111318">신용카드 (같은 바닥면)</text>
-      <text x="76" y="14" text-anchor="middle" font-size="8" fill="#5E6673">발끝·뒤꿈치·발볼 양끝</text>
+      <text x="76" y="14" text-anchor="middle" font-size="8" fill="#4B5563">발끝·뒤꿈치·발볼 양끝</text>
     </svg>
     <ol class="stage-steps">
       <li>평평한 바닥에 발을 올리고, 발 옆에 <strong>신용카드</strong>를 바짝 붙여 나란히 둬요. 카드와 발은 같은 바닥면에 놓아야 해요.</li>
@@ -407,7 +407,7 @@ export function mountMeasureView(
       const r = (active ? 15 : h.group === 'card' ? 12 : 11) * s;
       ctx.beginPath();
       ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = h.group === 'card' ? '#FFFFFF' : '#2563EB';
+      ctx.fillStyle = h.group === 'card' ? '#F4F6FA' : '#1D4ED8';
       ctx.fill();
       ctx.strokeStyle = '#111318';
       ctx.lineWidth = (active ? 3.2 : 2.2) * s;

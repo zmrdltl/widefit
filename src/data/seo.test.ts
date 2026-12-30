@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import html from '../../index.html?raw';
 import liveJson from './snapshot.json';
 import type { Snapshot } from './types';
-import { buildRobots, buildSitemap, buildSnapshotMeta, syncIndexHtmlMeta, SITE_URL, buildExampleResultHtml, buildHeroFindingHtml, buildQuestionTableHtml, examplePick, panelWidePctRows } from '../../scripts/write-seo-files.mjs';
+import { buildRobots, buildSitemap, buildSnapshotMeta, syncIndexHtmlMeta, SITE_URL, buildExampleResultHtml, buildHeroFindingHtml, buildQuestionTableHtml, examplePick, panelWidePctRows, EXAMPLE_RULER } from '../../scripts/write-seo-files.mjs';
+import { interpolateThresholds, classifyWidth } from '../lib/grade';
 import {
   BRAND_ALIASES,
   GENRANK_RUNNING_CATEGORY_URL,
@@ -39,6 +40,8 @@ import {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const live = liveJson as unknown as Snapshot;
+/** 직전 주 스냅샷(2026-52주 기준선) — 첫 화면 발견 한 줄의 2주 변화 표기에 쓰인다. */
+const prevLive = JSON.parse(readFileSync(path.join(ROOT, 'data', 'genrank-2026-12-20.snapshot.json'), 'utf8')) as Snapshot;
 const pub = (name: string) => readFileSync(path.join(ROOT, 'public', name), 'utf8');
 const pubBytes = (name: string) => readFileSync(path.join(ROOT, 'public', name));
 const modelUrlOf = (slug: string) => `${SITE_URL}model/${encodeURIComponent(slug)}/`;
@@ -253,13 +256,16 @@ describe('index.html — 검색·공유 메타', () => {
     expect(links).toContain('https://www.genrank.com/ko-kr/c/products-fashion-shoes');
   });
 
-  it('첫 화면에 바로 쓰는 버튼(내 발 재기 시작 · 데모 사진으로 바로 해보기)과 다시 오기 링크가 있다', () => {
+  it('첫 화면에 바로 쓰는 버튼(내 발 재기 시작 · 데모 사진으로 바로 해보기)과 다시 오기 링크·신발 상자 라벨이 있다', () => {
     const hero = html.slice(html.indexOf('<div class="hero">'), html.indexOf('</header>'));
     expect(hero).toContain('내 발 재기 시작');
     expect(hero).toContain('data-act="hero-demo"');
     expect(hero).toContain('데모 사진으로 바로 해보기');
     expect(hero).toContain('href="#revisit"');
-    expect(hero).toContain('예시 결과 바로 보기');
+    expect(hero).toContain('신발 상자 라벨');
+    expect(hero).toContain('발볼 눈금 자');
+    expect(hero).toContain('이 라벨 그대로 열기');
+    expect(hero).toContain('data-act="share-finding"');
   });
 
   it('섹션 순서: 01 발 재기 도구가 데이터 카드(인사이트·비교)보다 먼저 나오고, 비교는 AI/브랜드 전환 탭 하나로 묶는다', () => {
@@ -717,6 +723,9 @@ describe('첫 화면 정적 예시 결과·한 줄 발견 (2026-12-29)', () => {
     expect(block).toBe(buildExampleResultHtml(live));
     expect(block).toContain('268mm · 발볼 107mm');
     expect(block).toContain('남성 2E · 넓음');
+    expect(block).toContain('신발 상자 라벨 · 예시');
+    expect(block).toContain('발볼 눈금 자 · 발 268mm 기준');
+    expect(block).toContain('ruler-pin');
     const pick = examplePick(live, 268);
     expect(block).toContain(`후보 ${pick.recommended.length}개`);
     expect(block).toContain(`사이즈 범위 확인 ${pick.confirmed}개`);
@@ -743,27 +752,119 @@ describe('첫 화면 정적 예시 결과·한 줄 발견 (2026-12-29)', () => {
     expect(pick.recommended.length).toBeGreaterThan(0);
   });
 
-  it('첫 화면 한 줄 발견이 실제 데이터 대조(질문 0개·100% vs 17%·AI별 45%↔0%)와 GenRank 원문 링크를 담고, AI 이름 나열·금지 문구가 없다 [일반]', () => {
+  it('첫 화면 한 줄 발견이 실제 데이터 대조(질문 0개·100% vs 17%·AI별 남성 발볼 넓은 사이즈(2E·와이드·4E 등) 근거 확인 비율 45%(5/11)↔0%(0/5))와 GenRank 원문 링크를 담고, AI 이름 나열·금지 문구가 없다 [일반]', () => {
     const block = html.match(/<!-- hero-finding:start -->([\s\S]*?)<!-- hero-finding:end -->/)?.[1] ?? '';
-    expect(block).toBe(buildHeroFindingHtml(live));
+    expect(block).toBe(buildHeroFindingHtml(live, prevLive));
     const s = live.stats!;
     expect(block).toContain(`러닝화 질문 ${s.shoeQuestionCount}개 중 '발볼'을 물은 질문은 0개`);
     expect(block).toContain(`'발볼 넓은 사람' 질문 답변 ${s.wideAnswers}편`);
     expect(block).toContain(`${Math.round((s.wideGradeMentions / s.wideAnswers) * 100)}%(${s.wideGradeMentions}/${s.wideAnswers})가 2E·4E를 꺼냈는데`);
     expect(block).toContain(`${Math.round((s.shoeWideGrade / s.shoeAnswers) * 100)}%(${s.shoeWideGrade}/${s.shoeAnswers})뿐이에요`);
     const aiRows = panelWidePctRows(live);
-    expect(block).toContain(`최고 ${aiRows[0]!.pct}% ↔ 최저 ${aiRows[aiRows.length - 1]!.pct}%`);
+    expect(block).toContain(`AI별로는 러닝화 질문 ${s.shoeQuestionCount}개·답변 ${s.shoeAnswers}편에서 각 AI가 추천한 모델(분모) 중 남성 발볼 넓은 사이즈(2E·와이드·4E 등) 근거가 확인된 모델(분자)의 비율이`);
+    expect(block).toContain(`최고 ${aiRows[0]!.pct}%(${aiRows[0]!.confirmed}/${aiRows[0]!.recommended}) ↔ 최저 ${aiRows[aiRows.length - 1]!.pct}%(${aiRows[aiRows.length - 1]!.confirmed}/${aiRows[aiRows.length - 1]!.recommended})로 갈려요`);
     expect(block).toContain(GENRANK_RUNNING_CATEGORY_URL);
     const wideQ = live.questions.find((q) => q.role === 'wide')!;
     expect(block).toContain(wideQ.url);
     expect(block).toContain('href="#question-facts"');
-    expect(html).toContain("내일 뛸 러닝화 주문하기 전날 밤, '발볼 넓은' 후기만 보며 고민할 때");
+    expect(html).toContain('장바구니 결제 버튼 누르기 1분 전');
+    expect(block).toContain('2주 표본 — 2026-52주 5/36(13.9%) → 2026-53주 6/36(16.7%), 1건 증가, 표본 36편·2주라 추세 단정 불가');
+    expect(block).toContain('2주 표본 · 추세 아님');
+    expect(block).not.toContain('2주 연속');
+    expect(block).toContain("'발볼' 질문은 두 주 모두 0개");
+    expect(block).toContain('data-act="share-finding"');
     // AI 이름 나열·금지 문구 0건
     for (const name of live.panel ?? []) expect(block).not.toContain(name.name);
     expect(block).not.toContain('AI 6곳');
     expect(block).not.toContain('6곳');
     expect(block).not.toContain('meenseek');
     expect(block).not.toMatch(/습니다|입니다/);
+  });
+
+  it('README 맨 위 발견 줄과 질문 표 아래 줄은 2026-53주 기준 예시임을 밝히고, 남성 발볼 넓은 사이즈(2E·와이드·4E·엑스트라 와이드 등) 근거 확인 비율의 뜻(분모·분자)을 적는다 — 최신 주차 동적 값과 비교하지 않는다 [일반]', () => {
+    const readme = readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+    const lines = readme.split('\n');
+    // README의 수치는 2026-53주 기준 예시로 고정한다 — 지금 스냅샷(live)의 동적 값과 비교하지 않는다.
+    // 다음 주 주간 갱신이 snapshot.json만 바꾸고 README를 고치지 않아도 CI가 깨지지 않게 한다.
+    // 줄 번호는 README 상단 정리로 바뀔 수 있어 내용으로 찾는다(맨 위 발견 줄 + 질문 표 아래 설명 줄 2곳).
+    const ratioLines = lines.filter((l) => l.includes('각 AI가 추천한 모델(분모) 중'));
+    expect(ratioLines.length).toBeGreaterThanOrEqual(2);
+    for (const line of ratioLines) {
+      expect(line).toContain('2026-53주 기준 예시');
+      expect(line).toContain('각 AI가 추천한 모델(분모) 중');
+      expect(line).toContain('남성 발볼 넓은 사이즈(2E·와이드·4E·엑스트라 와이드 등)');
+      expect(line).toContain('근거가 확인된 모델(분자');
+      expect(line).toContain('의 비율이');
+      expect(line).toMatch(/최고 \d+%\(\d+\/\d+\) ↔ 최저 \d+%\(\d+\/\d+\)/);
+    }
+  });
+
+  it('buildHeroFindingHtml은 다른 주차·임의 스냅샷 값에서도 AI별 비율과 문구를 동적으로 다시 계산한다 [일반]', () => {
+    const week54 = {
+      meta: { ...(live.meta ?? {}), edition: '2026-54주', weekStart: '2027-01-03', methodologyVersion: '7.4' },
+      stats: {
+        ...live.stats,
+        shoeQuestionCount: 5,
+        shoeAnswers: 30,
+        shoeWideGrade: 10,
+        wideAnswers: 4,
+        wideGradeMentions: 3,
+      },
+      questions: [
+        { id: 'q-shoe', slug: 'q-shoe', role: 'shoe', text: '가벼운 러닝화 추천해 줘', url: 'https://www.genrank.com/ko-kr/q/q-shoe' },
+        { id: 'q-wide', slug: 'q-wide', role: 'wide', text: '발볼 넓은 사람 신발', url: 'https://www.genrank.com/ko-kr/q/q-wide' },
+      ],
+      panel: [
+        { id: 'ai-a', name: 'AI A' },
+        { id: 'ai-b', name: 'AI B' },
+      ],
+      models: [
+        // ai-a: 2개 중 1개 근거 확인(제조사 공식 2E) → 50%(1/2)
+        { id: 'a1', aiIds: ['ai-a'], wide: { options: ['2E'], optionEvidence: { '2E': { men: { tier: 'official' } } } } },
+        { id: 'a2', aiIds: ['ai-a'], wide: { options: ['와이드'], optionEvidence: { '와이드': { men: { tier: 'unconfirmed' } } } } },
+        // ai-b: 3개 모두 발볼 넓은 사이즈 없음 확인 → 0%(0/3)
+        { id: 'b1', aiIds: ['ai-b'], wide: { options: [], verified: true, sourceKind: 'manufacturer' } },
+        { id: 'b2', aiIds: ['ai-b'], wide: { options: [], verified: true, sourceKind: 'manufacturer' } },
+        { id: 'b3', aiIds: ['ai-b'], wide: { options: [], verified: true, sourceKind: 'manufacturer' } },
+      ],
+    };
+    const out = buildHeroFindingHtml(week54 as unknown as Snapshot);
+    expect(out).toContain("러닝화 질문 5개 중 '발볼'을 물은 질문은 0개예요");
+    expect(out).toContain("'발볼 넓은 사람' 질문 답변 4편");
+    expect(out).toContain('75%(3/4)가 2E·4E를 꺼냈는데');
+    expect(out).toContain('러닝화 답변 30편에서는 33%(10/30)뿐이에요');
+    expect(out).toContain('남성 발볼 넓은 사이즈(2E·와이드·4E 등) 근거가 확인된 모델(분자)의 비율이 최고 50%(1/2) ↔ 최저 0%(0/3)로 갈려요');
+    expect(out).not.toContain('45%(5/11)');
+    expect(out).not.toContain('0%(0/5)');
+    expect(out).toContain('https://www.genrank.com/ko-kr/q/q-wide');
+    expect(out).not.toContain('AI A');
+    expect(out).not.toContain('AI B');
+  });
+
+  it('발볼 눈금 자 경계(101.4·104.9·108.1)가 classifyWidth의 268mm 폭 차트 보간(가장 가까운 기준값의 중점)과 맞고, 107mm는 2E 구간에 들어간다 [일반]', () => {
+    expect(EXAMPLE_RULER.lengthMm).toBe(268);
+    expect(EXAMPLE_RULER.widthMm).toBe(107);
+    const t = interpolateThresholds(268, 'men');
+    const mid = (a: number, b: number) => Math.round(((a + b) / 2) * 10) / 10;
+    expect(EXAMPLE_RULER.bounds.bd).toBe(mid(t.narrow, t.standard));
+    expect(EXAMPLE_RULER.bounds.d2e).toBe(mid(t.standard, t.wide));
+    expect(EXAMPLE_RULER.bounds.e2e4).toBe(mid(t.wide, t.extraWide));
+    expect(EXAMPLE_RULER.bounds.d2e).toBeLessThan(107);
+    expect(EXAMPLE_RULER.bounds.e2e4).toBeGreaterThan(107);
+    expect(classifyWidth(268, 107, 'men').gradeCode).toBe('2E');
+    // 눈금 자 구역이 100~112mm를 빈틈없이 채운다
+    const block = html.match(/<!-- example-result:start -->([\s\S]*?)<!-- example-result:end -->/)?.[1] ?? '';
+    expect(block).toContain('left:58.3%');
+    expect(block).toContain('role="img" aria-label="발볼 눈금 자.');
+  });
+
+  it('buildHeroFindingHtml은 직전 주 스냅샷이 없거나 지표가 다르면 2주 변화 줄을 붙이지 않는다 [일반]', () => {
+    const noPrev = buildHeroFindingHtml(live);
+    expect(noPrev).not.toContain('finding-prev');
+    expect(noPrev).not.toContain('2주 표본');
+    const oddPrev = JSON.parse(JSON.stringify(prevLive)) as Snapshot;
+    oddPrev.stats = { ...oddPrev.stats!, wideGradeMentions: 3 };
+    expect(buildHeroFindingHtml(live, oddPrev)).not.toContain('finding-prev');
   });
 
   it('첫 HTML 질문별 정적 표가 질문 6개 + 발볼 질문 행·합계·GenRank 원문 링크를 실제 스냅샷 숫자로 담는다 [일반]', () => {

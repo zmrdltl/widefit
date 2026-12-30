@@ -39,17 +39,17 @@ TEMPLATE = """<!doctype html>
 <style>
 @font-face { font-family: 'Pretendard'; src: url(data:font/woff2;base64,__FONT__) format('woff2-variations'); font-weight: 45 920; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { width: 1200px; height: 630px; background: #F8F9FB; }
+html, body { width: 1200px; height: 630px; background: #FFFFFF; }
 body { font-family: 'Pretendard', sans-serif; color: #111318; padding: 50px 64px 42px; display: flex; flex-direction: column; justify-content: space-between; }
-.top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #E5E7EB; padding-bottom: 16px; }
+.top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #111318; padding-bottom: 16px; }
 .brand { font-size: 32px; font-weight: 860; letter-spacing: -0.03em; }
-.url { font-size: 18px; font-weight: 600; color: #5E6673; letter-spacing: 0.01em; max-width: 760px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.url { font-size: 18px; font-weight: 600; color: #4B5563; letter-spacing: 0.01em; max-width: 760px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mid { margin-top: 22px; }
-.overline { font-size: 20px; font-weight: 750; color: #2563EB; letter-spacing: -0.01em; }
+.overline { font-size: 20px; font-weight: 750; color: #1E40AF; letter-spacing: -0.01em; }
 h1 { font-size: var(--title-size, 58px); font-weight: 850; line-height: 1.16; letter-spacing: -0.04em; margin-top: 12px; word-break: keep-all; }
 .line1 { font-size: 24px; font-weight: 700; line-height: 1.42; color: #111318; margin-top: 20px; word-break: keep-all; }
-.line2 { font-size: 20px; font-weight: 500; line-height: 1.45; color: #5E6673; margin-top: 10px; word-break: keep-all; }
-.foot { display: flex; justify-content: space-between; align-items: center; font-size: 17px; color: #5E6673; font-weight: 600; border-top: 1px solid #E5E7EB; padding-top: 14px; gap: 18px; }
+.line2 { font-size: 20px; font-weight: 500; line-height: 1.45; color: #4B5563; margin-top: 10px; word-break: keep-all; }
+.foot { display: flex; justify-content: space-between; align-items: center; font-size: 17px; color: #4B5563; font-weight: 600; border-top: 1px solid #E5E7EB; padding-top: 14px; gap: 18px; }
 .foot span:last-child { white-space: nowrap; }
 </style>
 </head>

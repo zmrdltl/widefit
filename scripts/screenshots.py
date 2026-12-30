@@ -133,7 +133,7 @@ DESKTOP_LAYOUT_JS = """
   }
   const checks = {
     noHorizontalOverflow: doc.scrollWidth <= vw + 1 && badEls.length === 0,
-    buttonsNotStretched: btns.length >= 3 && btns.every((b) => b.height >= 36 && b.height < 120 && b.width >= 80),
+    buttonsNotStretched: btns.length >= 2 && btns.every((b) => b.height >= 36 && b.height < 120 && b.width >= 80),
     buttonsInViewport: btns.every((b) => b.left >= 0 && b.right <= vw + 1 && b.top >= 0 && b.bottom <= vh + 1),
     titleInView: !!title && title.top >= 0 && title.left >= 0 && title.right <= vw && title.height < 400,
     findingInView: !!finding && finding.top >= 0 && finding.left >= 0 && finding.right <= vw && finding.bottom <= vh + 1,

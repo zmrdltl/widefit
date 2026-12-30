@@ -33,11 +33,11 @@ describe('지난주 변화 탭 문구 — 실제 두 주 자료에서 계산', (
   it('한 줄 요약이 실측 변화 수치를 담고, 하드코딩이 아니라 계산값이다', () => {
     const text = weekDiffInsight(diff);
     expect(text).toContain('AI가 추천한 러닝화는 지난주 28개에서 이번 주 30개로 2개 늘었어요');
-    expect(text).toContain('28/36편(78%)에서 27/36편(75%)으로 3%포인트 줄었어요');
-    expect(text).toContain('5/36편(14%)에서 6/36편(17%)으로 3%포인트 늘었어요');
-    expect(text).toContain('Naver AI Tab ▼ 17%포인트(50% → 33%)');
-    expect(text).toContain('GPT-6 Luna ▲ 17%포인트(0% → 17%)');
-    expect(text).toContain('Google AI Overviews ▲ 17%포인트(33% → 50%)');
+    expect(text).toContain('러닝화 답변 중 발볼·넓은 사이즈를 말한 답은 28/36편 → 27/36편: 1건 감소(77.8%→75%, 표본 36편·2주라 추세 단정 불가)');
+    expect(text).toContain('2E·4E 폭 표기까지 말한 답은 5/36편 → 6/36편: 1건 증가(13.9%→16.7%, 표본 36편·2주라 추세 단정 불가)');
+    expect(text).toContain('Naver AI Tab ▼ 1건 감소(3/6 50% → 2/6 33.3%, 표본 6편·2주라 추세 단정 불가)');
+    expect(text).toContain('GPT-6 Luna ▲ 1건 증가(0/6 0% → 1/6 16.7%, 표본 6편·2주라 추세 단정 불가)');
+    expect(text).toContain('Google AI Overviews ▲ 1건 증가(2/6 33.3% → 3/6 50%, 표본 6편·2주라 추세 단정 불가)');
     // 바뀌지 않은 AI는 AI별 변화 문장에 넣지 않는다
     expect(text).not.toContain('Claude Haiku 5.5 ▲');
     expect(text).not.toContain('Claude Haiku 5.5 ▼');
@@ -290,8 +290,8 @@ describe('두 주 답변 수(분모)가 다를 때 — 양쪽 분모를 모두 �
       `28/36 78% → ${d.wideMention.currCount}/30 ${d.wideMention.currPct}%`,
     );
     const text = weekDiffInsight(d);
-    expect(text).toContain('28/36편(78%)에서');
-    expect(text).toContain('/30편(');
+    expect(text).toContain('28/36편 → 27/30편');
+    expect(text).toContain('표본 30편·2주라 추세 단정 불가');
   });
 
   it('비율이 같아도 분모가 다르면 "같았어요" 문장에 양쪽 개수·분모를 적는다', () => {

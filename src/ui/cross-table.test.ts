@@ -55,7 +55,8 @@ describe("첫 화면·메타 문구 — 어려운 '와이드 없는 / 와이드 
   it('첫 화면은 쉬운 말의 광고 문장 하나로 짧게 끝나고, 출처·검수 정보는 접힘 영역에만 둔다', () => {
     expect(hero).toContain('<mark>발볼 넓은 사이즈</mark>');
     expect(hero).toContain('신발만 골라 줘요');
-    expect(hero).toContain('이 카드 한 장만 보여 주세요');
+    expect(hero).toContain('신발 상자 라벨');
+    expect(hero).toContain('사진 한 장');
     expect(hero).not.toContain('AI 6곳');
     expect(hero).not.toContain('28개');
     expect(hero).not.toContain('width-key');

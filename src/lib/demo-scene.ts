@@ -80,7 +80,7 @@ export function createDemoScene(): DemoScene {
   if (!ctx) throw new Error('캔버스를 만들 수 없어요.');
 
   // 바닥 — 화이트·쿨그레이 톤
-  ctx.fillStyle = '#E7EBF2';
+  ctx.fillStyle = '#E6EAF1';
   ctx.fillRect(0, 0, IMG_W, IMG_H);
 
   // 종이
@@ -110,7 +110,7 @@ export function createDemoScene(): DemoScene {
     { x: CARD_ORIGIN.x, y: CARD_ORIGIN.y + CARD_SHORT_MM },
   ];
   tracePolygon(ctx, cardPlane, project);
-  ctx.fillStyle = '#F8F9FB';
+  ctx.fillStyle = '#F4F6FA';
   ctx.fill();
   ctx.lineWidth = 3;
   ctx.strokeStyle = '#111318';
@@ -127,10 +127,10 @@ export function createDemoScene(): DemoScene {
   ctx.fillStyle = '#BFD3FA';
   ctx.fill();
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = '#6A86C4';
+  ctx.strokeStyle = '#1D4ED8';
   ctx.stroke();
 
-  ctx.strokeStyle = '#9AA6B8';
+  ctx.strokeStyle = '#CBD2DC';
   ctx.lineWidth = 4;
   for (let row = 0; row < 3; row++) {
     const y0 = CARD_ORIGIN.y + 12 + row * 7;
@@ -150,16 +150,16 @@ export function createDemoScene(): DemoScene {
   ctx.shadowBlur = 16;
   ctx.shadowOffsetY = 6;
   tracePolygon(ctx, FOOT_OUTLINE, project);
-  ctx.fillStyle = '#EADBC9';
+  ctx.fillStyle = '#DCE6F7';
   ctx.fill();
   ctx.restore();
   tracePolygon(ctx, FOOT_OUTLINE, project);
   ctx.lineWidth = 2.5;
-  ctx.strokeStyle = '#7A6048';
+  ctx.strokeStyle = '#475569';
   ctx.stroke();
 
   // 발가락 힌트(짧은 선 4개) — 일러스트일 뿐 측정에 쓰지 않는다
-  ctx.strokeStyle = '#B79A7E';
+  ctx.strokeStyle = '#94A3B8';
   ctx.lineWidth = 2;
   for (let i = 0; i < 4; i++) {
     const x = 223 + i * 9;

@@ -24,6 +24,7 @@ import {
 } from './lib/storage';
 import { homePath, parseRoute, replaceRoute, routeTitle, type RouteState } from './lib/url-state';
 import { buildShareUrl, parseShareParams, shouldAutoSaveMeasurement } from './lib/share-link';
+import { buildFindingShareText, FINDING_SHARE_TITLE } from './lib/share-finding';
 import { qs, qsa } from './ui/dom';
 import { mountAiReport } from './ui/ai-report';
 import { mountBrandReport } from './ui/brand-report';
@@ -853,6 +854,31 @@ const measureView = mountMeasureView(qs(document, '#measure-root'), {
 qs(document, '[data-act="hero-demo"]').addEventListener('click', () => {
   measureView.startDemo();
   scrollToMeasureResult();
+});
+
+// 첫 화면의 '이 발견 한 줄 복사해 보내기' — 모바일이면 공유 창(Web Share), 아니면 클립보드 복사.
+const shareFindingBtn = qs(document, '[data-act="share-finding"]');
+shareFindingBtn.addEventListener('click', async () => {
+  const out = qs(document, '[data-out="shareFinding"]');
+  const lines = qsa(document, '.hero-finding .finding-line').map((node) => (node.textContent ?? '').replace(/\s+/g, ' ').trim());
+  const text = buildFindingShareText(lines, window.location.href);
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: FINDING_SHARE_TITLE, text });
+      out.textContent = '공유 창을 열었어요.';
+      return;
+    } catch (err) {
+      if ((err as { name?: string } | null)?.name === 'AbortError') {
+        out.textContent = '공유를 취소했어요.';
+        return;
+      }
+      /* 공유가 안 되면 클립보드 복사로 이어 간다 */
+    }
+  }
+  const ok = await copyToClipboard(text);
+  out.textContent = ok
+    ? '발견 한 줄을 복사했어요. 카톡 대화창에 붙여 넣어 보내 보세요.'
+    : '복사가 막혔어요. 화면의 문장을 길게 눌러 복사해 주세요.';
 });
 
 mountInsight(qs(document, '#insight-root'), snapshot);

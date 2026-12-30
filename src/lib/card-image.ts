@@ -76,16 +76,16 @@ export interface CardImageLayout {
 export const CARD_IMAGE_WIDTH = 720;
 
 export const CARD_COLORS = {
-  bg: '#F8F9FB',
-  card: '#FFFFFF',
+  bg: '#FFFFFF',
+  card: '#F4F6FA',
   line: '#E5E7EB',
   ink: '#111318',
-  soft: '#5E6673',
-  accent: '#2563EB',
-  accentStrong: '#1D4ED8',
-  accentSoft: '#EFF4FF',
+  soft: '#4B5563',
+  accent: '#1D4ED8',
+  accentStrong: '#1E40AF',
+  accentSoft: '#E9F1FF',
   accentLine: '#BFD3FA',
-  control: '#7B8494',
+  control: '#5F6B7B',
 };
 
 const STYLE = {

@@ -103,6 +103,20 @@ function noComparableText(prevLabel: string, total: number, noPrev: number, noCu
   return '두 주를 함께 비교할 수 있는 AI가 없어 변화를 확인하지 못했어요.';
 }
 
+/** 비율을 소수 첫째 자리까지 — 5/36 → 13.9, 6/36 → 16.7 (정수 14%·17%와 달리 1건 차이를 그대로 보여 준다). */
+export function pctOneDecimal(part: number, total: number): number {
+  return total > 0 ? Math.round((part / total) * 1000) / 10 : 0;
+}
+
+/**
+ * 답변 수가 적은(50편 이하) 두 주 표본인가.
+ * 이런 표본에서는 비율이 몇 %포인트 움직여도 실제로는 답 1건이 늘고 준 것이라
+ * '추세·개선'이 아니라 '1건 증가(13.9%→16.7%, 표본 36편·2주라 추세 단정 불가)'로 적는다(Dots r2 지적).
+ */
+export function isSmallSampleRate(r: RateChange): boolean {
+  return r.prevTotal > 0 && r.currTotal > 0 && Math.min(r.prevTotal, r.currTotal) <= 50;
+}
+
 /** 증감 칩 — `▲ 3%포인트` · `▼ 2개` · `— 그대로` */
 export function deltaChip(delta: number, unit: string): HTMLElement {
   if (delta === 0) return el('span', { class: 'wd-delta is-same' }, ['— 그대로']);
@@ -132,7 +146,13 @@ export function weekDiffInsight(diff: WeekDiff): string {
       }
       return `${label} ${r.currCount}/${r.currTotal}편(${r.currPct}%)으로 ${prevLabel}와 같았어요.`;
     }
-    return `${label} ${r.prevCount}/${r.prevTotal}편(${r.prevPct}%)에서 ${r.currCount}/${r.currTotal}편(${r.currPct}%)으로 ${Math.abs(r.deltaPct)}%포인트 ${r.deltaPct > 0 ? '늘었어요' : '줄었어요'}.`;
+    const countDelta = r.currCount - r.prevCount;
+    const countText = countDelta === 0 ? '건수는 같고' : `${Math.abs(countDelta)}건 ${countDelta > 0 ? '증가' : '감소'}`;
+    if (isSmallSampleRate(r)) {
+      const minSample = Math.min(r.prevTotal, r.currTotal);
+      return `${label} ${r.prevCount}/${r.prevTotal}편 → ${r.currCount}/${r.currTotal}편: ${countText}(${pctOneDecimal(r.prevCount, r.prevTotal)}%→${pctOneDecimal(r.currCount, r.currTotal)}%, 표본 ${minSample}편·2주라 추세 단정 불가).`;
+    }
+    return `${label} ${r.prevCount}/${r.prevTotal}편(${r.prevPct}%)에서 ${r.currCount}/${r.currTotal}편(${r.currPct}%)으로 ${Math.abs(r.deltaPct)}%포인트 ${r.deltaPct > 0 ? '늘었어요' : '줄었어요'} (${countText}).`;
   };
 
   // 비교 가능한 쌍(두 주 모두 답변이 있는 AI)만 집계하고, 비교할 수 없는 AI는 어느 쪽 답이 없는지 밝힌다.
@@ -157,6 +177,11 @@ export function weekDiffInsight(diff: WeekDiff): string {
     } else {
       const changeText = (r: (typeof diff.aiChanges)[number], kind: 'wide' | 'grade') => {
         const x = r[kind];
+        const dc = x.currCount - x.prevCount;
+        if (isSmallSampleRate(x)) {
+          const deltaText = dc === 0 ? '건수는 그대로' : `${Math.abs(dc)}건 ${dc > 0 ? '증가' : '감소'}`;
+          return `${r.name} ${dc > 0 ? '▲' : '▼'} ${deltaText}(${x.prevCount}/${x.prevTotal} ${pctOneDecimal(x.prevCount, x.prevTotal)}% → ${x.currCount}/${x.currTotal} ${pctOneDecimal(x.currCount, x.currTotal)}%, 표본 ${x.currTotal}편·2주라 추세 단정 불가)`;
+        }
         return `${r.name} ${x.deltaPct > 0 ? '▲' : '▼'} ${Math.abs(x.deltaPct)}%포인트(${x.prevPct}% → ${x.currPct}%)`;
       };
       const bits: string[] = [];
@@ -207,7 +232,7 @@ export function weekDiffBasis(diff: WeekDiff): string {
   } else {
     answersClause = `러닝화 질문 ${currQuestions}개에 달린 답변이 ${prevAnswers}편 → ${currAnswers}편으로 달라 각 주 답변 수를 분모로 따로 센 값이고`;
   }
-  return `${diff.previous.edition}(${diff.previous.weekStart})와 ${diff.current.edition}(${diff.current.weekStart}) 자료를 같은 항목으로 세어 비교했어요. ${methodSentence}발볼·2E·4E 비율은 ${answersClause}(2E·4E 폭 표기에는 일반적인 폭 안내도 들어가요), 모델 수는 AI가 추천한 러닝화 중 두 곳 이상이 추천한 모델 수예요. ${MODEL_NAME_NOTE} 이 표본 밖의 AI 답변이나 신발 전체를 비교한 건 아니에요.`;
+  return `${diff.previous.edition}(${diff.previous.weekStart})와 ${diff.current.edition}(${diff.current.weekStart}) 자료를 같은 항목으로 세어 비교했어요. ${methodSentence}발볼·2E·4E 비율은 ${answersClause}(2E·4E 폭 표기에는 일반적인 폭 안내도 들어가요), 모델 수는 AI가 추천한 러닝화 중 두 곳 이상이 추천한 모델 수예요. ${MODEL_NAME_NOTE} 이 표본 밖의 AI 답변이나 신발 전체를 비교한 건 아니에요. 이 2주는 표본이 작아(러닝화 질문 ${currQuestions}개·답변 ${currAnswers}편, AI별 답변 ${currAnswers > 0 && diff.aiChanges.length > 0 ? Math.round(currAnswers / diff.aiChanges.length) : currAnswers}편 안팎) 비율 차이를 추세로 단정하지 않아요.`;
 }
 
 function statTile(label: string, prevValue: string, currValue: string, delta: number | null, unit: string, missingText = '비교할 자료가 없어요'): HTMLElement {
@@ -245,12 +270,18 @@ function modelGroup(title: string, items: WeekDiff['entered'], isPrev: boolean, 
   return el('div', { class: 'wd-model-group' }, [el('h3', { class: 'wd-model-head' }, [title]), list]);
 }
 
+function rateDeltaChip(rate: RateChange): HTMLElement {
+  // 표본이 작으면 %포인트 대신 실제 건수 증감을 보여 준다(1건 차이를 3%포인트 상승처럼 보이지 않게).
+  if (isSmallSampleRate(rate)) return deltaChip(rate.currCount - rate.prevCount, '건');
+  return deltaChip(rate.deltaPct, '%포인트');
+}
+
 function rateLine(label: string, rate: RateChange, prevLabel: string): HTMLElement {
   const children: Array<Node | string> = [
     el('span', { class: 'wd-rate-label' }, [label]),
     el('b', { class: 'wd-rate-value' }, [rateValueText(rate, prevLabel)]),
   ];
-  if (rate.comparable) children.push(deltaChip(rate.deltaPct, '%포인트'));
+  if (rate.comparable) children.push(rateDeltaChip(rate));
   return el('div', { class: 'wd-rate' }, children);
 }
 
@@ -278,16 +309,16 @@ export function mountWeekDiff(root: HTMLElement, diff: WeekDiff): void {
       answersLabel,
       `${w.prevCount}/${w.prevTotal}편 ${w.prevPct}%`,
       `${w.currCount}/${w.currTotal}편 ${w.currPct}%`,
-      w.comparable ? w.deltaPct : null,
-      '%포인트',
+      w.comparable ? (isSmallSampleRate(w) ? w.currCount - w.prevCount : w.deltaPct) : null,
+      w.comparable && isSmallSampleRate(w) ? '건' : '%포인트',
       rateMissingText(w, prevLabel),
     ),
     statTile(
       '그중 2E·4E 폭 표기까지 말한 답',
       `${g.prevCount}/${g.prevTotal}편 ${g.prevPct}%`,
       `${g.currCount}/${g.currTotal}편 ${g.currPct}%`,
-      g.comparable ? g.deltaPct : null,
-      '%포인트',
+      g.comparable ? (isSmallSampleRate(g) ? g.currCount - g.prevCount : g.deltaPct) : null,
+      g.comparable && isSmallSampleRate(g) ? '건' : '%포인트',
       rateMissingText(g, prevLabel),
     ),
   ]);

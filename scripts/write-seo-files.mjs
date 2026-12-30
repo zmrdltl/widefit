@@ -10,7 +10,7 @@
  *
  * 스냅샷(src/data/snapshot.json)이 바뀌면 빌드할 때 같이 갱신된다.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -176,11 +176,32 @@ function exampleFitLine(total, pick) {
   return `AI 추천 ${total}개 중 내 넓음(2E) 발 기준 후보 ${n}개 · 사이즈 범위 확인 ${confirmed}개, 나머지 ${unconfirmed}개는 매장에서 확인`;
 }
 
-/** 첫 화면 정적 예시 결과 카드(마커 사이에 들어가는 HTML). */
+/**
+ * 예시 발(268mm)의 발볼 눈금 자 — `src/lib/grade.ts` 의 남성 폭 차트를 268mm로 선형 보간한 값.
+ *   standard 103.2 · wide 106.6 · extraWide 109.6 (narrow 99.6)
+ * 등급 분류(classifyWidth)는 '가장 가까운 기준값'을 고르므로 경계는 인접 기준값의 중점이다.
+ *   B/D 101.4 · D/2E 104.9 · 2E/4E 108.1
+ * 눈금 자는 100–112mm 구간을 0–100%로 그린다. src/data/seo.test.ts 가 classifyWidth와 대조한다.
+ */
+export const EXAMPLE_RULER = {
+  lengthMm: 268,
+  widthMm: 107,
+  minMm: 100,
+  maxMm: 112,
+  bounds: { bd: 101.4, d2e: 104.9, e2e4: 108.1 },
+};
+
+function rulerPctOf(mm) {
+  const raw = ((mm - EXAMPLE_RULER.minMm) / (EXAMPLE_RULER.maxMm - EXAMPLE_RULER.minMm)) * 100;
+  return Math.round(raw * 10) / 10;
+}
+
+/** 첫 화면 정적 예시 결과 = '신발 상자 라벨' + '발볼 눈금 자' (마커 사이에 들어가는 HTML). */
 export function buildExampleResultHtml(snap) {
   const total = Array.isArray(snap?.models) ? snap.models.length : 0;
   const pick = examplePick(snap, 268);
-  const items = pick.recommended.slice(0, 5).map(({ model, option, options, range, status, tier, record }) => {
+  const edition = snap?.meta?.edition ?? '';
+  const items = pick.recommended.map(({ model, option, options, range, status, tier, record }) => {
     const slug = model.entitySlug ?? model.id;
     const modelHref = `/widefit/model/${encodeURIComponent(slug)}/`;
     const tierLabel = OPTION_TIER_LABELS[tier] ?? '확인 못 함';
@@ -215,16 +236,42 @@ export function buildExampleResultHtml(snap) {
         })
         .join(' · ')}</p>`
     : '';
+  const b = EXAMPLE_RULER.bounds;
+  const wBd = rulerPctOf(b.bd);
+  const wD2e = rulerPctOf(b.d2e);
+  const wE4 = rulerPctOf(b.e2e4);
+  const pinPct = rulerPctOf(EXAMPLE_RULER.widthMm);
+  const zone = (cls, from, to, label) =>
+    `<span class="ruler-zone ${cls}" style="left:${from}%;width:${Math.round((to - from) * 10) / 10}%">${label}</span>`;
+  const ruler =
+    `<div class="width-ruler" role="img" aria-label="발볼 눈금 자. 발 길이 268mm 기준: 보통(D) ${b.bd}~${b.d2e}mm, 넓음(2E) ${b.d2e}~${b.e2e4}mm, 아주 넓음(4E) ${b.e2e4}mm 이상. 예시 발볼 107mm는 2E 구간.">` +
+    `<p class="ruler-cap">발볼 눈금 자 · 발 268mm 기준</p>` +
+    `<div class="ruler-bar" aria-hidden="true">` +
+    zone('rz-b', 0, wBd, 'B') +
+    zone('rz-d', wBd, wD2e, 'D') +
+    zone('rz-2e', wD2e, wE4, '2E') +
+    zone('rz-4e', wE4, 100, '4E') +
+    `<span class="ruler-pin" style="left:${pinPct}%"><b>${EXAMPLE_RULER.widthMm}mm</b></span>` +
+    `</div>` +
+    `<p class="ruler-note">D 보통 ${b.bd}~${b.d2e}mm · 2E 넓음 ${b.d2e}~${b.e2e4}mm · 4E 아주 넓음 ${b.e2e4}mm~ (뉴발란스 공개 폭 차트 268mm 보간)</p>` +
+    `</div>`;
   return (
-    `<p class="example-overline">예시 결과 — 이렇게 측정하면 이 신발이 남아요</p>` +
-    `<p class="example-measure"><b>268mm · 발볼 107mm</b> → <b>남성 2E · 넓음</b> · 신발 사이즈 후보 270mm</p>` +
+    `<div class="label-card">` +
+    `<div class="label-head"><span class="label-kicker">신발 상자 라벨 · 예시</span><span class="label-edition">${escapeAttr(edition)}</span></div>` +
+    `<div class="label-body">` +
+    `<div class="label-top"><p class="example-measure"><b>268mm · 발볼 107mm</b> → <b>남성 2E · 넓음</b> · 신발 사이즈 후보 270mm</p>` +
+    `<p class="label-stamp" aria-hidden="true"><span class="label-stamp-code">2E</span><span class="label-stamp-word">넓음</span></p></div>` +
+    ruler +
     `<p class="example-line">${escapeAttr(exampleFitLine(total, pick))}</p>` +
+    cardLine +
+    `<details class="example-details"><summary>후보 ${pick.recommended.length}개 전체 · 근거 링크 보기</summary>` +
     `<p class="gloss-line">2E = 넓음 · 4E = 아주 넓음 — 신발 회사 발볼 폭 표기예요.</p>` +
     `<ol class="example-list">${items}</ol>` +
     inRangeHtml +
-    cardLine +
-    `<p class="example-more"><a class="btn btn-small btn-primary" href="/widefit/?len=268&amp;width=107&amp;gender=m#cross">이 예시 결과 그대로 열기</a>` +
-    `<span class="example-more-note">추천 ${pick.recommended.length}개 전체가 02 목록에 필터된 채로 열려요.</span></p>`
+    `</details>` +
+    `<p class="example-more"><a class="btn btn-small btn-primary" href="/widefit/?len=268&amp;width=107&amp;gender=m#cross">이 라벨 그대로 열기</a>` +
+    `<span class="example-more-note">추천 ${pick.recommended.length}개 전체가 02 목록에 필터된 채로 열려요.</span></p>` +
+    `</div></div>`
   );
 }
 
@@ -247,14 +294,20 @@ function pctOf(part, total) {
   return total > 0 ? Math.round((part / total) * 100) : 0;
 }
 
+/** 비율을 소수 첫째 자리까지 — 5/36 → 13.9, 6/36 → 16.7 (정수 14%·17%와 달리 1건 차이를 그대로 보여 준다). */
+function pct1Of(part, total) {
+  return total > 0 ? Math.round((part / total) * 1000) / 10 : 0;
+}
+
 /**
  * 첫 화면 한 줄 발견 — 데이터에서 직접 찾은 대조(2026-12-29):
  *  - 러닝화 질문 6개 중 '발볼'을 물은 질문 0개
  *  - '발볼 넓은 사람' 질문 답변 6편은 100%(6/6)가 2E·4E를 꺼냈는데 러닝화 답변 36편은 17%(6/36)
- *  - AI별로는 최고 45% ↔ 최저 0% (AI 이름은 적지 않는다)
+ *  - 직전 주가 있으면 2주 표본을 나란히 적되 1건 차이를 추세·개선으로 읽히게 하지 않는다 — 52주 5/36(13.9%) → 53주 6/36(16.7%)은 '1건 증가, 표본 36편·2주라 추세 단정 불가'로 적는다(Dots r2 지적)
+ *  - AI별로는 러닝화 질문 6개·답변 36편에서 각 AI가 추천한 모델(분모) 중 남성 발볼 넓은 사이즈(2E·와이드·4E·엑스트라 와이드 등 대체 표기 포함) 근거가 확인된 모델(분자 = 제조사 공식·판매처 참고·과거 확인)의 비율이 최고 ↔ 최저로 갈린다 — 예: 45%(5/11) ↔ 0%(0/5) (panelWidePctRows, AI 이름은 적지 않는다)
  * 숫자는 모두 스냅샷(stats·questions·panel·models)에서 계산하고, 질문·카테고리 GenRank 원문 링크를 붙인다.
  */
-export function buildHeroFindingHtml(snap) {
+export function buildHeroFindingHtml(snap, prevSnap = null) {
   const stats = snap?.stats ?? {};
   const questions = Array.isArray(snap?.questions) ? snap.questions : [];
   const shoeQuestions = questions.filter((q) => (q.role ?? 'shoe') === 'shoe');
@@ -272,13 +325,36 @@ export function buildHeroFindingHtml(snap) {
     const aiRows = panelWidePctRows(snap);
     const top = aiRows[0] ?? null;
     const low = aiRows.length > 1 ? aiRows[aiRows.length - 1] : null;
-    const aiLine = top && low && top.pct !== low.pct ? ` AI별로는 최고 ${top.pct}% ↔ 최저 ${low.pct}%로 갈려요.` : '';
+    const aiLine = top && low && top.pct !== low.pct ? ` AI별로는 러닝화 질문 ${shoeCount}개·답변 ${shoeAnswers}편에서 각 AI가 추천한 모델(분모) 중 남성 발볼 넓은 사이즈(2E·와이드·4E 등) 근거가 확인된 모델(분자)의 비율이 최고 ${top.pct}%(${top.confirmed}/${top.recommended}) ↔ 최저 ${low.pct}%(${low.confirmed}/${low.recommended})로 갈려요.` : '';
+    // 직전 주 스냅샷이 있으면 같은 지표의 2주 표본을 한 줄 붙인다(두 주 답변 수가 모두 있을 때만).
+    // 1건 차이·작은 표본은 '추세/개선'이 아니라 '1건 증가(13.9%→16.7%, 표본 36편·2주라 추세 단정 불가)'로 적는다(Dots r2 지적).
+    const prevStats = prevSnap?.stats ?? null;
+    let prevLine = '';
+    if (prevStats && prevStats.wideAnswers > 0 && prevStats.shoeAnswers > 0 && prevSnap?.meta?.edition) {
+      const prevWidePct = pctOf(prevStats.wideGradeMentions ?? 0, prevStats.wideAnswers);
+      if (prevWidePct === pctOf(wideGrade, wideAnswers)) {
+        const prevQuestions = Array.isArray(prevSnap.questions) ? prevSnap.questions : [];
+        const prevAskedWide = prevQuestions.filter((q) => (q.role ?? 'shoe') === 'shoe' && /발볼/.test(String(q.text ?? ''))).length;
+        const askedText = prevAskedWide === 0 && askedWide === 0 ? '두 주 모두 0개' : `${prevAskedWide}개 → ${askedWide}개`;
+        const prevGrade = prevStats.shoeWideGrade ?? 0;
+        const prevAnswerCount = prevStats.shoeAnswers;
+        const countDelta = shoeGrade - prevGrade;
+        const deltaText = countDelta === 0 ? '건수는 그대로' : `${Math.abs(countDelta)}건 ${countDelta > 0 ? '증가' : '감소'}`;
+        const minSample = Math.min(prevAnswerCount, shoeAnswers);
+        const smallNote = Math.abs(countDelta) <= 1 || minSample <= 50 ? `, 표본 ${minSample}편·2주라 추세 단정 불가` : '';
+        prevLine = ` <span class="finding-prev">2주 표본 — ${escapeAttr(prevSnap.meta.edition)} ${prevGrade}/${prevAnswerCount}(${pct1Of(prevGrade, prevAnswerCount)}%) → ${escapeAttr(snap?.meta?.edition ?? '')} ${shoeGrade}/${shoeAnswers}(${pct1Of(shoeGrade, shoeAnswers)}%), ${deltaText}${smallNote}, '발볼' 질문은 ${askedText}예요.</span>`;
+      }
+    }
     return (
-      `<strong class="finding-lead">직접 세어 본 발견</strong> — 러닝화 질문 ${shoeCount}개 중 '발볼'을 물은 질문은 ${askedWide}개예요. ` +
+      `<p class="finding-kicker"><strong class="finding-lead">직접 세어 본 발견</strong>${prevLine ? '<span class="finding-flag">2주 표본 · 추세 아님</span>' : ''}</p>` +
+      `<p class="finding-line">러닝화 질문 ${shoeCount}개 중 '발볼'을 물은 질문은 ${askedWide}개예요. ` +
       `${wideLink}은 ${pctOf(wideGrade, wideAnswers)}%(${wideGrade}/${wideAnswers})가 2E·4E를 꺼냈는데, ` +
-      `러닝화 답변 ${shoeAnswers}편에서는 ${pctOf(shoeGrade, shoeAnswers)}%(${shoeGrade}/${shoeAnswers})뿐이에요.${aiLine} ` +
+      `러닝화 답변 ${shoeAnswers}편에서는 ${pctOf(shoeGrade, shoeAnswers)}%(${shoeGrade}/${shoeAnswers})뿐이에요.${prevLine}</p>` +
+      `<p class="finding-line finding-ai">${aiLine.trim()}</p>` +
+      `<p class="finding-foot"><button type="button" class="share-btn" data-act="share-finding">이 발견 한 줄 복사해 보내기</button>` +
       `<a class="inline-link" href="${escapeAttr(GENRANK_RUNNING_CATEGORY_URL)}" target="_blank" rel="noopener noreferrer">GenRank.com 원문 ↗</a> · ` +
-      `<a class="inline-link" href="#question-facts">질문별 표 보기 ↓</a>`
+      `<a class="inline-link" href="#question-facts">질문별 표 보기 ↓</a>` +
+      `<span class="share-status" data-out="shareFinding" role="status"></span></p>`
     );
   }
   // 스냅샷에 발볼 질문 통계가 없을 때의 폴백 — 브랜드 대조(확인 비율 최고 vs 최저)
@@ -362,7 +438,7 @@ function replaceMarkedBlock(html, name, inner) {
  * JSON-LD Dataset.name과 featureList의 모델 수, 셀 수 있는 문장을 현재 스냅샷 수치로 바꾼다.
  * 스냅샷이 새 주로 바뀌어도 index.html 메타만 낡는 일이 없게 prebuild에서 함께 돌린다.
  */
-export function syncIndexHtmlMeta(html, snap) {
+export function syncIndexHtmlMeta(html, snap, prevSnap = null) {
   const desc = buildSiteDescription(snap);
   const esc = escapeAttr(desc);
   const m = snap.meta ?? {};
@@ -418,7 +494,7 @@ export function syncIndexHtmlMeta(html, snap) {
     'JSON-LD',
   );
   // 첫 화면 한 줄 발견과 정적 예시 결과 카드도 현재 스냅샷 수치로 맞춘다(새 주에서도 낡지 않게).
-  out = replaceMarkedBlock(out, 'hero-finding', buildHeroFindingHtml(snap));
+  out = replaceMarkedBlock(out, 'hero-finding', buildHeroFindingHtml(snap, prevSnap));
   out = replaceMarkedBlock(out, 'example-result', buildExampleResultHtml(snap));
   out = replaceMarkedBlock(out, 'question-table', buildQuestionTableHtml(snap));
   return out;
@@ -426,6 +502,19 @@ export function syncIndexHtmlMeta(html, snap) {
 
 export function writeSeoFiles(root = ROOT) {
   const snap = JSON.parse(readFileSync(path.join(root, 'src', 'data', 'snapshot.json'), 'utf8'));
+  // data/ 에 쌓인 주간 스냅샷 중 이번 주 바로 전 주를 찾아 첫 화면 발견 한 줄의 2주 변화에 쓴다.
+  let prevSnap = null;
+  try {
+    const dataDir = path.join(root, 'data');
+    const weeks = readdirSync(dataDir)
+      .filter((name) => /^genrank-.*\.snapshot\.json$/.test(name))
+      .map((name) => JSON.parse(readFileSync(path.join(dataDir, name), 'utf8')))
+      .filter((s) => s?.meta?.weekStart && snap?.meta?.weekStart && s.meta.weekStart < snap.meta.weekStart)
+      .sort((a, b) => (a.meta.weekStart < b.meta.weekStart ? 1 : -1));
+    prevSnap = weeks[0] ?? null;
+  } catch {
+    prevSnap = null;
+  }
   const pub = path.join(root, 'public');
   mkdirSync(pub, { recursive: true });
   writeFileSync(path.join(pub, 'sitemap.xml'), buildSitemap(snap), 'utf8');
@@ -433,7 +522,7 @@ export function writeSeoFiles(root = ROOT) {
   writeFileSync(path.join(pub, 'snapshot-meta.json'), buildSnapshotMeta(snap), 'utf8');
   const indexPath = path.join(root, 'index.html');
   const indexHtml = readFileSync(indexPath, 'utf8');
-  const synced = syncIndexHtmlMeta(indexHtml, snap);
+  const synced = syncIndexHtmlMeta(indexHtml, snap, prevSnap);
   if (synced !== indexHtml) writeFileSync(indexPath, synced, 'utf8');
   return {
     urls:
