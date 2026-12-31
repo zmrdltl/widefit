@@ -13,6 +13,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { answerFit, answerStatus, fitHeadline } from './lib/answer-fit.mjs';
 import {
   GENRANK_RUNNING_CATEGORY_URL,
   OPTION_TIER_LABELS,
@@ -307,6 +308,19 @@ function pct1Of(part, total) {
  *  - AI별로는 러닝화 질문 6개·답변 36편에서 각 AI가 추천한 모델(분모) 중 남성 발볼 넓은 사이즈(2E·와이드·4E·엑스트라 와이드 등 대체 표기 포함) 근거가 확인된 모델(분자 = 제조사 공식·판매처 참고·과거 확인)의 비율이 최고 ↔ 최저로 갈린다 — 예: 45%(5/11) ↔ 0%(0/5) (panelWidePctRows, AI 이름은 적지 않는다)
  * 숫자는 모두 스냅샷(stats·questions·panel·models)에서 계산하고, 질문·카테고리 GenRank 원문 링크를 붙인다.
  */
+export function buildAnswerFitHtml(snap) {
+  const result = answerFit(snap, '2E', 270);
+  if (!result) return answerStatus(snap) === 'inconsistent'
+    ? '<p>답변과 AI 집계가 달라 비교를 보류했어요.</p>'
+    : '<p>이번 주에 대조할 답변이 없어요.</p>';
+  const link = `<a href="${GENRANK_RUNNING_CATEGORY_URL}">GenRank.com ↗</a>`;
+  return `<p>${escapeAttr(snap.meta.edition)} · ${link} · 러닝화 답변 ${result.rows.length}편</p>` +
+    `<h2>${fitHeadline(result)}</h2><p>남성 2E 270mm가 기록 범위에 든 모델을 하나 이상 언급한 답이에요. 제조사·판매처 자료를 따로 대조했어요. 재고는 매장에서 확인하세요.</p>` +
+    `<ul>${result.matches.map(({model, range, record}) =>
+      `<li><a href="${modelUrl(model.entitySlug)}">${escapeAttr(model.name)}</a> · ${range.minMm}–${range.maxMm}mm · ${OPTION_TIER_LABELS[record.tier]}</li>`
+    ).join('')}</ul>`;
+}
+
 export function buildHeroFindingHtml(snap, prevSnap = null) {
   const stats = snap?.stats ?? {};
   const questions = Array.isArray(snap?.questions) ? snap.questions : [];
@@ -322,7 +336,7 @@ export function buildHeroFindingHtml(snap, prevSnap = null) {
     const wideLink = wideQuestion?.url
       ? `<a class="inline-link" href="${escapeAttr(wideQuestion.url)}" target="_blank" rel="noopener noreferrer">'발볼 넓은 사람' 질문 답변 ${wideAnswers}편</a>`
       : `'발볼 넓은 사람' 질문 답변 ${wideAnswers}편`;
-    const aiRows = panelWidePctRows(snap);
+    const aiRows = answerStatus(snap) === 'ok' ? panelWidePctRows(snap) : [];
     const top = aiRows[0] ?? null;
     const low = aiRows.length > 1 ? aiRows[aiRows.length - 1] : null;
     const aiLine = top && low && top.pct !== low.pct ? ` AI별로는 러닝화 질문 ${shoeCount}개·답변 ${shoeAnswers}편에서 각 AI가 추천한 모델(분모) 중 남성 발볼 넓은 사이즈(2E·와이드·4E 등) 근거가 확인된 모델(분자)의 비율이 최고 ${top.pct}%(${top.confirmed}/${top.recommended}) ↔ 최저 ${low.pct}%(${low.confirmed}/${low.recommended})로 갈려요.` : '';
@@ -494,6 +508,7 @@ export function syncIndexHtmlMeta(html, snap, prevSnap = null) {
     'JSON-LD',
   );
   // 첫 화면 한 줄 발견과 정적 예시 결과 카드도 현재 스냅샷 수치로 맞춘다(새 주에서도 낡지 않게).
+  out = replaceMarkedBlock(out, 'answer-fit', buildAnswerFitHtml(snap));
   out = replaceMarkedBlock(out, 'hero-finding', buildHeroFindingHtml(snap, prevSnap));
   out = replaceMarkedBlock(out, 'example-result', buildExampleResultHtml(snap));
   out = replaceMarkedBlock(out, 'question-table', buildQuestionTableHtml(snap));

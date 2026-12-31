@@ -113,15 +113,15 @@ export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): Re
       ];
     } else if (seenDiff.hasPrevious && seenDiff.relation === 'legacy_missing') {
       weekLines = [
-        '지난 방문 기록에 측정 주 날짜가 비어 있어서, 이번에 본 측정 주를 새 기준으로 맞춰 두었어요. 찜한 모델·측정 기록·저장한 카드는 그대로 남아 있고, 다음 주 일요일 측정이 나오면 바뀐 모델을 여기서 알려 드려요.',
+        '지난 방문 기록에 측정 주 날짜가 비어 있어서, 이번에 본 측정 주를 새 기준으로 맞춰 두었어요. 찜한 모델·측정 기록·저장한 카드는 그대로 남아 있고, 월요일 갱신 후 바뀐 모델을 여기서 확인하세요.',
       ];
     } else if (seenDiff.hasPrevious) {
       weekLines = [
-        '지난 방문과 같은 주 데이터예요. 다음 주 일요일 측정이 나오면 바뀐 모델을 여기서 알려 드려요.',
+        '지난 방문과 같은 주 데이터예요. 월요일 갱신 후 바뀐 모델을 여기서 확인하세요.',
       ];
     } else {
       weekLines = [
-        '매주 일요일 새 측정이 나와요. 이 기기에 지난 방문 기록이 남아서, 다음에 오면 바뀐 모델을 여기서 알려 드려요.',
+        '매주 월요일에 새 측정 자료를 확인해요. 이 기기에 지난 방문 기록이 남아서, 다음에 오면 바뀐 모델을 여기서 알려 드려요.',
       ];
     }
 
@@ -130,8 +130,8 @@ export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): Re
       ...weekLines.map((line) => el('p', { class: 'revisit-line' }, [line])),
       ...(seenDiff.newWeek
         ? [
-            el('button', { type: 'button', class: 'btn btn-small btn-primary', 'data-act': 'reload' }, [
-              '새로고침해서 새 주 보기',
+            el('a', { href: '#fit', class: 'btn btn-small btn-primary' }, [
+              '내 사이즈로 두 주 비교하기',
             ]),
           ]
         : []),
@@ -148,7 +148,7 @@ export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): Re
             el('p', { class: 'overline' }, ['다시 오면 이어서']),
             el('h2', { id: 'revisit-title', class: 'revisit-title' }, ['지난 측정 · 찜한 모델 · 저장한 카드']),
             el('p', { class: 'revisit-sub' }, [
-              '사진은 서버로 보내거나 기기에 저장하지 않아요. 측정 숫자·찜한 모델만 이 기기 브라우저에 저장돼요.',
+              '사진은 저장하거나 보내지 않아요. 이 브라우저에 측정 숫자·찜·저장한 카드·비교용 모델 목록이 남아요.',
             ]),
             el('p', { class: 'revisit-line' }, [
               '아직 저장한 기록이 없어요. 발을 재면 숫자만 이 기기에 남아, 다음에 왔을 때 바로 이어 볼 수 있어요.',
@@ -244,7 +244,7 @@ export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): Re
           el('p', { class: 'overline' }, ['다시 오면 이어서']),
           el('h2', { id: 'revisit-title', class: 'revisit-title' }, ['지난 측정 · 찜한 모델 · 저장한 카드']),
           el('p', { class: 'revisit-sub' }, [
-            '사진은 서버로 보내거나 기기에 저장하지 않아요. 측정 숫자·찜한 모델만 이 기기 브라우저에 저장돼요.',
+            '사진은 저장하거나 보내지 않아요. 이 브라우저에 측정 숫자·찜·저장한 카드·비교용 모델 목록이 남아요.',
           ]),
         ]),
         el('div', { class: 'revisit-grid' }, [weekCard, measureCard, favCard, cardsCard]),
@@ -253,7 +253,6 @@ export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): Re
     );
 
     // 이벤트 (다시 그릴 때마다 새 노드에 붙인다)
-    root.querySelector<HTMLButtonElement>('[data-act="reload"]')?.addEventListener('click', () => window.location.reload());
     root.querySelector('[data-act="clear-all"]')?.addEventListener('click', () => {
       statusText = '이 기기에 저장한 기록을 모두 지웠어요.';
       callbacks.onClearAll();

@@ -307,6 +307,10 @@ async function main() {
     process.exitCode = 1;
     return;
   }
+  if (process.env.GENRANK_SNAPSHOT_PATH_FILE && process.env.GENRANK_CURRENT_WEEK === weekStart) {
+    await reportSnapshotPath('same');
+    return;
+  }
   const latestAny = koRuns[0];
   if (latestAny && latestAny.week_start !== weekStart) {
     console.log(`· 최신 주 ${latestAny.week_start} 은(는) status=${latestAny.status} — 완료된 ${weekStart} 주로 수집합니다.`);
@@ -350,6 +354,7 @@ async function main() {
       }
     } catch (err) {
       if (err instanceof GenRankApiError && err.code === 'WEEK_NOT_MEASURED') {
+        if (process.env.GENRANK_CURRENT_WEEK) throw err;
         console.warn(`  · ${slug}: ${weekStart} 주 측정 전 — 건너뜀`);
         continue;
       }

@@ -52,6 +52,10 @@ describe('README — 첫 화면(도입부)에 바로 보여야 할 것', () => {
       '14-slow-notice.png',
       '15-week-diff.png',
       '16-brand-report.png',
+      '17-error-notice.png',
+      '18-fit.png',
+      '19-proof.png',
+      '20-question.png',
       'card-export.png',
       'desktop-01-first.png',
       'desktop-02-insight.png',
@@ -103,7 +107,7 @@ describe('README — 첫 화면(도입부)에 바로 보여야 할 것', () => {
     expect(readme).toContain('공유로 저장한 측정값으로 계산했어요.');
     expect(readme).toContain('02 상단');
     expect(readme).toContain('정적 45페이지(+영문 별칭 4·404)');
-    expect(readme).toContain('모바일 16 · 카드 PNG 1 · 데스크톱 5');
+    expect(readme).toContain('모바일 20 · 카드 PNG 1 · 데스크톱 5');
     expect(readme).not.toContain('정적 36페이지');
     expect(readme).not.toContain('1440×1398');
     expect(readme).not.toContain('모바일 11 · 데스크톱 5');
@@ -111,7 +115,7 @@ describe('README — 첫 화면(도입부)에 바로 보여야 할 것', () => {
 
   it('사진·저장 범위 안내가 정확하다', () => {
     expect(readme).toContain(
-      '사진은 서버로 보내거나 기기에 저장하지 않아요. 측정 숫자·찜한 모델만 이 기기 브라우저에 저장돼요.',
+      '사진은 저장하거나 보내지 않아요. 이 브라우저에 측정 숫자·찜·저장한 카드·비교용 모델 목록이 남아요.',
     );
     expect(readme).toContain('localStorage');
   });

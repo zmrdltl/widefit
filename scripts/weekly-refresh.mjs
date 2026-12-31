@@ -16,6 +16,7 @@
  *   - GENRANK_API_KEY는 환경변수에서만 읽고 어디에도 출력하지 않는다(공개 API는 키 없이 401이라 키가 필요하다).
  *   - 빌드·테스트·커밋·배포는 워크플로가 이어서 한다. 테스트가 실패하면 main에는 커밋하지 않는다.
  */
+import { answerStatus } from './lib/answer-fit.mjs';
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -64,6 +65,11 @@ export function validateSnapshotMeta(snapshot) {
   if (!validEditionForWeek(meta.edition, meta.weekStart)) return { ok: false, reason: 'edition_invalid' };
   if (!Array.isArray(snapshot.models) || snapshot.models.length === 0) return { ok: false, reason: 'models_empty' };
   if (!Array.isArray(snapshot.questions) || snapshot.questions.length === 0) return { ok: false, reason: 'questions_empty' };
+  if (snapshot.meta.mode === 'LIVE' && (answerStatus(snapshot) !== 'ok' ||
+      !snapshot.questions.some(q => q.role === 'wide') ||
+      snapshot.questions.some(q => q.responsesTotal !== snapshot.panel.length))) {
+    return { ok: false, reason: 'incomplete_answers' };
+  }
   return { ok: true, reason: 'ok' };
 }
 
@@ -235,30 +241,33 @@ function main() {
   }
 
   const current = JSON.parse(readFileSync(SNAPSHOT_PATH, 'utf8'));
-  // fetch-genrank가 새로 쓴 스냅샷 파일 경로 하나만 임시 파일로 받아 온다(폴더 전체 탐색 금지).
+  // 검증하지 않은 수집 결과가 지난 주 파일이나 현재 화면을 덮어쓰지 않도록 분리한다.
   const tempDir = mkdtempSync(path.join(tmpdir(), 'widefit-weekly-'));
-  const snapshotPathFile = path.join(tempDir, 'fetched-snapshot-path.txt');
-  const fetchArgs = [path.join(ROOT, 'scripts', 'fetch-genrank.mjs')];
-  if (args.week) fetchArgs.push('--week', args.week);
-  const fetched = spawnSync(process.execPath, fetchArgs, {
-    cwd: ROOT,
-    stdio: 'inherit',
-    env: { ...process.env, GENRANK_SNAPSHOT_PATH_FILE: snapshotPathFile },
-  });
-  let fetchedPath = null;
+  let loaded;
   try {
-    fetchedPath = readFileSync(snapshotPathFile, 'utf8').trim() || null;
-  } catch {
-    fetchedPath = null;
+    const reportFile = path.join(tempDir, 'fetched-snapshot-path.txt');
+    const fetchArgs = [path.join(ROOT, 'scripts', 'fetch-genrank.mjs'), '--out', tempDir];
+    if (args.week) fetchArgs.push('--week', args.week);
+    const fetched = spawnSync(process.execPath, fetchArgs, {
+      cwd: ROOT,
+      stdio: 'inherit',
+      env: { ...process.env, GENRANK_SNAPSHOT_PATH_FILE: reportFile, GENRANK_CURRENT_WEEK: current.meta.weekStart },
+    });
+    if (fetched.status !== 0) {
+      writeGithubOutput({ changed: 'false', reason: 'fetch_failed' });
+      process.exitCode = fetched.status ?? 1;
+      return;
+    }
+    const report = existsSync(reportFile) ? readFileSync(reportFile, 'utf8').trim() : null;
+    if (report === 'same') {
+      writeGithubOutput({ changed: 'false', reason: 'same', weekStart: current.meta.weekStart });
+      writeStepSummary(`캐시 유지 · ${current.meta.weekStart} · 같은 주라 질문과 답변을 다시 받지 않았어요.`);
+      return;
+    }
+    loaded = readFetchedSnapshot(report, { dataDir: tempDir, requestedWeek: args.week });
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
   }
-  rmSync(tempDir, { recursive: true, force: true });
-  if (fetched.status !== 0) {
-    writeGithubOutput({ changed: 'false', reason: 'fetch_failed' });
-    process.exitCode = fetched.status ?? 1;
-    return;
-  }
-
-  const loaded = readFetchedSnapshot(fetchedPath, { requestedWeek: args.week });
   if (!loaded.ok) {
     writeGithubOutput({
       changed: 'false',
@@ -297,7 +306,9 @@ function main() {
     return;
   }
 
-  writeFileSync(SNAPSHOT_PATH, `${JSON.stringify(candidate, null, 2)}\n`, 'utf8');
+  const bytes = `${JSON.stringify(candidate, null, 2)}\n`;
+  writeFileSync(path.join(DATA_DIR, `genrank-${candidate.meta.weekStart}.snapshot.json`), bytes, 'utf8');
+  writeFileSync(SNAPSHOT_PATH, bytes, 'utf8');
   writeGithubOutput({
     changed: 'true',
     reason: decision.reason,

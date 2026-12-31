@@ -26,6 +26,8 @@ import { homePath, parseRoute, replaceRoute, routeTitle, type RouteState } from 
 import { buildShareUrl, parseShareParams, shouldAutoSaveMeasurement } from './lib/share-link';
 import { buildFindingShareText, FINDING_SHARE_TITLE } from './lib/share-finding';
 import { qs, qsa } from './ui/dom';
+import { answerStatus } from '../scripts/lib/answer-fit.mjs';
+import { mountFit } from './ui/answer-fit';
 import { mountAiReport } from './ui/ai-report';
 import { mountBrandReport } from './ui/brand-report';
 import { mountCompareTabs } from './ui/compare-tabs';
@@ -216,6 +218,9 @@ function applyStore(next: StoreData): boolean {
 }
 
 // ── 뷰 ────────────────────────────────────────────────
+const weekPair = pickWeekPair(dataSnapshots, snapshot.meta.weekStart);
+const fitView = mountFit(qs(document, '#fit'), snapshot, weekPair?.previous ?? null);
+
 const crossView = mountCrossTable(qs(document, '#cross-table-root'), snapshot, {
   onToggleFilter: (mine) => {
     state.filterMine = mine;
@@ -737,6 +742,7 @@ function render(): void {
   const model = activeModel();
   const question = activeQuestion();
   const questionFilterId = !model && question ? question.id : null;
+  fitView.update(footSpecOf(state.grade, state.measurement), sharedResult ? null : state.store.measurements.find(m => m.source === 'manual' || m.source === 'photo'));
   crossView.update({
     grade: state.grade,
     filterMine: state.filterMine,
@@ -857,11 +863,11 @@ qs(document, '[data-act="hero-demo"]').addEventListener('click', () => {
 });
 
 // 첫 화면의 '이 발견 한 줄 복사해 보내기' — 모바일이면 공유 창(Web Share), 아니면 클립보드 복사.
-const shareFindingBtn = qs(document, '[data-act="share-finding"]');
-shareFindingBtn.addEventListener('click', async () => {
+const shareFindingBtn = document.querySelector('[data-act="share-finding"]');
+shareFindingBtn?.addEventListener('click', async () => {
   const out = qs(document, '[data-out="shareFinding"]');
   const lines = qsa(document, '.hero-finding .finding-line').map((node) => (node.textContent ?? '').replace(/\s+/g, ' ').trim());
-  const text = buildFindingShareText(lines, window.location.href);
+  const text = buildFindingShareText(lines, SITE_URL);
   if (typeof navigator.share === 'function') {
     try {
       await navigator.share({ title: FINDING_SHARE_TITLE, text });
@@ -882,7 +888,9 @@ shareFindingBtn.addEventListener('click', async () => {
 });
 
 mountInsight(qs(document, '#insight-root'), snapshot);
-mountAiReport(qs(document, '#ai-report-root'), snapshot);
+const reportRoot = qs(document, '#ai-report-root');
+if (answerStatus(snapshot) === 'ok') mountAiReport(reportRoot, snapshot);
+else reportRoot.textContent = 'AI별 비교에 필요한 답변과 집계를 확인할 수 없어요.';
 mountBrandReport(qs(document, '#brand-report-root'), snapshot, {
   onSelectBrand: (brand) => {
     state.brandFilter = brand;
@@ -892,7 +900,6 @@ mountBrandReport(qs(document, '#brand-report-root'), snapshot, {
 });
 mountCompareTabs(qs(document, '#compare-root'));
 // 지난주 변화 — data/에 쌓인 주간 스냅샷에서 지금 측정 주의 바로 전 주를 찾아 자동 비교한다.
-const weekPair = pickWeekPair(dataSnapshots, snapshot.meta.weekStart);
 if (weekPair) {
   const weekDiff = diffWeeks(weekPair.previous, snapshot);
   mountWeekDiff(qs(document, '#week-diff-root'), weekDiff);

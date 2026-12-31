@@ -55,6 +55,10 @@ DOCS_COPY = {
     "mobile-390x844-14-slow-notice.png": "14-slow-notice.png",
     "mobile-390x844-15-week-diff.png": "15-week-diff.png",
     "mobile-390x844-16-brand-report.png": "16-brand-report.png",
+    "mobile-390x844-17-error-notice.png": "17-error-notice.png",
+    "mobile-390x844-18-fit.png": "18-fit.png",
+    "mobile-390x844-19-proof.png": "19-proof.png",
+    "mobile-390x844-20-question.png": "20-question.png",
     "card-export.png": "card-export.png",
     "desktop-1440x900-01-first.png": "desktop-01-first.png",
     "desktop-1440x900-02-insight.png": "desktop-02-insight.png",
@@ -120,6 +124,7 @@ DESKTOP_LAYOUT_JS = """
   });
   const title = rect('.hero-title');
   const finding = rect('.hero-finding');
+  const fit = rect('#fit');
   const cta = rect('.hero-cta');
   const example = rect('.hero-example');
   const jump = rect('.hero-jump');
@@ -136,6 +141,7 @@ DESKTOP_LAYOUT_JS = """
     buttonsNotStretched: btns.length >= 2 && btns.every((b) => b.height >= 36 && b.height < 120 && b.width >= 80),
     buttonsInViewport: btns.every((b) => b.left >= 0 && b.right <= vw + 1 && b.top >= 0 && b.bottom <= vh + 1),
     titleInView: !!title && title.top >= 0 && title.left >= 0 && title.right <= vw && title.height < 400,
+    fitInView: !!fit && fit.top >= 0 && fit.bottom <= vh + 1 && fit.left >= 0 && fit.right <= vw + 1,
     findingInView: !!finding && finding.top >= 0 && finding.left >= 0 && finding.right <= vw && finding.bottom <= vh + 1,
     ctaInView: !!cta && cta.top >= 0 && cta.left >= 0 && cta.right <= vw && cta.bottom <= vh + 1,
     exampleRightColumn: !!example && !!title && example.left >= title.right - 1 && example.right <= vw + 1 && example.width >= 280 && example.height >= 200,
@@ -176,7 +182,7 @@ def main() -> int:
         env["LD_LIBRARY_PATH"] = ld + (":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True, env=env)
+        browser = p.chromium.launch(headless=True, env=env, executable_path=os.environ.get("CHROMIUM_PATH"))
         context = browser.new_context(
             viewport={"width": 390, "height": 844},
             device_scale_factor=2,
@@ -212,6 +218,55 @@ def main() -> int:
 
         # 01 첫 화면 (히어로 + 인사이트 시작)
         page.screenshot(path=str(OUT / "mobile-390x844-01-first-screen.png"))
+
+        # 내 사이즈 대조 — 실측값은 주간 스냅샷별로 달라지므로 UI와 실제 막대·목록이 맞는지 검사한다.
+        fit = page.locator("#fit")
+        code = fit.get_by_label("남성 발볼 옵션")
+        size = fit.get_by_label("신발 사이즈")
+        official = fit.get_by_role("checkbox")
+        report["fit"] = {}
+        for width, mm, strict in [("2E", 270, False), ("2E", 270, True), ("4E", 270, False), ("2E", 320, False)]:
+            code.select_option(width)
+            size.select_option(str(mm))
+            official.set_checked(strict)
+            hits = fit.locator(".hit").count()
+            total = hits + fit.locator(".miss").count()
+            headline = fit.locator("h2").inner_text()
+            if total and f"{total}편 중 {hits}편" not in headline:
+                raise AssertionError(headline)
+            report["fit"][f"{width}-{mm}-{strict}"] = [total, hits, fit.locator("li strong").count()]
+        size.select_option("270")
+        fit.locator(".fit-week > summary").click()
+        fit.locator(".fit-more > summary").focus()
+        page.keyboard.press("Enter")
+        if not fit.locator(".fit-more").evaluate("node => node.open"):
+            raise AssertionError("키보드로 근거를 열지 못했어요")
+        page.keyboard.press("Tab")
+        fit.evaluate("node => node.scrollIntoView()")
+        page.screenshot(path=str(OUT / "mobile-390x844-18-fit.png"))
+        fit.locator(".fit-more").evaluate("node => node.scrollIntoView()")
+        page.screenshot(path=str(OUT / "mobile-390x844-19-proof.png"))
+        if fit.locator(".fit-copy").count():
+            fit.locator(".fit-copy").first.click()
+            fit.get_by_text("복사했어요", exact=True).first.wait_for(timeout=3000)
+        for width in (320, 360, 390, 430):
+            page.set_viewport_size({"width": width, "height": 844})
+            overflow = page.evaluate(OVERFLOW_JS)
+            if overflow["bad"] or overflow["scrollWidth"] > width:
+                raise AssertionError(overflow)
+        page.set_viewport_size({"width": 390, "height": 844})
+        carbon = fit.locator(".fit-questions details").filter(has_text="카본")
+        if carbon.count() == 1:
+            carbon.locator("summary").click()
+            carbon.evaluate("node => node.scrollIntoView()")
+            page.screenshot(path=str(OUT / "mobile-390x844-20-question.png"))
+            carbon.locator("summary").click()
+        fit.locator(".fit-share button").click()
+        public_link = page.evaluate("navigator.clipboard.readText()").split()[-1]
+        if not public_link.endswith("/widefit/?fit=2E-270#fit"):
+            raise AssertionError("비교 링크의 공개 조건이 잘못됐어요")
+        fit.locator(".fit-more > summary").click()
+        fit.locator(".fit-week > summary").click()
 
         # 06 인사이트 카드 (첫 흐름)
         page.evaluate("() => document.getElementById('insight-root').scrollIntoView({block: 'start'})")
@@ -575,6 +630,17 @@ def main() -> int:
         # 늦춘 snapshot-meta.json 요청이 끝나기 전에 컨텍스트를 닫으면 ERR_ABORTED가 실패 요청으로 잡힌다.
         spage.wait_for_timeout(800)
         sctx.close()
+
+        # 17 상태 조회 실패와 복구 — 첫 요청에만 503을 돌려준다.
+        error_page = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="ko-KR")
+        error_page.route("**/snapshot-meta.json*", lambda route: route.fulfill(status=503), times=1)
+        error_page.goto(base, wait_until="networkidle")
+        error_page.get_by_text("응답 503", exact=False).first.wait_for(timeout=4000)
+        error_page.screenshot(path=str(OUT / "mobile-390x844-17-error-notice.png"))
+        error_page.get_by_role("button", name="다시 확인", exact=True).click()
+        error_page.locator("#status-root").wait_for(state="hidden", timeout=4000)
+        report["recovered503"] = True
+        error_page.close()
 
         # 폭별 넘침 검사 (측정 후 상태: 교차표 필터 행이 있는 화면)
         overflows = {}

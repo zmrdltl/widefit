@@ -1651,7 +1651,7 @@ a {
   /* 넓은 화면 첫 화면: 왼쪽 열(순간·제목·뉴스 한 줄·버튼·단계 안내) + 오른쪽 372px 열(신발 상자 라벨).
      .hero 의 직계 자식을 왼쪽 열에 흘리고, .hero-example 만 오른쪽 열에 붙인다. */
   .hero {
-    padding: 34px 0 40px;
+    padding: 26px 0 40px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 372px;
     column-gap: 56px;
@@ -1671,7 +1671,7 @@ a {
   }
 
   .hero-title {
-    font-size: clamp(40px, 5.4vw, 68px);
+    font-size: clamp(40px, 4.6vw, 55px);
   }
 
   .width-key {
@@ -3870,12 +3870,80 @@ html.evidence-open body {
   }
 }
 
+/* 한 칸에 답변 한 편. 색과 함께 높이로 구별한다. */
+.fit {
+  border-top: 2px solid var(--ink);
+  padding: 12px 0 0;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.fit p { margin: 0 0 6px; }
+.fit h2 { font-size: clamp(22px, 5.9vw, 29px); letter-spacing: -.04em; line-height: 1.3; margin: 12px 0 3px; }
+.fit-cap, .fit-controls, .fit-legend, .fit-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.fit-cap { color: var(--accent-strong); font-weight: 760; margin: -12px 0 0; font-size: 13px; }
+.fit a, .fit-return, .fit-copy { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; }
+.fit-controls select, .fit-copy {
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--control);
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0 8px;
+}
+.fit-controls select { flex: 1 1 auto; max-width: 45%; }
+.fit-controls label { display: flex; align-items: center; min-height: 44px; gap: 5px; font-weight: 650; cursor: pointer; }
+.fit-controls input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+.fit-bars { display: flex; gap: 2px; align-items: end; height: 42px; margin: 14px 0 7px; }
+.fit-bars i { flex: 1; min-width: 0; border-bottom: 1px solid var(--ink-soft); }
+.fit-bars .hit { height: 100%; background: var(--accent); }
+.fit-bars .miss { height: 60%; background: var(--control); }
+.fit-bars .skip { height: 22%; background: var(--line-strong); }
+.fit-legend { font-weight: 650; font-size: 13px; color: var(--ink-soft); }
+.fit-legend b { color: var(--accent-strong); }
+.fit .fit-note, .fit small, .fit .fit-rule { display: block; color: var(--ink-soft); font-size: 13px; margin: 6px 0 12px; }
+.fit summary, .hero-finding summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 11px 0;
+  font-weight: 720;
+  font-size: 14px;
+}
+.fit summary::marker, .hero-finding summary::marker { color: var(--accent); }
+.fit-week, .fit-more, .fit-questions details { border-top: 1px solid var(--line-strong); }
+.fit-more > summary { color: var(--accent-strong); }
+.fit details[open] > summary { margin-bottom: 8px; }
+.fit-share { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-bottom: 8px; }
+.fit-share .fit-copy { margin: 0; background: var(--accent); color: var(--on-ink); border-color: var(--accent); }
+.fit ul { padding: 0; margin: 8px 0; list-style: none; }
+.fit li { border-top: 1px dashed var(--line-strong); padding: 12px 0; }
+.fit li strong { display: inline-block; font-size: 16px; }
+.fit-actions { justify-content: start; gap: 4px 14px; font-size: 13px; margin-top: 4px; }
+.fit-copy { text-decoration: none; margin-left: auto; }
+.fit-questions a { margin-right: 16px; }
+.fit-questions summary small { margin: 2px 0; }
+.fit-questions p { padding: 12px 0 2px; border-top: 1px solid var(--line); }
+.fit-return { font-size: 14px; font-weight: 720; }
+@media (max-width: 370px) {
+  .fit-controls { font-size: 13px; gap: 4px; }
+  .fit-controls select { padding: 0 2px; }
+}
+
 /* ── 첫 화면: 뉴스 한 줄 + 발볼 눈금 자 + 신발 상자 라벨 (2026-12-30 max loop) ───────── */
 .hero-finding {
   margin: 0 0 14px;
-  padding: 10px 0 2px 14px;
+  padding: 0;
   border: 0;
-  border-left: 3px solid var(--accent);
   border-top: 1px solid var(--ink);
   border-radius: 0;
   background: transparent;

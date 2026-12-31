@@ -1,0 +1,88 @@
+import { resolveOptionEvidence } from './page-meta.mjs';
+
+// AI가 무엇을 언급했는지와 그 옵션의 사이즈를 누가 기록했는지는 별개다.
+// 첫 HTML과 브라우저가 같은 분모를 쓰고, 누락·불일치가 있으면 집계를 내리지 않는다.
+export function panelStatus({ models, panel }) {
+  if (!Array.isArray(models) || !models.length) return 'no-data';
+  if (!models.some(m => m.aiCount != null || m.aiTotal != null)) return 'no-data';
+  const ids = new Set((panel ?? []).map(p => p.id));
+  if (!ids.size || ids.size !== panel.length || [...ids].some(id => typeof id !== 'string' || !id.trim())) return 'inconsistent';
+  for (const m of models) {
+    if (m.aiTotal !== ids.size) return 'inconsistent';
+    if (m.aiCount != null && (!Number.isInteger(m.aiCount) || m.aiCount < 0 || m.aiCount > ids.size)) return 'inconsistent';
+  }
+  if (!models.some(m => m.aiCount > 0)) return 'no-data';
+  return models.every(m => m.aiCount > 0) ? 'ok' : 'inconsistent';
+}
+
+export function answerStatus(snap) {
+  const status = panelStatus(snap);
+  if (status !== 'ok') return status;
+  const { panel, questions, answers, models, stats } = snap;
+  if (!answers?.length || !questions?.length) return 'no-data';
+  const shoe = questions.filter(q => q.role === 'shoe');
+  const groups = new Map(shoe.map(q => [q.id, new Set()]));
+  const votes = new Map(models.map(m => [m.entitySlug, new Set()]));
+  if (groups.size !== shoe.length || votes.size !== models.length || new Set(models.map(m => m.id)).size !== models.length ||
+      models.some(m => !m.entitySlug || !m.id) || stats?.shoeAnswers !== answers.length || stats.shoeQuestionCount !== shoe.length ||
+      !Number.isInteger(stats.minAiCount) || stats.minAiCount < 1 || models.some(m => m.aiCount < stats.minAiCount) ||
+      stats.shoeWideAny !== answers.filter(a => a.wideMention).length || stats.shoeWideGrade !== answers.filter(a => a.gradeMention).length)
+    return 'inconsistent';
+  for (const a of answers) {
+    const group = groups.get(a.questionId);
+    if (!group || group.has(a.aiId) || !panel.some(p => p.id === a.aiId) ||
+        typeof a.wideMention !== 'boolean' || typeof a.gradeMention !== 'boolean' ||
+        !Array.isArray(a.modelSlugs) || new Set(a.modelSlugs).size !== a.modelSlugs.length) return 'inconsistent';
+    group.add(a.aiId);
+    for (const slug of a.modelSlugs) {
+      if (!votes.has(slug)) return 'inconsistent';
+      votes.get(slug).add(a.aiId);
+    }
+  }
+  for (const q of shoe) {
+    if (groups.get(q.id).size !== panel.length || q.responsesTotal !== panel.length ||
+        q.wideMentionResponses !== answers.filter(a => a.questionId === q.id && a.wideMention).length) return 'inconsistent';
+  }
+  for (const m of models) {
+    const ids = votes.get(m.entitySlug);
+    if (ids.size !== m.aiCount || !Array.isArray(m.aiIds) || new Set(m.aiIds).size !== ids.size ||
+        m.aiIds.length !== ids.size || !m.aiIds.every(id => ids.has(id))) return 'inconsistent';
+  }
+  return 'ok';
+}
+
+// 2E 요청에 4E 대안이나 '와이드'라는 포괄 표기를 끼워 넣지 않는다.
+// 다른 성별·다른 폭·모델 공통 범위·과거 기록은 이 비교에서 모두 제외한다.
+export function answerFit(snap, code, mm, officialOnly = false) {
+  if (!['2E','4E'].includes(code) || !Number.isFinite(mm) || mm <= 0 || answerStatus(snap) !== 'ok') return null;
+  const matches = [];
+  for (const model of snap.models) {
+    const w = model.wide;
+    const range = w?.optionRanges?.[code];
+    if (!w?.verified || !w.options?.includes(code) || !Number.isFinite(range?.minMm) || !Number.isFinite(range?.maxMm) ||
+        range.minMm > mm || range.maxMm < mm) continue;
+    const record = resolveOptionEvidence(w, code, 'men');
+    if (!record.fromOptionEvidence || record.unavailable || !['official','retailer'].includes(record.tier) ||
+        (record.tier === 'official' ? !record.url?.startsWith('https://') : officialOnly)) continue;
+    matches.push({ model, range, record });
+  }
+  const rows = snap.answers.map(answer => ({
+    answer,
+    matches: matches.filter(hit => answer.modelSlugs.includes(hit.model.entitySlug)),
+  }));
+  const mentioned = rows.filter(row => row.answer.wideMention);
+  const hits = mentioned.filter(row => row.matches.length);
+  return { rows, matches, mentioned: mentioned.length, hits: hits.length };
+}
+
+export function fitHeadline(result) {
+  return result.mentioned
+    ? `발볼을 언급한 ${result.mentioned}편 중 ${result.hits}편`
+    : '발볼을 언급한 답변이 없어요';
+}
+
+export function fitChange(previous, current) {
+  if (!previous || !current) return null;
+  const difference = (a, b) => a.matches.filter(x => !b.matches.some(y => x.model.id === y.model.id));
+  return { entered: difference(current, previous), dropped: difference(previous, current) };
+}
