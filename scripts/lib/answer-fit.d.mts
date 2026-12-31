@@ -19,3 +19,12 @@ export function answerStatus(snap: Snapshot): Status;
 export function answerFit(snap: Snapshot, code: WidthCode, mm: number, officialOnly?: boolean): Fit | null;
 export function fitHeadline(result: Fit): string;
 export function fitChange(previous: Fit | null, current: Fit | null): { entered: Match[]; dropped: Match[] } | null;
+
+interface Slice { answers: number; hits: number; models: Match[] }
+export interface GradeComparison {
+  broad: Slice;
+  narrow: Slice;
+  missed: {hit: Match; answers: AnswerEvidence[]}[];
+}
+export function compareGradeFilter(result: Fit): GradeComparison;
+export function comparisonTitle(comparison: GradeComparison): string;

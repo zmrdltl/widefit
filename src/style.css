@@ -4470,3 +4470,28 @@ html.evidence-open body {
     white-space: normal;
   }
 }
+
+.fit-discovery { border-top: 1px solid var(--line-strong); }
+.fit-discovery > summary, .fit-delta b { color: var(--accent-strong); }
+.fit-switch { display: flex; margin-top: 12px; }
+.fit-switch button {
+  flex: 1 1 auto;
+  background: transparent;
+  color: var(--ink);
+  min-height: 44px;
+  border: 1px solid var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fit-switch button[aria-pressed=true] { color: var(--on-ink); background: var(--accent); }
+.fit-delta, .fit-trail { padding: 12px 0 6px; overflow-wrap: anywhere; }
+.fit-trail { border-top: 1px dashed var(--line-strong); }
+.fit-trail b { display: block; font-size: 18px; margin-bottom: 4px; }
+.fit-trail small { margin: 0 0 4px; }
+@media (min-width: 900px) {
+  .hero { padding-top: 14px; }
+  .hero-title { margin: 6px 0 8px; line-height: 1.08; }
+  .fit h2 { margin-top: 8px; }
+  .fit-bars { margin-top: 8px; height: 36px; }
+}

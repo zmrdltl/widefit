@@ -44,7 +44,7 @@ export function answerStatus(snap) {
   for (const a of answers) {
     const group = groups.get(a.questionId);
     if (!group || group.has(a.aiId) || !panel.some(p => p.id === a.aiId) ||
-        typeof a.wideMention !== 'boolean' || typeof a.gradeMention !== 'boolean' ||
+        typeof a.wideMention !== 'boolean' || typeof a.gradeMention !== 'boolean' || (a.gradeMention && !a.wideMention) ||
         !Array.isArray(a.modelSlugs) || new Set(a.modelSlugs).size !== a.modelSlugs.length) return 'inconsistent';
     group.add(a.aiId);
     for (const slug of a.modelSlugs) {
@@ -109,4 +109,30 @@ export function fitChange(previous, current) {
   if (!previous || !current) return null;
   const difference = (a, b) => a.matches.filter(x => !b.matches.some(y => x.model.id === y.model.id));
   return { entered: difference(current, previous), dropped: difference(previous, current) };
+}
+
+// 같은 답변에서 2E 또는 4E 표기를 요구할 때 사라지는 '모델'을 구한다.
+// 표기 없는 답변 하나가 사라져도, 표기 있는 다른 답변에 같은 모델이 남으면 제외한다.
+export function compareGradeFilter(result) {
+  const all = result.rows.filter(row => row.answer.wideMention);
+  const coded = all.filter(row => row.answer.gradeMention);
+  const summarize = rows => {
+    const ids = new Set(rows.flatMap(row => row.matches.map(hit => hit.model.id)));
+    return {
+      answers: rows.length, hits: rows.filter(row => row.matches.length > 0).length,
+      models: result.matches.filter(hit => ids.has(hit.model.id)),
+    };
+  };
+  const broad = summarize(all);
+  const narrow = summarize(coded);
+  const missed = broad.models.filter(hit => !narrow.models.some(x => x.model.id === hit.model.id))
+    .map(hit => ({ hit, answers: all.filter(row => row.matches.some(x => x.model.id === hit.model.id)).map(row => row.answer) }));
+  return { broad, narrow, missed };
+}
+
+export function comparisonTitle({broad, missed}) {
+  if (!broad.models.length) return '발볼을 언급한 답에서 일치 기록을 못 찾았어요';
+  return missed.length
+    ? `2E나 4E가 적힌 답만 보면 놓치는 모델 ${missed.length}개`
+    : '2E나 4E가 적힌 답만 봐도 같은 모델이 남아요';
 }

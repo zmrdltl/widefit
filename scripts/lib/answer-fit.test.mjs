@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { buildStaticPages } from '../build-static-pages.mjs';
 import { describe, expect, it } from 'vitest';
-import { answerFit, answerStatus, fitChange, fitHeadline, panelStatus } from './answer-fit.mjs';
+import { compareGradeFilter, comparisonTitle, answerFit, answerStatus, fitChange, fitHeadline, panelStatus } from './answer-fit.mjs';
 import { buildAnswerFitHtml, buildHeroFindingHtml, syncIndexHtmlMeta, writeSeoFiles } from '../write-seo-files.mjs';
 import { mountFit } from '../../src/ui/answer-fit.ts';
 import { readQuestionPage } from './question-coverage.mjs';
@@ -190,5 +190,42 @@ describe('질문 수집 완결성', () => {
     next.questions.push({...current.questions.find(q => q.role === 'gear'), id:'also-gear', slug:'also-gear'});
     next.meta.questionCoverage = {active: next.questions.map(q => q.id), retired: []};
     expect(decideRefresh(prior, next)).toMatchObject({changed: true});
+  });
+});
+
+describe('발볼을 언급한 답과 등급이 적힌 답 비교', () => {
+  it.each([
+    ['2E', 270, false, 7, 4, 2, 3, 1],
+    ['2E', 270, true, 6, 2, 1, 1, 1],
+    ['4E', 270, false, 4, 2, 1, 2, 0],
+    ['2E', 320, false, 0, 0, 0, 0, 0],
+  ])('%s %imm 제조사 한정 %s · 답변과 모델을 별개로 센다', (code, mm, strict, h, m, h2, m2, lost) => {
+    const comparison = compareGradeFilter(answerFit(current, code, mm, strict));
+    const { broad, narrow, missed } = comparison;
+    expect([broad.answers, broad.hits, broad.models.length]).toEqual([27, h, m]);
+    expect([narrow.answers, narrow.hits, narrow.models.length]).toEqual([6, h2, m2]);
+    expect(missed).toHaveLength(lost);
+    if (lost) {
+      expect(missed[0].hit.record.sku).toBe('1011C242.002');
+      expect(missed[0].answers).toHaveLength(4);
+      expect(missed[0].answers.every(a => a.wideMention && !a.gradeMention)).toBe(true);
+    } else expect(comparisonTitle(comparison)).not.toContain('놓치는 모델');
+  });
+
+  it('같은 모델이 다른 답에 남으면 제외하고 발볼 미언급 답에만 나온 모델도 제외한다', () => {
+    const r = answerFit(current, '2E', 270);
+    const [x, y] = r.matches;
+    const makeRow = (wideMention, gradeMention, hit) => ({answer:{wideMention, gradeMention}, matches:[hit]});
+    const c = compareGradeFilter({matches:[x,y], rows:[makeRow(true,false,x),makeRow(true,true,x),makeRow(false,false,y)]});
+    expect(c.missed).toEqual([]);
+    expect(c.broad.models).toEqual([x]);
+    expect(c.narrow.models).toEqual([x]);
+  });
+
+  it('등급 표기가 있지만 발볼 언급이 없는 모순은 집계 합계와 무관하게 보류한다', () => {
+    const snap = week(27);
+    snap.answers.find(a => a.gradeMention).wideMention = false;
+    snap.stats.shoeWideAny--;
+    expect(answerStatus(snap)).toBe('inconsistent');
   });
 });

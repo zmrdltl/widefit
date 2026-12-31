@@ -1,4 +1,4 @@
-import { answerFit, answerStatus, fitChange, fitHeadline, type Fit, type Match, type WidthCode } from '../../scripts/lib/answer-fit.mjs';
+import { compareGradeFilter, comparisonTitle, answerFit, answerStatus, fitChange, fitHeadline, type Fit, type Match, type WidthCode } from '../../scripts/lib/answer-fit.mjs';
 import { GENRANK_RUNNING_CATEGORY_URL, OPTION_TIER_LABELS, SITE_URL } from '../../scripts/lib/page-meta.mjs';
 import type { Snapshot } from '../data/types';
 import { classifyWidth, suggestShoeSizes } from '../lib/grade';
@@ -57,6 +57,51 @@ function questions(snap: Snapshot, result: Fit) {
     list.append(byQuestion);
   }
   return list;
+}
+
+function gradeComparison(snap: Snapshot, result: Fit, mm: number, narrowFirst: boolean) {
+  const comparison = compareGradeFilter(result);
+  const { broad, narrow, missed } = comparison;
+  const view = el('details', { class: 'fit-discovery' }, [
+    el('summary', {}, [comparisonTitle(comparison)]),
+    el('p', {}, ['같은 답변을 두 방식으로 골라 보세요. 폭 표기는 답변 전체에서 찾아요.']),
+  ]);
+  const all = el('button', { type: 'button' }, [`발볼 언급 ${broad.answers}편`]);
+  const coded = el('button', { type: 'button' }, [`2E 또는 4E 표기 ${narrow.answers}편`]);
+  const delta = el('div', { class: 'fit-delta', role: 'status' });
+  function show(strict: boolean) {
+    all.setAttribute('aria-pressed', String(!strict));
+    coded.setAttribute('aria-pressed', String(strict));
+    const slice = strict ? narrow : broad;
+    delta.replaceChildren(
+      el('b', {}, [`${slice.answers}편 중 ${slice.hits}편 일치 · 중복을 뺀 모델 ${slice.models.length}개`]),
+      el('p', {}, [slice.models.map(m => m.model.name).join(' · ') || '이 답변들에서 조건에 맞는 범위 기록을 찾지 못했어요.']),
+    );
+  }
+  all.onclick = () => show(false);
+  coded.onclick = () => show(true);
+  show(narrowFirst);
+  view.append(el('div', { class: 'fit-switch', role: 'group', 'aria-label': '답변 선택 기준' }, [all, coded]), delta);
+  if (!broad.models.length) view.append(el('small', {}, ['조사한 모델만 비교해요. 기록이 부족하거나 사이즈가 범위 밖이면 집계에서 빠져요.']));
+  for (const {hit: {model, record, range}, answers} of missed) {
+    const evidence = el('div', { class:'fit-trail' }, [
+      el('b', {}, [model.name]),
+      el('p', {}, [`발볼을 언급하며 이 모델을 든 ${answers.length}편에 2E나 4E 표기가 한 번도 없어요.`]),
+      el('p', {}, [`남성 ${record.option} 기록 ${range.minMm}–${range.maxMm}mm에 ${mm}mm가 들어가요.`]),
+      el('small', {}, [[record.sku, record.checkedAt && `${record.checkedAt} 확인`, '현재 재고 미확인'].filter(Boolean).join(' · ')]),
+      el('div', {class: 'fit-actions'}, [
+        record.url?.startsWith('https://') ? link(record.url, `${OPTION_TIER_LABELS[record.tier]} ↗`) : '판매처 기록 · 직접 링크 미확인',
+        link(model.url, 'GenRank 모델 ↗'),
+      ]),
+    ]);
+    for (const q of snap.questions) {
+      const names = answers.filter(a => a.questionId === q.id).map(a => snap.panel?.find(p => p.id === a.aiId)?.name ?? a.aiId);
+      if (names.length) evidence.append(link(q.url, `${q.text} ↗`), el('small', {}, [names.join(' · ')]));
+    }
+    view.append(evidence);
+  }
+  view.append(el('small', {}, ['폭 표기가 있어도 같은 모델을 가리킨다는 보장은 없어요. AI 답변과 별도로 조사한 폭·사이즈 기록을 대조했어요.']));
+  return view;
 }
 
 function changes(prev: Snapshot | null, now: Snapshot, before: Fit | null, after: Fit) {
@@ -120,12 +165,15 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
         el('span', {}, [`발볼 미언급 ${result.rows.length-result.mentioned}`]),
       ]),
     );
-    note.textContent = `한 칸은 AI 답변 한 편이에요. ${official.checked ? '제조사' : '제조사·판매처'}의 폭별 기록을 따로 대조했어요. 실시간 재고는 매장에 확인하세요.`;
-    const weekOpen = body.querySelector('details')?.open ?? false;
+    note.textContent = `전체 러닝화 질문 ${snap.stats!.shoeQuestionCount}개 · ${result.rows.length}편(한 칸에 한 편). ${official.checked ? '제조사' : '제조사·판매처'} 기록 기준 · 재고 미확인`;
+    const weekOpen = body.querySelector<HTMLDetailsElement>('.fit-week')?.open ?? false;
+    const old = body.querySelector<HTMLDetailsElement>('.fit-discovery');
+    const discovery = gradeComparison(snap, result, mm, old?.querySelector('button:last-child')?.getAttribute('aria-pressed') === 'true');
+    discovery.open = old?.open ?? false;
     const prior = prev ? answerFit(prev, width, mm, official.checked) : null;
     const week = changes(prev, snap, prior, result);
     if (week instanceof HTMLDetailsElement) week.open = weekOpen;
-    body.replaceChildren(week);
+    body.replaceChildren(discovery, week);
     const copy = el('button', { type: 'button', class: 'fit-copy' }, ['폭·사이즈와 비교 링크 복사']);
     const copyNote = el('span', {role:'status'});
     copy.onclick = async () => {

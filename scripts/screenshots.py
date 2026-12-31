@@ -59,6 +59,7 @@ DOCS_COPY = {
     "mobile-390x844-18-fit.png": "18-fit.png",
     "mobile-390x844-19-proof.png": "19-proof.png",
     "mobile-390x844-20-question.png": "20-question.png",
+    "mobile-390x844-21-discovery.png": "21-discovery.png",
     "card-export.png": "card-export.png",
     "desktop-1440x900-01-first.png": "desktop-01-first.png",
     "desktop-1440x900-02-insight.png": "desktop-02-insight.png",
@@ -236,6 +237,18 @@ def main() -> int:
                 raise AssertionError(headline)
             report["fit"][f"{width}-{mm}-{strict}"] = [total, hits, fit.locator("li strong").count()]
         size.select_option("270")
+        discovery = fit.locator(".fit-discovery")
+        discovery.locator("summary").click()
+        switch = discovery.get_by_role("button")
+        for index in [0, 1]:
+            switch.nth(index).click()
+            if switch.nth(index).get_attribute("aria-pressed") != "true" or switch.nth(1-index).get_attribute("aria-pressed") != "false":
+                raise AssertionError("답변 선택 상태가 맞지 않습니다")
+            if switch.nth(index).inner_text().split()[-1] != discovery.locator(".fit-delta b").inner_text().split()[0]:
+                raise AssertionError("답변 모수가 맞지 않습니다")
+        discovery.evaluate("node => node.scrollIntoView({behavior:'instant'})")
+        page.screenshot(path=str(OUT / "mobile-390x844-21-discovery.png"))
+        discovery.locator("summary").click()
         fit.locator(".fit-week > summary").click()
         fit.locator(".fit-more > summary").focus()
         page.keyboard.press("Enter")

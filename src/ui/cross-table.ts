@@ -126,7 +126,7 @@ export function crossEvidenceCounts(snapshot: Snapshot): WideOptionCounts {
 export function crossEvidenceNote(snapshot: Snapshot): string {
   const c = crossEvidenceCounts(snapshot);
   const l = evidenceLinkCounts(snapshot);
-  return `발볼 넓은 사이즈 근거(남성 기준): ${evidenceCountsText(c)}. 확인 못 함 ${c.unconfirmed}개는 검증 근거가 아니라 참고 링크예요. 링크 접속 상태: 정상 ${l.normal}개 · 스토어 운영 종료 안내 ${l.closed}개 · 접근 차단(403) ${l.blocked}개 · 응답 시간 초과 ${l.timeout}개. 링크 하나가 직접 입증하는 범위는 모델마다 따로 적었어요.`;
+  return `전체 ${snapshot.models.length}개 모델의 발볼 넓은 사이즈 근거(남성 기준): ${evidenceCountsText(c)}. 확인 못 함 ${c.unconfirmed}개는 검증 근거가 아니라 참고 링크예요. 링크 접속 상태: 정상 ${l.normal}개 · 스토어 운영 종료 안내 ${l.closed}개 · 접근 차단(403) ${l.blocked}개 · 응답 시간 초과 ${l.timeout}개. 링크 하나가 직접 입증하는 범위는 모델마다 따로 적었어요.`;
 }
 
 /** 모델 행 오른쪽 배지의 말 — 몇 번 추천됐는지만 짧게 보여 준다. */
@@ -596,7 +596,7 @@ export function mountCrossTable(
     // 발볼 필터 탭에서는 사이즈 범위 미확인 수만 말해, 뜻이 다른 두 숫자가 한 화면에 섞이지 않게 한다.
     const showWideSummary = !useFilter;
     wideSummaryEl.hidden = !showWideSummary;
-    wideSummaryEl.textContent = showWideSummary ? wideOptionSummary(snapshot.models, gradeInfo?.sex ?? 'men') : '';
+    wideSummaryEl.textContent = showWideSummary ? `현재 목록 ${total}개 모델 · ${wideOptionSummary(base, gradeInfo?.sex ?? 'men')}` : '';
 
     if (gradeInfo && result && result.womenWideUnverified) {
       noticeEl.hidden = false;

@@ -13,7 +13,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { answerFit, answerStatus, assertRenderableSnapshot, fitHeadline } from './lib/answer-fit.mjs';
+import { answerFit, answerStatus, assertRenderableSnapshot, compareGradeFilter, comparisonTitle, fitHeadline } from './lib/answer-fit.mjs';
 import {
   GENRANK_RUNNING_CATEGORY_URL,
   OPTION_TIER_LABELS,
@@ -314,8 +314,12 @@ export function buildAnswerFitHtml(snap) {
     ? '<p>답변과 AI 집계가 달라 비교를 보류했어요.</p>'
     : '<p>이번 주에 대조할 답변이 없어요.</p>';
   const link = `<a href="${GENRANK_RUNNING_CATEGORY_URL}">GenRank.com ↗</a>`;
-  return `<p>${escapeAttr(snap.meta.edition)} · ${link} · 러닝화 답변 ${result.rows.length}편</p>` +
-    `<h2>${fitHeadline(result)}</h2><p>남성 2E 270mm가 기록 범위에 든 모델을 하나 이상 언급한 답이에요. 제조사·판매처 자료를 따로 대조했어요. 재고는 매장에서 확인하세요.</p>` +
+  const comparison = compareGradeFilter(result);
+  const { broad, narrow, missed } = comparison;
+  const insight = `<p>${comparisonTitle(comparison)}. 발볼 관련 답변 ${broad.answers}편에서는 범위가 맞는 모델이 ${broad.models.length}개, 2E 또는 4E가 적힌 ${narrow.answers}편에서는 ${narrow.models.length}개예요.</p>` +
+    missed.map(({hit, answers}) => `<p><a href="${escapeAttr(hit.model.url)}">${escapeAttr(hit.model.name)}</a>을 언급한 발볼 관련 답변 ${answers.length}편에는 2E·4E 표기가 없어요. ${hit.record.url ? `<a href="${escapeAttr(hit.record.url)}">${OPTION_TIER_LABELS[hit.record.tier]} ↗</a>` : '직접 링크 미확인'}</p>`).join('');
+  return `<p>${escapeAttr(snap.meta.edition)} · ${link} · 전체 러닝화 질문 ${snap.stats.shoeQuestionCount}개 · 러닝화 답변 ${result.rows.length}편</p>` +
+    `<h2>${fitHeadline(result)}</h2><p>남성 2E 270mm가 기록 범위에 든 모델을 하나 이상 언급한 답이에요. 제조사·판매처 자료를 따로 대조했어요. 재고는 매장에서 확인하세요.</p>` + insight +
     `<ul>${result.matches.map(({model, range, record}) =>
       `<li><a href="${modelUrl(model.entitySlug)}">${escapeAttr(model.name)}</a> · ${range.minMm}–${range.maxMm}mm · ${OPTION_TIER_LABELS[record.tier]}</li>`
     ).join('')}</ul>`;
