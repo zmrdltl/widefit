@@ -2,7 +2,15 @@
 
 **내일 뛸 러닝화 주문하기 전날 밤, “이 신발 270mm에 2E도 있나?”** 카드 옆에 발을 두고 사진 한 장을 찍거나 직접 치수를 넣어 보세요. 발볼에 맞는 후보를 골라 매장에서 보여 줄 질문을 만들어요.
 
-[한치수 열기](https://zmrdltl.github.io/widefit/) · [발 재기 시연](https://youtu.be/NBOwdLsorUw) · [저장소](https://github.com/zmrdltl/widefit) · MIT
+[한치수 열기](https://zmrdltl.github.io/widefit/) · [새 비교 시연 34초](https://zmrdltl.github.io/widefit/fit-53.mp4) · [발 재기 시연](https://youtu.be/NBOwdLsorUw) · [저장소](https://github.com/zmrdltl/widefit) · MIT
+
+**‘2E’나 ‘4E’가 적힌 답만 보면 놓치는 신발이 있어요.** [남성 2E 270mm](https://zmrdltl.github.io/widefit/?fit=2E-270#fit)로 열고 [답변을 고르는 두 기준](docs/screenshots/21-discovery.png)을 번갈아 눌러 보세요. 2026-53주에 발볼을 언급한 27편 중 7편에서 4개 모델을 찾았어요. 2E나 4E가 적힌 6편만 보면 2편에서 3개가 남아요.
+
+차이는 **ASICS Novablast 6** 한 모델이에요. 이 모델을 언급한 발볼 관련 답 4편 모두 폭 등급을 적지 않았어요. [제조사의 남성 2E 제품](https://www.asics.co.kr/p/22796)과 [12월 26일에 기록한 250~290mm 범위](data/wide-options.json)를 대조해야 270mm가 범위 안이라는 걸 알 수 있어요. 품번은 `1011C242.002`예요. 실제 재고와 꼭 맞는지는 매장에서 확인하세요.
+
+- [GenRank 질문과 AI별 발췌](data/genrank-2026-12-27.snapshot.json)에서 답변 전체의 폭 표기를 봐요. 그 표기가 특정 신발을 가리킨다고 가정하지 않아요. 다른 답에 같은 모델이 남으면 놓친 모델에서 빼요. [4E 270mm](https://zmrdltl.github.io/widefit/?fit=4E-270#fit)에서는 4편이 1편으로 줄어도 두 모델이 모두 남아요.
+- [53주 전수 검증](scripts/check-53.py) · 저장소 루트에서 `npm ci`, `npm run build` 후 Python Playwright와 Chromium으로 `python3 scripts/check-53.py`를 실행하세요. 116가지 조건의 모델·답변·누락 모델과 696건의 질문별 집계, 브랜드와 질문 페이지의 모수, 46개 주소의 제목·설명·대표 주소·공유 그림·없는 페이지 처리를 확인해요. 같은 주 배포본은 `--live`로 확인할 수 있어요.
+- [모바일 조작 영상 원본](public/fit-53.mp4) · 390px 너비에서 예시 값을 입력하고 답변 필터를 바꾼 뒤 질문을 복사하고 다시 방문하는 과정이에요. Playwright로 로컬 빌드를 조작하고 자막과 터치 위치를 표시해 FFmpeg로 인코딩했어요. 음성은 없어요.
 
 | 첫 화면 | 같은 사이즈로 두 주 비교 | 모델별 근거와 매장 질문 | 카본화 답변 대조 |
 |---|---|---|---|
@@ -27,7 +35,7 @@
 - **실행** `npm ci` → `npm run dev`. 검증은 `npm run typecheck`, `npm test`, `npm run build`, `npm run screenshots` 순서예요. 화면 검증에는 Python Playwright와 Chromium이 필요해요.
 - **주간 갱신** [월요일 09시 작업](.github/workflows/weekly-genrank-refresh.yml)이 [GenRank.com API v2](scripts/fetch-genrank.mjs)의 `GET /runs?language=ko&weeks=4`에서 최근 완료 주를 골라요. 같은 주면 수집을 멈춰요. 새로 받은 `GET /categories/products-sports-running/questions?limit=200`과 `GET /questions/{slug}/results?week=2026-12-27` 응답은 [검증 후 저장](scripts/weekly-refresh.mjs)해요. [질문 목록](scripts/lib/question-coverage.mjs)에 다음 페이지나 누락이 있거나 지난주 ID가 명시적 종료 없이 사라지면 기존 자료를 유지해요. API 키는 환경변수로만 읽어요.
 - **복구 확인** [빈 목록](src/ui/cross-table.ts) · [1.8초 지연](docs/screenshots/14-slow-notice.png) · [오프라인](docs/screenshots/10-offline-notice.png) · [HTTP 503](docs/screenshots/17-error-notice.png) · [다시 확인과 6초 시간 제한](src/ui/status.ts)
-- **화면 근거** 위 4장은 390×844 로컬 빌드 캡처예요. [1440×900 화면](docs/screenshots/desktop-01-first.png)에서는 라벨을 오른쪽에 놓았어요. 동영상은 기존 발 측정·매장 카드 시연이고 새 비교 기능은 위 링크에서 쓸 수 있어요. 실제 발 사진의 정확도와 실기기 검증은 남아 있어요. 여성용 넓은 폭은 자료 부족으로 추천을 보류해요.
+- **화면 근거** 위 4장은 390×844 로컬 빌드 캡처예요. [1440×900 화면](docs/screenshots/desktop-01-first.png)에서는 라벨을 오른쪽에 놓았어요. 유튜브 영상에는 발 측정과 매장 카드가, 새 영상에는 답변 비교와 재방문이 담겨 있어요. 실제 발 사진의 정확도와 실기기 검증은 남아 있어요. 여성용 넓은 폭은 자료 부족으로 추천을 보류해요.
 
 ## 측정과 비교의 기준
 
@@ -69,7 +77,7 @@
 - '발볼 언급'은 답변 원문에 '발볼·넓은 사이즈'가 나온 답, '2E·4E 폭 표기'는 2E 또는 4E가 나온 답의 수예요. '발볼 넓은 사람' 질문은 '신발 및 스니커즈' 카테고리에 따로 있어요.
 - (2026-53주 기준 예시) AI별로는 각 AI가 추천한 모델(분모) 중 **남성 발볼 넓은 사이즈(2E·와이드·4E·엑스트라 와이드 등) 근거가 확인된 모델(분자 — 제조사 공식·판매처 참고·과거 확인)**의 비율이 **최고 45%(5/11) ↔ 최저 0%(0/5)**로 갈려요(이름은 아래 'AI 성적표' 표에만 적어요).
 
-## 화면 — 최신 빌드 모바일 390px 4컷 (2026-53주 · 2026-12-31 로컬 캡처)
+## 화면 — 최신 빌드 모바일 390px 4컷 (2026-53주 · 2027-01-01 로컬 캡처)
 
 | 첫 화면 (390×844 로컬 빌드) | 측정 결과 (268mm · 107mm → 2E · 넓음) |
 |---|---|
@@ -206,11 +214,11 @@ npm run build                                                # 메타·sitemap·
 
 ## 테스트
 
-2026-12-31 로컬 빌드에서 Node 26.0.0으로 확인한 결과예요.
+2027-01-01 로컬 빌드에서 Node 26.0.0으로 확인한 결과예요.
 
 ```
 Test Files  34 passed (34)
-Tests       454 passed | 49 skipped (503)
+Tests       460 passed | 49 skipped (509)
 ```
 
 (2026-12-29 당시에는 32 files · 406 passed + 48 skipped(454)였어요.)
@@ -465,7 +473,7 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 
 ### 대표 스크린샷 (`docs/screenshots/` · 2026-53주 로컬 캡처)
 
-아래 파일은 **2026-53주(2026-12-27) 로컬 빌드 화면 캡처**예요(2026-12-31).
+아래 파일은 **2026-53주(2026-12-27) 로컬 빌드 화면 캡처**예요(2027-01-01).
 
 데스크톱 1440×900 대표 컷: `docs/screenshots/desktop-01-first.png` · `desktop-02-insight.png` · `desktop-03-cross-table.png` · `desktop-04-store-card.png` · `desktop-05-revisit.png`.
 모바일 대표 컷 경로: `docs/screenshots/06-insight.png` · `docs/screenshots/07-revisit.png` · `docs/screenshots/02-measure-demo.png` · `docs/screenshots/04-unspoken.png` · `docs/screenshots/12-evidence-drawer.png` · `docs/screenshots/14-slow-notice.png` · `docs/screenshots/16-brand-report.png`.
@@ -491,6 +499,7 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 | `18-fit.png` | 남성 2E 270mm 두 주 비교 |
 | `19-proof.png` | 사이즈 범위와 매장 문구 |
 | `20-question.png` | 카본화 질문과 답변별 발췌 |
+| `21-discovery.png` | 발볼 언급과 등급 표기를 비교해 찾은 모델 한 개와 근거 |
 | `card-export.png` | 매장 말하기 카드 PNG 파일 (1440×1454 · 268,930B · 개인화 한 줄 포함) |
 | `desktop-01-first.png` | 데스크톱 첫 화면 (1440×900) |
 | `desktop-02-insight.png` | 데스크톱 인사이트 2단 |
@@ -603,11 +612,11 @@ widefit/
 
 ## 8. 테스트
 
-2026-12-31 로컬 빌드에서 Node 26.0.0으로 확인한 결과예요.
+2027-01-01 로컬 빌드에서 Node 26.0.0으로 확인한 결과예요.
 
 ```
 Test Files  34 passed (34)
-Tests       454 passed | 49 skipped (503)
+Tests       460 passed | 49 skipped (509)
 ```
 
 (2026-12-29 당시에는 32 files · 406 passed + 48 skipped(454)였어요.)
