@@ -13,7 +13,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { answerFit, answerStatus, fitHeadline } from './lib/answer-fit.mjs';
+import { answerFit, answerStatus, assertRenderableSnapshot, fitHeadline } from './lib/answer-fit.mjs';
 import {
   GENRANK_RUNNING_CATEGORY_URL,
   OPTION_TIER_LABELS,
@@ -454,6 +454,8 @@ function replaceMarkedBlock(html, name, inner) {
  * 스냅샷이 새 주로 바뀌어도 index.html 메타만 낡는 일이 없게 prebuild에서 함께 돌린다.
  */
 export function syncIndexHtmlMeta(html, snap, prevSnap = null) {
+  assertRenderableSnapshot(snap);
+  if (prevSnap && answerStatus(prevSnap) !== 'ok') prevSnap = null;
   const desc = buildSiteDescription(snap);
   const esc = escapeAttr(desc);
   const m = snap.meta ?? {};
@@ -531,14 +533,14 @@ export function writeSeoFiles(root = ROOT) {
   } catch {
     prevSnap = null;
   }
+  const indexPath = path.join(root, 'index.html');
+  const indexHtml = readFileSync(indexPath, 'utf8');
+  const synced = syncIndexHtmlMeta(indexHtml, snap, prevSnap);
   const pub = path.join(root, 'public');
   mkdirSync(pub, { recursive: true });
   writeFileSync(path.join(pub, 'sitemap.xml'), buildSitemap(snap), 'utf8');
   writeFileSync(path.join(pub, 'robots.txt'), buildRobots(), 'utf8');
   writeFileSync(path.join(pub, 'snapshot-meta.json'), buildSnapshotMeta(snap), 'utf8');
-  const indexPath = path.join(root, 'index.html');
-  const indexHtml = readFileSync(indexPath, 'utf8');
-  const synced = syncIndexHtmlMeta(indexHtml, snap, prevSnap);
   if (synced !== indexHtml) writeFileSync(indexPath, synced, 'utf8');
   return {
     urls:

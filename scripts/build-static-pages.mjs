@@ -14,6 +14,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { assertRenderableSnapshot } from './lib/answer-fit.mjs';
 import { fileURLToPath } from 'node:url';
 import {
   BRAND_ALIASES,
@@ -459,6 +460,7 @@ export function buildStaticPages(distDir = DIST, snapshotPath = SNAPSHOT) {
     throw new Error('dist/index.html이 루트 기준 자산 경로(/widefit/assets/)를 쓰지 않아요 — vite base 설정을 확인해 주세요.');
   }
   const snapshot = JSON.parse(readFileSync(snapshotPath, 'utf8'));
+  assertRenderableSnapshot(snapshot);
   for (const dir of ['model', 'question', 'width', 'brand']) {
     const target = path.join(distDir, dir);
     if (existsSync(target)) rmSync(target, { recursive: true, force: true });

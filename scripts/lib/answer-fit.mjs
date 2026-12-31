@@ -64,6 +64,17 @@ export function answerStatus(snap) {
   return 'ok';
 }
 
+// 정적 빌드는 부분 집계를 내보내지 않는다. 디스크를 건드리기 전에 명시적으로 중단한다.
+// API 연결 전 데모는 별도로 표시한 샘플이며 패널·답변 원문이 없다.
+export function assertRenderableSnapshot(snap) {
+  const sample = snap?.meta?.mode === 'MOCK' && snap.meta.mockLabel &&
+    rowsOf(snap.models) && rowsOf(snap.questions) && snap.answers == null && snap.panel == null;
+  if (sample || (snap?.meta?.mode === 'LIVE' && answerStatus(snap) === 'ok')) return;
+  const error = new Error('답변과 AI 집계를 검증할 수 없어 정적 페이지 생성을 보류했어요.');
+  error.code = 'SNAPSHOT_INCONSISTENT';
+  throw error;
+}
+
 // 2E 요청에 4E 대안이나 '와이드'라는 포괄 표기를 끼워 넣지 않는다.
 // 다른 성별·다른 폭·모델 공통 범위·과거 기록은 이 비교에서 모두 제외한다.
 export function answerFit(snap, code, mm, officialOnly = false) {

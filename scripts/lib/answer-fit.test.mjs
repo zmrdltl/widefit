@@ -1,12 +1,16 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { buildStaticPages } from '../build-static-pages.mjs';
 import { describe, expect, it } from 'vitest';
 import { answerFit, answerStatus, fitChange, fitHeadline, panelStatus } from './answer-fit.mjs';
-import { buildAnswerFitHtml, buildHeroFindingHtml } from '../write-seo-files.mjs';
+import { buildAnswerFitHtml, buildHeroFindingHtml, syncIndexHtmlMeta, writeSeoFiles } from '../write-seo-files.mjs';
 import { mountFit } from '../../src/ui/answer-fit.ts';
 import { readQuestionPage } from './question-coverage.mjs';
 import { decideRefresh } from '../weekly-refresh.mjs';
 
 const week = day => JSON.parse(readFileSync(new URL(`../../data/genrank-2026-12-${day}.snapshot.json`, import.meta.url), 'utf8'));
+const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 const current = week(27);
 const prior = week(20);
 
@@ -36,6 +40,8 @@ describe('질문·답변·패널 연결 검증', () => {
   ])('%s일 때 첫 HTML과 동적 집계를 모두 보류하고 캐시를 지킨다', (_, corrupt) => {
     const bad = structuredClone(current);
     corrupt(bad);
+    expect(() => syncIndexHtmlMeta(html, bad, prior)).toThrow(
+      expect.objectContaining({code: 'SNAPSHOT_INCONSISTENT'}));
     expect(answerStatus(bad)).toBe('inconsistent');
     expect(answerFit(bad, '2E', 270)).toBeNull();
     expect(buildAnswerFitHtml(bad)).toContain('비교를 보류');
@@ -44,6 +50,27 @@ describe('질문·답변·패널 연결 검증', () => {
     mountFit(container, bad, prior).update();
     expect(container.textContent).toContain('비교를 보류');
     expect(decideRefresh(prior, bad)).toMatchObject({ changed: false, reason: 'candidate_invalid' });
+  });
+
+  it('잘못된 스냅샷은 첫 HTML, 사이트맵, 메타, 기존 상세 페이지를 건드리지 않는다', () => {
+    const root = mkdtempSync(join(tmpdir(), 'widefit-guard-'));
+    try {
+      for (const dir of ['src/data','public','dist/model']) mkdirSync(join(root, dir), {recursive: true});
+      const bad = structuredClone(current);
+      bad.answers[0] = null;
+      const input = join(root, 'src/data/snapshot.json');
+      writeFileSync(input, JSON.stringify(bad));
+      const files = { 'index.html': html, 'public/sitemap.xml':'sitemap', 'public/robots.txt':'robots',
+        'public/snapshot-meta.json':'meta', 'dist/index.html':'/widefit/assets/', 'dist/model/index.html':'last-good' };
+      for (const [name, text] of Object.entries(files)) writeFileSync(join(root, name), text);
+      for (const run of [() => writeSeoFiles(root), () => buildStaticPages(join(root,'dist'), input)]) {
+        expect(run).toThrow(expect.objectContaining({code:'SNAPSHOT_INCONSISTENT'}));
+        for (const [name, text] of Object.entries(files)) expect(readFileSync(join(root, name),'utf8')).toBe(text);
+      }
+      expect(syncIndexHtmlMeta(html, current, bad)).not.toContain('finding-prev');
+    } finally {
+      rmSync(root, {recursive: true, force: true});
+    }
   });
 
   it('추천 수가 모두 0이거나 기재되지 않은 경우를 별도로 구분한다', () => {

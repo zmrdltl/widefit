@@ -806,8 +806,8 @@ describe('첫 화면 정적 예시 결과·한 줄 발견 (2026-12-29)', () => {
   });
 
   it('buildHeroFindingHtml은 다른 주차·임의 스냅샷 값에서도 AI별 비율과 문구를 동적으로 다시 계산한다 [일반]', () => {
-    const week54 = {
-      meta: { ...(live.meta ?? {}), edition: '2026-54주', weekStart: '2027-01-03', methodologyVersion: '7.4' },
+    const sampleWeek = {
+      meta: { edition: '2027-1주', weekStart: '2027-01-03', methodologyVersion: '7.4' },
       stats: {
         ...live.stats,
         shoeQuestionCount: 5,
@@ -836,16 +836,18 @@ describe('첫 화면 정적 예시 결과·한 줄 발견 (2026-12-29)', () => {
     };
     // 가상의 주에도 응답 수, 질문 ID, 패널별 모델 수를 같은 원본에서 맞춘다.
     const shoe = Array.from({length: 15}, (_, i) => ({
-      ...week54.questions[0], id: `q-${i}`, responsesTotal: 2, wideMentionResponses: 2,
+      ...sampleWeek.questions[0], id: `q-${i}`, responsesTotal: 2, wideMentionResponses: 2,
     }));
-    const models = week54.models.map(m => ({ ...m, entitySlug: m.id, aiTotal: 2, aiCount: 1 }));
-    const answers = shoe.flatMap((q, i) => week54.panel.map(p => ({
+    const models = sampleWeek.models.map(m => ({ ...m, entitySlug: m.id, aiTotal: 2, aiCount: 1 }));
+    const answers = shoe.flatMap((q, i) => sampleWeek.panel.map(p => ({
       aiId: p.id, questionId: q.id, wideMention: true, gradeMention: i < 5,
       modelSlugs: models.filter(m => m.aiIds.includes(p.id)).map(m => m.id),
     })));
+    const questions = [...shoe, sampleWeek.questions[1]!];
     const out = buildHeroFindingHtml({
-      ...week54, models, answers, questions: [...shoe, week54.questions[1]],
-      stats: {...week54.stats, shoeQuestionCount: shoe.length, shoeWideAny: answers.length, minAiCount: 1},
+      ...sampleWeek, models, answers, questions,
+      meta: { ...sampleWeek.meta, questionCoverage: { active: questions.map(q => q.id), retired: [] } },
+      stats: {...sampleWeek.stats, shoeQuestionCount: shoe.length, shoeWideAny: answers.length, minAiCount: 1},
     } as unknown as Snapshot);
     expect(out).toContain("러닝화 질문 15개 중 '발볼'을 물은 질문은 0개예요");
     expect(out).toContain("'발볼 넓은 사람' 질문 답변 4편");

@@ -210,7 +210,7 @@ npm run build                                                # 메타·sitemap·
 
 ```
 Test Files  34 passed (34)
-Tests       453 passed | 49 skipped (502)
+Tests       454 passed | 49 skipped (503)
 ```
 
 (2026-12-29 당시에는 32 files · 406 passed + 48 skipped(454)였어요.)
@@ -607,7 +607,7 @@ widefit/
 
 ```
 Test Files  34 passed (34)
-Tests       453 passed | 49 skipped (502)
+Tests       454 passed | 49 skipped (503)
 ```
 
 (2026-12-29 당시에는 32 files · 406 passed + 48 skipped(454)였어요.)
