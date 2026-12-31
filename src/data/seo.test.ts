@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -754,7 +754,11 @@ describe('첫 화면 정적 예시 결과·한 줄 발견 (2026-12-29)', () => {
 
   it('첫 화면 한 줄 발견이 실제 데이터 대조(질문 0개·100% vs 17%·AI별 남성 발볼 넓은 사이즈(2E·와이드·4E 등) 근거 확인 비율 45%(5/11)↔0%(0/5))와 GenRank 원문 링크를 담고, AI 이름 나열·금지 문구가 없다 [일반]', () => {
     const block = html.match(/<!-- hero-finding:start -->([\s\S]*?)<!-- hero-finding:end -->/)?.[1] ?? '';
-    expect(block).toBe(buildHeroFindingHtml(live, prevLive));
+    const preceding = readdirSync(path.join(ROOT, 'data')).filter(name =>
+      /^genrank-\d{4}-\d{2}-\d{2}\.snapshot\.json$/.test(name) && name.slice(8,18) < live.meta.weekStart
+    ).sort().at(-1);
+    const before = preceding ? JSON.parse(readFileSync(path.join(ROOT, 'data', preceding), 'utf8')) : null;
+    expect(block).toBe(buildHeroFindingHtml(live, before));
     const s = live.stats!;
     expect(block).toContain(`러닝화 질문 ${s.shoeQuestionCount}개 중 '발볼'을 물은 질문은 0개`);
     expect(block).toContain(`'발볼 넓은 사람' 질문 답변 ${s.wideAnswers}편`);
@@ -768,10 +772,12 @@ describe('첫 화면 정적 예시 결과·한 줄 발견 (2026-12-29)', () => {
     expect(block).toContain(wideQ.url);
     expect(block).toContain('href="#question-facts"');
     expect(html).toContain('장바구니 결제 버튼 누르기 1분 전');
-    expect(block).toContain('2주 표본 — 2026-52주 5/36(13.9%) → 2026-53주 6/36(16.7%), 1건 증가, 표본 36편·2주라 추세 단정 불가');
-    expect(block).toContain('2주 표본 · 추세 아님');
-    expect(block).not.toContain('2주 연속');
-    expect(block).toContain("'발볼' 질문은 두 주 모두 0개");
+    const archived = JSON.parse(readFileSync(path.join(ROOT, 'data', 'genrank-2026-12-27.snapshot.json'), 'utf8'));
+    const example = buildHeroFindingHtml(archived, prevLive);
+    expect(example).toContain('2주 표본 — 2026-52주 5/36(13.9%) → 2026-53주 6/36(16.7%), 1건 증가, 표본 36편·2주라 추세 단정 불가');
+    expect(example).toContain('2주 표본 · 추세 아님');
+    expect(example).not.toContain('2주 연속');
+    expect(example).toContain("'발볼' 질문은 두 주 모두 0개");
     expect(block).toContain('data-act="share-finding"');
     // AI 이름 나열·금지 문구 0건
     for (const name of live.panel ?? []) expect(block).not.toContain(name.name);

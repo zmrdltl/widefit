@@ -16,6 +16,7 @@
  *   - GENRANK_API_KEY는 환경변수에서만 읽고 어디에도 출력하지 않는다(공개 API는 키 없이 401이라 키가 필요하다).
  *   - 빌드·테스트·커밋·배포는 워크플로가 이어서 한다. 테스트가 실패하면 main에는 커밋하지 않는다.
  */
+import { coversPreviousQuestions } from './lib/question-coverage.mjs';
 import { answerStatus } from './lib/answer-fit.mjs';
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -108,6 +109,8 @@ export function decideRefresh(currentSnapshot, candidateSnapshot) {
     return { changed: true, reason: 'no_current', currentWeek, candidateWeek };
   }
   if (isNewerWeek(currentWeek, candidateWeek)) {
+    if (currentSnapshot?.meta?.mode === 'LIVE' && !coversPreviousQuestions(currentSnapshot, candidateSnapshot))
+      return { changed: false, reason: 'candidate_invalid', detail: 'incomplete_questions', currentWeek, candidateWeek };
     return { changed: true, reason: 'newer', currentWeek, candidateWeek };
   }
   if (candidateWeek === currentWeek) {
@@ -292,6 +295,12 @@ function main() {
 
   const candidate = loaded.snapshot;
   const decision = decideRefresh(current, candidate);
+  if (!candidate.meta.questionCoverage || decision.reason === 'candidate_invalid') {
+    writeGithubOutput({ changed: 'false', reason: 'candidate_invalid', detail: decision.detail ?? 'coverage_missing' });
+    writeStepSummary('질문 목록이나 수집 근거가 불완전해 기존 스냅샷을 유지했어요.');
+    process.exitCode = 1;
+    return;
+  }
   if (!decision.changed) {
     writeGithubOutput({
       changed: 'false',

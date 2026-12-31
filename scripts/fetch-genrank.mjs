@@ -32,6 +32,7 @@ import {
   GenRankApiError,
   createGenRankClient,
 } from './lib/genrank-client.mjs';
+import { readQuestionPage } from './lib/question-coverage.mjs';
 import { limitsFor } from './lib/rate-limit.mjs';
 import { adaptToSnapshot, weekLabelFromStart } from './lib/adapt.mjs';
 
@@ -151,7 +152,8 @@ async function findWideQuestion(client, log) {
       log(`  · /categories/${c.key}/questions 실패: ${err.message}`);
       continue;
     }
-    const list = Array.isArray(qRes?.questions) ? qRes.questions : [];
+    if (Array.isArray(qRes?.questions) && qRes.questions.length === 0) continue;
+    const { active: list } = readQuestionPage(qRes);
     const hit =
       list.find((q) => q.slug === KNOWN_WIDE_SLUG && q.status !== 'retired') ??
       list.find((q) => q.status !== 'retired' && /발볼/.test(String(q.text ?? '')));
@@ -210,7 +212,7 @@ async function buildSnapshotFromRaw(raw, outDir) {
     }
   }
   const wideOptions = await loadWideOptions(outDir);
-  return adaptToSnapshot({
+  const result = adaptToSnapshot({
     weekStart,
     fetchedAt: raw?.meta?.fetchedAt ?? new Date().toISOString(),
     methodologyVersion: methodologyVersion ?? 'v?',
@@ -220,6 +222,8 @@ async function buildSnapshotFromRaw(raw, outDir) {
     resultsBySlug,
     wideOptions,
   });
+  if (raw.meta.questionCoverage) result.meta.questionCoverage = raw.meta.questionCoverage;
+  return result;
 }
 
 function printSummary(snapshot, snapshotPath, outDir) {
@@ -322,8 +326,8 @@ async function main() {
     language: 'ko',
     limit: 200,
   });
-  const runningQuestions = (Array.isArray(runningQRes?.questions) ? runningQRes.questions : [])
-    .filter((q) => q.status !== 'retired')
+  const { active, retired } = readQuestionPage(runningQRes);
+  const runningQuestions = active
     .map((q) => ({ slug: q.slug, text: q.text, rankScore: q.rank?.score ?? null }));
   console.log(`· 러닝화 질문 ${runningQuestions.length}개: ${runningQuestions.map((q) => q.text).join(' / ')}`);
 
@@ -375,6 +379,7 @@ async function main() {
       weekLabel: weekLabelFromStart(weekStart),
       fetchedAt,
       methodologyVersion: methodologyVersion ?? 'v?',
+      questionCoverage: { active: slugs, retired },
       runs: koRuns.map((r) => ({
         week_start: r.week_start,
         status: r.status,

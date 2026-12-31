@@ -25,7 +25,7 @@
 - **다시 방문하면** 이 브라우저의 지난 직접 측정값으로 두 주를 비교해요. 남성 2E 270mm 기록은 3개에서 4개로 바뀌었고 Brooks Adrenaline GTS가 추가됐어요. 2026-52주 (2026-12-20 기준)와 53주는 측정 기준도 7.2에서 7.3으로 바뀌었어요. 신상품·품절이나 추세로 해석하지 마세요.
 - **직접 확인** [제조사·판매처가 나오는 모델](https://zmrdltl.github.io/widefit/model/asics-novablast-6-2/) · [브랜드](https://zmrdltl.github.io/widefit/brand/asics/) · [질문](https://zmrdltl.github.io/widefit/question/sports-running-best-general/) · [발볼](https://zmrdltl.github.io/widefit/width/4e/) · [전체 주소](https://zmrdltl.github.io/widefit/sitemap.xml)
 - **실행** `npm ci` → `npm run dev`. 검증은 `npm run typecheck`, `npm test`, `npm run build`, `npm run screenshots` 순서예요. 화면 검증에는 Python Playwright와 Chromium이 필요해요.
-- **주간 갱신** [월요일 09시 작업](.github/workflows/weekly-genrank-refresh.yml)이 [GenRank.com API v2](scripts/fetch-genrank.mjs)의 `GET /runs?language=ko&weeks=4`에서 최근 완료 주를 골라요. 같은 주면 수집을 멈춰요. 새로 받은 `GET /categories/products-sports-running/questions?limit=200`과 `GET /questions/{slug}/results?week=2026-12-27` 응답은 [검증 후 저장](scripts/weekly-refresh.mjs)해요. API 키는 환경변수로만 읽어요.
+- **주간 갱신** [월요일 09시 작업](.github/workflows/weekly-genrank-refresh.yml)이 [GenRank.com API v2](scripts/fetch-genrank.mjs)의 `GET /runs?language=ko&weeks=4`에서 최근 완료 주를 골라요. 같은 주면 수집을 멈춰요. 새로 받은 `GET /categories/products-sports-running/questions?limit=200`과 `GET /questions/{slug}/results?week=2026-12-27` 응답은 [검증 후 저장](scripts/weekly-refresh.mjs)해요. [질문 목록](scripts/lib/question-coverage.mjs)에 다음 페이지나 누락이 있거나 지난주 ID가 명시적 종료 없이 사라지면 기존 자료를 유지해요. API 키는 환경변수로만 읽어요.
 - **복구 확인** [빈 목록](src/ui/cross-table.ts) · [1.8초 지연](docs/screenshots/14-slow-notice.png) · [오프라인](docs/screenshots/10-offline-notice.png) · [HTTP 503](docs/screenshots/17-error-notice.png) · [다시 확인과 6초 시간 제한](src/ui/status.ts)
 - **화면 근거** 위 4장은 390×844 로컬 빌드 캡처예요. [1440×900 화면](docs/screenshots/desktop-01-first.png)에서는 라벨을 오른쪽에 놓았어요. 동영상은 기존 발 측정·매장 카드 시연이고 새 비교 기능은 위 링크에서 쓸 수 있어요. 실제 발 사진의 정확도와 실기기 검증은 남아 있어요. 여성용 넓은 폭은 자료 부족으로 추천을 보류해요.
 
@@ -210,7 +210,7 @@ npm run build                                                # 메타·sitemap·
 
 ```
 Test Files  34 passed (34)
-Tests       436 passed | 49 skipped (485)
+Tests       453 passed | 49 skipped (502)
 ```
 
 (2026-12-29 당시에는 32 files · 406 passed + 48 skipped(454)였어요.)
@@ -607,7 +607,7 @@ widefit/
 
 ```
 Test Files  34 passed (34)
-Tests       436 passed | 49 skipped (485)
+Tests       453 passed | 49 skipped (502)
 ```
 
 (2026-12-29 당시에는 32 files · 406 passed + 48 skipped(454)였어요.)

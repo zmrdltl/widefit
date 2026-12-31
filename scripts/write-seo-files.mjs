@@ -322,6 +322,7 @@ export function buildAnswerFitHtml(snap) {
 }
 
 export function buildHeroFindingHtml(snap, prevSnap = null) {
+  if (answerStatus(snap) === 'inconsistent') return '<p>답변과 AI 집계가 달라 비교를 보류했어요.</p>';
   const stats = snap?.stats ?? {};
   const questions = Array.isArray(snap?.questions) ? snap.questions : [];
   const shoeQuestions = questions.filter((q) => (q.role ?? 'shoe') === 'shoe');

@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { answerFit, answerStatus, fitChange, fitHeadline, panelStatus } from './answer-fit.mjs';
 import { buildAnswerFitHtml, buildHeroFindingHtml } from '../write-seo-files.mjs';
+import { mountFit } from '../../src/ui/answer-fit.ts';
+import { readQuestionPage } from './question-coverage.mjs';
 import { decideRefresh } from '../weekly-refresh.mjs';
 
 const week = day => JSON.parse(readFileSync(new URL(`../../data/genrank-2026-12-${day}.snapshot.json`, import.meta.url), 'utf8'));
@@ -10,6 +12,13 @@ const prior = week(20);
 
 describe('질문·답변·패널 연결 검증', () => {
   it.each([
+    ['패널 객체', s => { s.panel = {}; }],
+    ['패널 null 행', s => { s.panel[0] = null; }],
+    ['모델 null 행', s => { s.models[0] = null; }],
+    ['답변 null 행', s => { s.answers[0] = null; }],
+    ['답변 객체', s => { s.answers = {}; }],
+    ['질문 null 행', s => { s.questions[0] = null; }],
+    ['질문 객체', s => { s.questions = {}; }],
     ['문자열', s => { s.models[0].aiCount = '6'; }],
     ['NaN', s => { s.models[1].aiCount = NaN; }],
     ['음수', s => { for (const m of s.models) m.aiCount = -1; }],
@@ -31,7 +40,10 @@ describe('질문·답변·패널 연결 검증', () => {
     expect(answerFit(bad, '2E', 270)).toBeNull();
     expect(buildAnswerFitHtml(bad)).toContain('비교를 보류');
     expect(buildHeroFindingHtml(bad)).not.toContain('AI별로는');
-    expect(decideRefresh(prior, bad)).toMatchObject({ changed: false, detail: 'incomplete_answers' });
+    const container = { textContent: '' };
+    mountFit(container, bad, prior).update();
+    expect(container.textContent).toContain('비교를 보류');
+    expect(decideRefresh(prior, bad)).toMatchObject({ changed: false, reason: 'candidate_invalid' });
   });
 
   it('추천 수가 모두 0이거나 기재되지 않은 경우를 별도로 구분한다', () => {
@@ -99,5 +111,57 @@ describe('폭별 사이즈 대조 · 2026-53주', () => {
     expect(before.matches).toHaveLength(3);
     expect(fitChange(before, now).entered.map(hit => hit.model.name)).toEqual(['Brooks Adrenaline GTS']);
     expect(fitChange(null, now)).toBeNull();
+  });
+});
+
+describe('질문 수집 완결성', () => {
+  it.each([
+    {total: 3}, {pagination: {total_count: 3}}, {has_more: true}, {meta: {next_cursor: 'page2'}},
+    {pagination: {offset: 2}}, {page: 2}, {total_pages: 2},
+  ])('뒷장 또는 누락이 있는 목록은 저장하지 않는다 %o', meta => {
+    expect(() => readQuestionPage({questions: [{slug:'a'},{slug:'b'}], ...meta})).toThrow();
+  });
+
+  it('총수가 없이 한도에 도달한 페이지와 중복도 보류한다', () => {
+    expect(() => readQuestionPage({questions: [{slug:'a'}]}, 1)).toThrow();
+    expect(() => readQuestionPage({questions: [{slug:'a'}, {slug:'a'}]})).toThrow();
+  });
+
+  it('질문과 모든 답변을 빼고 투표·통계를 다시 맞춰도 목록 증거와 직전 주로 잡아낸다', () => {
+    const next = structuredClone(current);
+    const id = next.questions.find(q => q.role === 'shoe').id;
+    next.questions = next.questions.filter(q => q.id !== id);
+    next.answers = next.answers.filter(a => a.questionId !== id);
+    for (const model of next.models) {
+      model.aiIds = [...new Set(next.answers.filter(a => a.modelSlugs.includes(model.entitySlug)).map(a => a.aiId))];
+      model.aiCount = model.aiIds.length;
+    }
+    next.models = next.models.filter(m => m.aiCount >= next.stats.minAiCount);
+    const keep = new Set(next.models.map(m => m.entitySlug));
+    for (const a of next.answers) a.modelSlugs = a.modelSlugs.filter(slug => keep.has(slug));
+    Object.assign(next.stats, {
+      shoeQuestionCount: next.stats.shoeQuestionCount - 1,
+      shoeAnswers: next.answers.length, shoeWideAny: next.answers.filter(a => a.wideMention).length,
+      shoeWideGrade: next.answers.filter(a => a.gradeMention).length,
+    });
+    expect(next.answers.length).toBe(30);
+    next.meta.questionCoverage = {active: current.questions.map(q => q.id), retired: []};
+    expect(answerStatus(next)).toBe('inconsistent');
+    expect(decideRefresh(prior, next).changed).toBe(false);
+    next.meta.questionCoverage.active = next.questions.map(q => q.id);
+    expect(answerStatus(next)).toBe('ok'); // 이 주의 내부 합계만 보면 정상이다.
+    expect(decideRefresh(prior, next)).toMatchObject({changed: false, detail:'incomplete_questions'});
+    delete next.meta.questionCoverage;
+    expect(decideRefresh(prior, next)).toMatchObject({changed: false, detail:'incomplete_questions'});
+    const { retired } = readQuestionPage({questions: [...next.questions, {slug: id, status: 'retired'}]});
+    next.meta.questionCoverage = {active: next.questions.map(q => q.id), retired};
+    expect(decideRefresh(prior, next)).toMatchObject({changed: true});
+  });
+
+  it('새로 들어온 질문과 기존 목록을 함께 받아들인다', () => {
+    const next = structuredClone(current);
+    next.questions.push({...current.questions.find(q => q.role === 'gear'), id:'also-gear', slug:'also-gear'});
+    next.meta.questionCoverage = {active: next.questions.map(q => q.id), retired: []};
+    expect(decideRefresh(prior, next)).toMatchObject({changed: true});
   });
 });

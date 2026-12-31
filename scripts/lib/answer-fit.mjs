@@ -2,11 +2,17 @@ import { resolveOptionEvidence } from './page-meta.mjs';
 
 // AI가 무엇을 언급했는지와 그 옵션의 사이즈를 누가 기록했는지는 별개다.
 // 첫 HTML과 브라우저가 같은 분모를 쓰고, 누락·불일치가 있으면 집계를 내리지 않는다.
-export function panelStatus({ models, panel }) {
-  if (!Array.isArray(models) || !models.length) return 'no-data';
+const isRow = v => v != null && typeof v === 'object' && !Array.isArray(v);
+const rowsOf = v => Array.isArray(v) && Array.from(v).every(isRow);
+const key = v => typeof v === 'string' && v.length > 0 && v === v.trim();
+
+export function panelStatus(snap) {
+  const { models, panel } = snap ?? {};
+  if (!rowsOf(models) || (panel != null && !rowsOf(panel))) return 'inconsistent';
+  if (!models.length) return 'no-data';
   if (!models.some(m => m.aiCount != null || m.aiTotal != null)) return 'no-data';
   const ids = new Set((panel ?? []).map(p => p.id));
-  if (!ids.size || ids.size !== panel.length || [...ids].some(id => typeof id !== 'string' || !id.trim())) return 'inconsistent';
+  if (!ids.size || ids.size !== panel.length || [...ids].some(id => !key(id))) return 'inconsistent';
   for (const m of models) {
     if (m.aiTotal !== ids.size) return 'inconsistent';
     if (m.aiCount != null && (!Number.isInteger(m.aiCount) || m.aiCount < 0 || m.aiCount > ids.size)) return 'inconsistent';
@@ -19,12 +25,19 @@ export function answerStatus(snap) {
   const status = panelStatus(snap);
   if (status !== 'ok') return status;
   const { panel, questions, answers, models, stats } = snap;
-  if (!answers?.length || !questions?.length) return 'no-data';
+  if (!rowsOf(answers) || !rowsOf(questions) || !isRow(stats) ||
+      questions.some(q => !key(q.id)) || new Set(questions.map(q => q.id)).size !== questions.length)
+    return 'inconsistent';
+  const expected = snap.meta?.questionCoverage?.active;
+  if (snap.meta?.questionCoverage !== undefined && (!Array.isArray(expected) ||
+      expected.length !== questions.length || new Set(expected).size !== expected.length ||
+      questions.some(q => !expected.includes(q.id)))) return 'inconsistent';
+  if (!answers.length || !questions.length) return 'no-data';
   const shoe = questions.filter(q => q.role === 'shoe');
   const groups = new Map(shoe.map(q => [q.id, new Set()]));
   const votes = new Map(models.map(m => [m.entitySlug, new Set()]));
   if (groups.size !== shoe.length || votes.size !== models.length || new Set(models.map(m => m.id)).size !== models.length ||
-      models.some(m => !m.entitySlug || !m.id) || stats?.shoeAnswers !== answers.length || stats.shoeQuestionCount !== shoe.length ||
+      models.some(m => !key(m.entitySlug) || !key(m.id)) || stats?.shoeAnswers !== answers.length || stats.shoeQuestionCount !== shoe.length ||
       !Number.isInteger(stats.minAiCount) || stats.minAiCount < 1 || models.some(m => m.aiCount < stats.minAiCount) ||
       stats.shoeWideAny !== answers.filter(a => a.wideMention).length || stats.shoeWideGrade !== answers.filter(a => a.gradeMention).length)
     return 'inconsistent';
@@ -59,7 +72,7 @@ export function answerFit(snap, code, mm, officialOnly = false) {
   for (const model of snap.models) {
     const w = model.wide;
     const range = w?.optionRanges?.[code];
-    if (!w?.verified || !w.options?.includes(code) || !Number.isFinite(range?.minMm) || !Number.isFinite(range?.maxMm) ||
+    if (w?.verified !== true || !Array.isArray(w.options) || !w.options.includes(code) || !Number.isFinite(range?.minMm) || !Number.isFinite(range?.maxMm) ||
         range.minMm > mm || range.maxMm < mm) continue;
     const record = resolveOptionEvidence(w, code, 'men');
     if (!record.fromOptionEvidence || record.unavailable || !['official','retailer'].includes(record.tier) ||
