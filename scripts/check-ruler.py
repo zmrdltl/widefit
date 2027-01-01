@@ -7,7 +7,7 @@ import re
 import struct
 import unicodedata
 import urllib.request
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit,quote
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from screenshots import serve_dist
@@ -37,6 +37,49 @@ def check_pages(base):
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
         list(pool.map(check,conditions))
     print('공유 주소와 그림',len(conditions))
+
+def check_detail_copy(browser,base,engine):
+    snap=json.loads((ROOT/'src/data/snapshot.json').read_text())
+    slug=next((m['entitySlug'] for m in snap['models'] if m['entitySlug']=='아식스-노바블라스트5'),snap['models'][0]['entitySlug'])
+    model='model/'+quote(slug,safe='')+'/'
+    question='question/'+quote(snap['questions'][0]['slug'],safe='')+'/'
+    raw='len=268&width=107&gender=m'
+    fit='?fit=4E-265-official'
+    # 창 위치와 query 전체가 클립보드나 복사 실패 안내로 들어가지 않아야 한다.
+    cases=[
+        ('?'+raw+'&model='+quote(slug),model),
+        (model+fit+'&'+raw+'#private',model+fit),
+        (question+fit+'&'+raw,question+fit),
+        (question+'?fit=2E-272&'+raw,question),
+        (model+'?fit=2E-270&fit=4E-265&'+raw,model),
+    ]
+    for blocked in (False,True):
+        permissions=['clipboard-read','clipboard-write'] if engine=='chromium' and not blocked else []
+        page=browser.new_page(viewport={'width':320,'height':844},reduced_motion='reduce',locale='ko-KR',permissions=permissions)
+        page.set_default_timeout(10000)
+        if blocked:
+            page.add_init_script('''Object.defineProperty(navigator,'clipboard',{value:undefined});
+                document.execCommand=()=>false;''')
+        elif engine!='chromium':
+            page.add_init_script('''Object.defineProperty(navigator,'clipboard',{value:{
+                writeText:async s=>{window.copied=s},readText:async()=>window.copied
+            }});''')
+        for route,path in cases:
+            page.goto(base+route,wait_until='domcontentloaded')
+            button=page.locator('[data-act="route-share"]')
+            button.click()
+            status=page.locator('.route-status')
+            expected=PUBLIC+path
+            if blocked:
+                status.filter(has_text='복사가 막혔어요').wait_for()
+                assert status.inner_text().splitlines()[-1]==expected
+                assert '주소창' not in status.inner_text()
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            else:
+                status.filter(has_text='클립보드에 복사했어요').wait_for()
+                assert page.evaluate('navigator.clipboard.readText()')==expected
+        page.close()
+    print('일반 상세 복사·실패 안내 각각',len(cases),'건 통과', '실제 클립보드' if engine=='chromium' else '대체 클립보드')
 
 def verify(browser,base):
     page=browser.new_page(viewport={'width':390,'height':844},reduced_motion='reduce',locale='ko-KR')
@@ -75,6 +118,8 @@ def verify(browser,base):
     assert loc('.fit-controls input').is_checked()
     assert '2E 270mm' in loc('.fit-watch').inner_text()
     assert '4E 265mm' in page.title()
+    page.get_by_role('button',name='5mm 크게').click()
+    assert '공유받은 4E 265mm 제조사만' in loc('.fit-note').inner_text()
     visit('')
     assert '저장한 조건' in loc('.fit-cap').inner_text()
     loc('.fit-pin').click()
@@ -163,6 +208,7 @@ if __name__=='__main__':
         with sync_playwright() as pw:
             browser=getattr(pw,args.engine).launch(executable_path=os.environ.get('CHROMIUM_PATH') if args.engine=='chromium' else None)
             verify(browser,base)
+            check_detail_copy(browser,base,args.engine)
             browser.close()
     finally:
         if server:server.shutdown()

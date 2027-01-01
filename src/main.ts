@@ -25,7 +25,7 @@ import {
   type StoredMeasurement,
   type StorageLike,
 } from './lib/storage';
-import { homePath, parseRoute, replaceRoute, routeTitle, withSharedFit, type RouteState } from './lib/url-state';
+import { homePath, modelPagePath, questionPagePath, parseRoute, replaceRoute, routeTitle, withSharedFit, type RouteState } from './lib/url-state';
 import { buildShareUrl, parseShareParams, shouldAutoSaveMeasurement } from './lib/share-link';
 import { buildFindingShareText, FINDING_SHARE_TITLE } from './lib/share-finding';
 import { qs, qsa } from './ui/dom';
@@ -364,7 +364,15 @@ function renderRoutePanel(): void {
   const question = activeQuestion();
   const brand = activeBrand();
   const widthDef = activeWidthDef();
-  let statusMsg = '';
+  // 주소창에는 측정 결과를 별도로 공유한 원측정값이 있을 수 있다.
+  // 일반 상세 주소는 실제 데이터의 정적 경로와 검증된 공개 규격만으로 다시 만든다.
+  async function copyDetail(path: string, kind: '모델' | '질문') {
+    const clean = new URL(withSharedFit(path,location.href),SITE_URL).href;
+    const status = root.querySelector<HTMLElement>('[data-out="routeStatus"]');
+    const ok = await copyToClipboard(clean);
+    if (status) status.textContent = ok ? `이 ${kind} 주소를 클립보드에 복사했어요.`
+      : `복사가 막혔어요. 아래 주소를 선택해 복사해 주세요.\n${clean}`;
+  }
 
   // 브랜드·발볼 등급 랜딩 페이지: 빌드 때 넣어 둔 첫 HTML 요약을 그대로 둔다(같은 내용을 JS로 다시 그리지 않는다).
   if (!model && !question && (brand || widthDef)) return;
@@ -498,11 +506,7 @@ function renderRoutePanel(): void {
     shareBtn.className = 'btn btn-small';
     shareBtn.dataset.act = 'route-share';
     shareBtn.textContent = '이 모델 주소 복사';
-    shareBtn.addEventListener('click', async () => {
-      const ok = await copyToClipboard(window.location.href);
-      statusMsg = ok ? '이 모델 주소를 클립보드에 복사했어요.' : '복사가 막혔어요. 주소창의 주소를 복사해 주세요.';
-      updateRouteStatus();
-    });
+    shareBtn.addEventListener('click', () => copyDetail(modelPagePath(m.entitySlug ?? m.id), '모델'));
 
     const allLink = document.createElement('a');
     allLink.className = 'inline-link';
@@ -585,11 +589,7 @@ function renderRoutePanel(): void {
     shareBtn.className = 'btn btn-small';
     shareBtn.dataset.act = 'route-share';
     shareBtn.textContent = '이 질문 주소 복사';
-    shareBtn.addEventListener('click', async () => {
-      const ok = await copyToClipboard(window.location.href);
-      statusMsg = ok ? '이 질문 주소를 클립보드에 복사했어요.' : '복사가 막혔어요. 주소창의 주소를 복사해 주세요.';
-      updateRouteStatus();
-    });
+    shareBtn.addEventListener('click', () => copyDetail(questionPagePath(q.slug ?? q.id), '질문'));
 
     const allLink = document.createElement('a');
     allLink.className = 'inline-link';
@@ -612,11 +612,6 @@ function renderRoutePanel(): void {
     st.setAttribute('role', 'status');
     panel.append(st);
     return panel;
-  }
-
-  function updateRouteStatus(): void {
-    const st = root.querySelector<HTMLElement>('[data-out="routeStatus"]');
-    if (st) st.textContent = statusMsg;
   }
 
   if (model) {
