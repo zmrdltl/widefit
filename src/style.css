@@ -821,13 +821,42 @@ a {
   max-width: 100%;
 }
 
+/* 포커스는 기존 테두리 한 겹으로 표시하고 글자 위치를 유지한다. */
+.field-input input,
+.fit-controls select {
+  --field-edge: 1px;
+  border: var(--field-edge) solid var(--control);
+}
+
+.field-input input:focus,
+.fit-controls select:focus {
+  --field-edge: 3px;
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: none;
+}
+
+@media (forced-colors: active) {
+  .field-input input:focus,
+  .fit-controls select:focus { border-color: Highlight; }
+}
+
+.field-input input[type="number"] {
+  appearance: textfield;
+}
+
+.field-input input::-webkit-inner-spin-button,
+.field-input input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 .field-input input {
   flex: 1 1 auto;
   width: auto;
   min-width: 0;
   min-height: 48px;
-  padding: 8px 12px;
-  border: 1px solid var(--control);
+  padding: calc(9px - var(--field-edge)) calc(13px - var(--field-edge));
   border-radius: 4px;
   background: var(--surface);
   color: var(--ink);
@@ -3881,7 +3910,7 @@ html.evidence-open body {
 }
 .fit p { margin: 0 0 6px; }
 .fit h2 { font-size: clamp(22px, 5.9vw, 29px); letter-spacing: -.04em; line-height: 1.3; margin: 12px 0 3px; }
-.fit-cap, .fit-controls, .fit-legend, .fit-actions {
+.fit-cap, .fit-legend, .fit-actions {
   display: flex;
   gap: 6px;
   align-items: center;
@@ -3893,7 +3922,6 @@ html.evidence-open body {
 .fit-controls select, .fit-copy {
   color: var(--ink);
   background: var(--bg);
-  border: 1px solid var(--control);
   border-radius: var(--radius);
   font: inherit;
   font-weight: 700;
@@ -3901,7 +3929,29 @@ html.evidence-open body {
   min-height: 44px;
   padding: 0 8px;
 }
-.fit-controls select { flex: 1 1 auto; max-width: 45%; }
+.fit-copy { border: 1px solid var(--control); }
+.fit-controls {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: center;
+}
+.fit-controls select {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  width: 100%;
+  border-color: var(--ink);
+  font-size: 16px;
+  padding: 0 calc(28px - var(--field-edge)) 0 calc(10px - var(--field-edge));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1.5 5 5 5-5' fill='none' stroke='%23111318' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right calc(10px - var(--field-edge)) center;
+  background-size: 12px 8px;
+  background-repeat: no-repeat;
+}
+@media (forced-colors: active) {
+  .fit-controls select { appearance: auto; background-image: none; }
+}
 .fit-controls label { display: flex; align-items: center; min-height: 44px; gap: 5px; font-weight: 650; cursor: pointer; }
 .fit-controls input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
 .fit-bars { display: flex; gap: 2px; align-items: end; height: 42px; margin: 14px 0 7px; }
@@ -3936,7 +3986,11 @@ html.evidence-open body {
 .fit-return { font-size: 14px; font-weight: 720; }
 @media (max-width: 370px) {
   .fit-controls { font-size: 13px; gap: 4px; }
-  .fit-controls select { padding: 0 2px; }
+  .fit-controls select {
+    font-size: 14px;
+    padding: 0 calc(21px - var(--field-edge)) 0 calc(6px - var(--field-edge));
+    background-position: right calc(6px - var(--field-edge)) center;
+  }
 }
 
 /* ── 첫 화면: 뉴스 한 줄 + 발볼 눈금 자 + 신발 상자 라벨 (2026-12-30 max loop) ───────── */
@@ -4500,7 +4554,6 @@ html.evidence-open body {
 .masthead .hero { padding-top: 12px; }
 .hero .fit { border-top: 2px solid var(--ink); padding-top: 12px; }
 .hero .fit-cap { font-size: 13px; }
-.fit-controls select { border: 1.5px solid var(--ink); font-size: 16px; }
 .fit-discovery { background: #f0f5ff; }
 .fit-discovery > summary { padding: 12px; font-size: 15px; letter-spacing: -.02em; }
 .fit-discovery[open] { padding: 0 12px 8px; }
@@ -4514,7 +4567,6 @@ html.evidence-open body {
 .hero .hero-lede { margin: 8px 0 10px; font-size:14px; }
 @media (max-width: 370px) {
   .fit-discovery > summary { font-size: 14px; padding-inline: 8px; }
-  .fit-controls select { font-size: 14px; }
   .fit-pin { padding-inline: 9px; }
 }
 

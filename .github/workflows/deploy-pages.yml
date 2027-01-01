@@ -36,6 +36,14 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Check field borders and keyboard focus
+        run: |
+          python3 -m venv "$RUNNER_TEMP/field-qa"
+          source "$RUNNER_TEMP/field-qa/bin/activate"
+          python -m pip install playwright==1.62.0
+          python -m playwright install chromium --only-shell
+          python scripts/check-fields.py
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
