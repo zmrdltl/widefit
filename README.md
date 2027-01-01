@@ -20,7 +20,7 @@
 
 - [GenRank 질문과 AI별 발췌](data/genrank-2026-12-27.snapshot.json)에서 답변 전체의 폭 표기를 봐요. 그 표기가 특정 신발을 가리킨다고 가정하지 않아요. 다른 답에 같은 모델이 남으면 놓친 모델에서 빼요. [4E 270mm](https://zmrdltl.github.io/widefit/?fit=4E-270#fit)에서는 4편이 1편으로 줄어도 두 모델이 모두 남아요.
 - [53주 전수 검증](scripts/check-53.py) · 저장소 루트에서 `npm ci`, `npm run build` 후 Python Playwright와 Chromium으로 `python3 scripts/check-53.py`를 실행하세요. 116가지 조건의 모델·답변·누락 모델과 696건의 질문별 집계, 브랜드와 질문 페이지의 모수, 46개 주소의 제목·설명·대표 주소·공유 그림·없는 페이지 처리를 확인해요. 같은 주 배포본은 `--live`로 확인할 수 있어요.
-- [입력칸 표시 검사](scripts/check-fields.py) · 발볼 옵션, 신발 사이즈, 발 길이, 발볼은 선택해도 테두리가 항상 한 겹이에요. 배포 전에 Chromium으로 320~1440px의 다섯 화면 폭과 강제 색상 모드를 검사해요. 빌드 후 `python3 scripts/check-fields.py`를 실행하세요. 배포본은 `--live`, 다른 엔진은 `--engine webkit` 또는 `--engine firefox`로 검사해요.
+- [입력칸 표시 검사](scripts/check-fields.py) · 발볼 옵션, 신발 사이즈, 발 길이, 발볼은 선택해도 테두리가 항상 한 겹이에요. 배포 전에 Chromium으로 280~1440px의 여섯 화면 폭에서 기본·강제 색상 모드의 포커스와 글자 잘림을 검사해요. 빌드 후 `python3 scripts/check-fields.py`를 실행하세요. 배포본은 `--live`, 다른 엔진은 `--engine webkit` 또는 `--engine firefox`로 검사해요.
 - [모바일 조작 영상 원본](public/fit-watch.mp4) · 390px 너비에서 예시 값을 입력하고 답변 필터를 바꾼 뒤 질문을 복사하고 조건을 저장한 뒤 다시 방문하는 과정이에요. Playwright로 로컬 빌드를 조작하고 자막과 터치 위치를 표시해 FFmpeg로 인코딩했어요. 음성은 없어요.
 
 | 첫 화면 | 같은 사이즈로 두 주 비교 | 모델별 근거와 매장 질문 | 카본화 답변 대조 |
