@@ -389,7 +389,7 @@ describe('daysBetween · previousWeekLabel — 7일 간격과 측정 누락 구�
     const a = snapOf('2026-51주', '2026-12-13', [modelOf('a', 'A', 'B')]);
     const b = snapOf('2026-53주', '2026-12-27', [modelOf('a', 'A', 'B')]);
     expect(diffWeeks(a, b).dayGap).toBe(14);
-    expect(diffWeeks(b, snapOf('2026-54주', '2027-01-03', [modelOf('a', 'A', 'B')])).dayGap).toBe(7);
+    expect(diffWeeks(b, snapOf('2027-01주', '2027-01-03', [modelOf('a', 'A', 'B')])).dayGap).toBe(7);
   });
 
   it('두 주의 methodologyVersion을 담는다', () => {
