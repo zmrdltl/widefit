@@ -32,9 +32,9 @@ export interface RevisitCallbacks {
   onApplyMeasurement: (m: StoredMeasurement) => void;
   onSelectModel: (modelId: string) => void;
   onCopyCard: (text: string) => Promise<boolean>;
-  onRemoveCard: (id: string) => void;
-  onRemoveFavorite: (modelId: string) => void;
-  onClearAll: () => void;
+  onRemoveCard: (id: string) => boolean;
+  onRemoveFavorite: (modelId: string) => boolean;
+  onClearAll: () => boolean;
 }
 
 export interface RevisitView {
@@ -254,8 +254,11 @@ export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): Re
 
     // 이벤트 (다시 그릴 때마다 새 노드에 붙인다)
     root.querySelector('[data-act="clear-all"]')?.addEventListener('click', () => {
-      statusText = '이 기기에 저장한 기록을 모두 지웠어요.';
-      callbacks.onClearAll();
+      statusText = '';
+      if (!callbacks.onClearAll()) {
+        statusText = '기록을 지우지 못했어요. 이 브라우저의 저장 권한을 확인해 주세요.';
+        render(state);
+      }
     });
     for (const btn of Array.from(root.querySelectorAll<HTMLButtonElement>('[data-act="apply"]'))) {
       btn.addEventListener('click', () => {
@@ -273,13 +276,21 @@ export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): Re
     for (const btn of Array.from(root.querySelectorAll<HTMLButtonElement>('[data-act="fav-remove"]'))) {
       btn.addEventListener('click', () => {
         const id = btn.dataset.modelId;
-        if (id) callbacks.onRemoveFavorite(id);
+        statusText = '';
+        if (id && !callbacks.onRemoveFavorite(id)) {
+          statusText = '기록을 지우지 못했어요. 저장 권한을 확인해 주세요.';
+          render(state);
+        }
       });
     }
     for (const btn of Array.from(root.querySelectorAll<HTMLButtonElement>('[data-act="card-remove"]'))) {
       btn.addEventListener('click', () => {
         const id = btn.dataset.cardId;
-        if (id) callbacks.onRemoveCard(id);
+        statusText = '';
+        if (id && !callbacks.onRemoveCard(id)) {
+          statusText = '기록을 지우지 못했어요. 저장 권한을 확인해 주세요.';
+          render(state);
+        }
       });
     }
     for (const btn of Array.from(root.querySelectorAll<HTMLButtonElement>('[data-act="card-copy"]'))) {

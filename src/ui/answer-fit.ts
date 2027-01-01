@@ -247,7 +247,7 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
         : stored ? '지난 측정 · 남성' : '화면 측정값 · 남성';
       const key = [label, spec?.grade, spec?.sex, spec?.requestedSizeMm].join('/');
       if (last === key) {
-        if (!memory?.read() && basis.textContent === '저장한 조건 · 남성') basis.textContent = '직접 선택 · 남성';
+        if (memory?.read() !== condition() && basis.textContent === '저장한 조건 · 남성') basis.textContent = '직접 선택 · 남성';
         updatePin();
         return;
       }

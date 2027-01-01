@@ -14,7 +14,9 @@ import {
   removeCard,
   shouldReplaceSeen,
   toggleFavorite,
-  writeStore,
+  changeStore,
+  readLatestStore,
+  STORE_KEY,
   type MeasurementSource,
   type SeenDiff,
   type SeenSnapshot,
@@ -135,8 +137,9 @@ const state: AppState = {
 //    이때는 seen만 바꾸고 measurements·favorites·cards는 그대로 둔다(이미 본 스냅샷이므로 새 주 알림도 없다).
 //  - 오래된 캐시(older)·충돌(conflict)·형식 손상(invalid)이면 기존 기록을 보존한다.
 if (!sharedResult && shouldReplaceSeen(initialStore.seen, currentSeen)) {
-  state.store = { ...state.store, seen: currentSeen };
-  writeStore(state.store, storage);
+  state.store = changeStore(storage, latest =>
+    shouldReplaceSeen(latest.seen, currentSeen) ? { ...latest, seen: currentSeen } : latest,
+  ) ?? initialStore;
 }
 
 const MOCK_LABEL = mockLabelOf(snapshot);
@@ -207,26 +210,33 @@ if (state.route.modelSlug && activeModel()) {
 }
 
 // ── 상태 저장 ──────────────────────────────────────────
-/** localStorage에 실제로 썼는지 돌려준다 — 저장 실패 배지가 잘못 뜨지 않게 호출부가 결과를 본다. */
-function persist(): boolean {
-  return writeStore(state.store, storage);
+function applyStore(change: (latest: StoreData) => StoreData): boolean {
+  const next = changeStore(storage, change);
+  if (!next) return false;
+  state.store = next;
+  return true;
 }
 
-function applyStore(next: StoreData): boolean {
-  state.store = next;
-  return persist();
-}
+// storage는 다른 탭에서 발생한다. 지연된 이벤트도 현재 저장본을 다시 읽어 처리한다.
+window.addEventListener('storage', event => {
+  if (!storage || event.storageArea !== storage || (event.key !== STORE_KEY && event.key !== null)) return;
+  const latest = readLatestStore(storage);
+  if (!latest) return;
+  state.store = latest;
+  render();
+});
 
 // ── 뷰 ────────────────────────────────────────────────
 const weekPair = pickWeekPair(dataSnapshots, snapshot.meta.weekStart);
 const fitView = mountFit(qs(document, '#fit'), snapshot, weekPair?.previous ?? null, {
   read: () => state.store.watchFit,
   save: (watchFit) => {
-    const next = { ...state.store };
-    if (watchFit) next.watchFit = watchFit;
-    else delete next.watchFit;
-    if (!writeStore(next, storage)) return false;
-    state.store = next;
+    if (!applyStore(latest => {
+      const next = { ...latest };
+      if (watchFit) next.watchFit = watchFit;
+      else delete next.watchFit;
+      return next;
+    })) return false;
     render();
     return true;
   },
@@ -249,8 +259,9 @@ const crossView = mountCrossTable(qs(document, '#cross-table-root'), snapshot, {
     render();
   },
   onToggleFavorite: (modelId) => {
-    applyStore(toggleFavorite(state.store, modelId));
-    render();
+    const ok = applyStore(latest => toggleFavorite(latest, modelId));
+    if (ok) render();
+    return ok;
   },
   onClearBrand: () => {
     state.brandFilter = null;
@@ -674,17 +685,19 @@ const revisitView = mountRevisit(qs(document, '#revisit-root'), {
   },
   onCopyCard: (text) => copyToClipboard(text),
   onRemoveCard: (id) => {
-    applyStore(removeCard(state.store, id));
-    render();
+    const ok = applyStore(latest => removeCard(latest, id));
+    if (ok) render();
+    return ok;
   },
   onRemoveFavorite: (modelId) => {
-    applyStore(toggleFavorite(state.store, modelId));
-    render();
+    const ok = applyStore(latest => latest.favorites.includes(modelId) ? toggleFavorite(latest, modelId) : latest);
+    if (ok) render();
+    return ok;
   },
   onClearAll: () => {
-    state.store = { ...emptyStore(), seen: currentSeen };
-    persist();
+    if (!applyStore(latest => ({ ...emptyStore(), seen: latest.seen ?? currentSeen }))) return false;
     render();
+    return true;
   },
 });
 
@@ -703,13 +716,13 @@ async function shareResultLink(): Promise<boolean> {
 
 const storeView = mountStoreCard(qs(document, '#store-card-root'), snapshot, {
   onSave: (card) => {
-    const res = addCard(state.store, {
+    const ok = applyStore(latest => addCard(latest, {
       ...card,
       weekLabel: snapshot.meta.weekLabel,
       edition: snapshot.meta.edition,
-    });
-    applyStore(res.data);
-    render();
+    }).data);
+    if (ok) render();
+    return ok;
   },
   onShareLink: () => shareResultLink(),
 });
@@ -829,7 +842,7 @@ const measureView = mountMeasureView(qs(document, '#measure-root'), {
     // 측정 숫자만 이 기기에 저장하고, 지난 측정과 비교한다.
     // 공유 링크로 연 화면('shared')은 조회 전용이라 자동 저장하지 않는다 — '이 결과 내 기록에 저장'을 눌렀을 때만 저장한다.
     if (shouldAutoSaveMeasurement(mode)) {
-      const res = addMeasurement(state.store, {
+      const ok = applyStore(latest => addMeasurement(latest, {
         lengthMm: measurement.lengthMm,
         widthMm: measurement.widthMm,
         sex,
@@ -838,31 +851,24 @@ const measureView = mountMeasureView(qs(document, '#measure-root'), {
         source: modeToSource(mode, measurement),
         weekLabel: snapshot.meta.weekLabel,
         edition: snapshot.meta.edition,
-      });
-      if (res.data !== state.store) {
-        applyStore(res.data);
-        render();
-      }
+      }).data);
+      if (ok) render();
     }
   },
   onSaveShared: () => {
-    if (!state.measurement || !state.grade) return false;
-    const res = addMeasurement(state.store, {
-      lengthMm: state.measurement.lengthMm,
-      widthMm: state.measurement.widthMm,
-      sex: state.grade.sex,
-      gradeLabel: state.grade.label,
-      gradeCode: state.grade.gradeCode,
+    const { measurement, grade } = state;
+    if (!measurement || !grade) return false;
+    const ok = applyStore(latest => addMeasurement(latest, {
+      lengthMm: measurement.lengthMm,
+      widthMm: measurement.widthMm,
+      sex: grade.sex,
+      gradeLabel: grade.label,
+      gradeCode: grade.gradeCode,
       source: 'shared',
       weekLabel: snapshot.meta.weekLabel,
       edition: snapshot.meta.edition,
-    });
-    // 실제로 localStorage에 쓰였을 때만 성공(true)을 돌려준다 — 저장 실패인데 성공 배지가 뜨지 않게.
-    const ok = writeStore(res.data, storage);
-    if (ok) {
-      state.store = res.data;
-      render();
-    }
+    }).data);
+    if (ok) render();
     return ok;
   },
 });

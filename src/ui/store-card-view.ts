@@ -34,7 +34,7 @@ export interface StoreCardSaved {
 
 export interface StoreCardCallbacks {
   /** '이 카드 저장하기' — 이 기기(localStorage)에 카드 문구를 남긴다 */
-  onSave?: (card: StoreCardSaved) => void;
+  onSave?: (card: StoreCardSaved) => boolean;
   /** '결과 링크 복사' — 측정값·고른 모델이 담긴 링크를 클립보드에 복사한다. 성공하면 true */
   onShareLink?: () => Promise<boolean>;
 }
@@ -288,13 +288,19 @@ export function mountStoreCard(root: HTMLElement, snapshot: Snapshot, callbacks:
   saveBtn.addEventListener('click', () => {
     if (!current.ready) return;
     const model = lastInput.model;
-    callbacks.onSave?.({
+    const saved = callbacks.onSave?.({
       modelId: model?.id ?? null,
       modelName: model?.name ?? null,
       modelSlug: model?.entitySlug ?? null,
       say: current.say,
       text: current.plainText,
     });
+    if (!saved) {
+      saveBtn.textContent = SAVE_LABEL;
+      saveBtn.dataset.state = '';
+      out.copyStatus.textContent = '매장 카드를 저장하지 못했어요. 이 브라우저의 저장 공간을 확인해 주세요.';
+      return;
+    }
     saveBtn.textContent = SAVED_LABEL;
     saveBtn.dataset.state = 'saved';
     out.copyStatus.textContent = '매장 카드를 이 기기에 저장했어요. 다시 오면 "다시 오면 이어서"에서 꺼내 쓸 수 있어요.';

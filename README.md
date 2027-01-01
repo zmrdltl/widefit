@@ -6,11 +6,11 @@
 
 | 내 발볼로 고르는 AI 추천 러닝화 | 놓친 신발의 품번과 두 질문 | 저장한 4E 265mm로 다시 열기 |
 |---|---|---|
-| ![첫 화면에서 남성 2E·270mm와 제조사만 선택](docs/screenshots/01-first-screen.png) | ![답변 6편으로 좁히면 빠지는 신발 한 켤레](docs/screenshots/21-discovery.png) | ![같은 조건을 두 주에 대입](docs/screenshots/22-watch.png) |
+| ![남성 2E·270mm와 제조사·판매처 기록을 함께 본 첫 화면](docs/screenshots/01-first-screen.png) | ![답변 6편으로 좁히면 빠지는 신발 한 켤레](docs/screenshots/21-discovery.png) | ![같은 조건을 두 주에 대입](docs/screenshots/22-watch.png) |
 
 **390×844 화면**에서 좌우 여백은 18px이고 발볼과 신발 사이즈 입력은 위에서 245px 지점부터 높이 44px예요. [첫 화면의 신발과 눈금](index.html)은 SVG로 그렸고 Pretendard를 사용해요. 흰 바탕에 먹색(`#111318`) 제목, 코발트(`#1D4ED8`) 러닝화와 막대를 놓았어요. [막대 높이](src/style.css)는 일치 100%, 미확인 60%, 발볼 미언급 22%예요. 색을 구분하지 않아도 읽을 수 있게 아래에 수치도 적었어요. [1440×900](docs/screenshots/desktop-01-first.png)에서는 예시 라벨이 오른쪽에 있어요.
 
-[내 조건 저장](src/ui/answer-fit.ts)은 폭·신발 사이즈·제조사 필터만 이 브라우저에 기억해요. 공유 링크의 조건은 이번 화면에만 적용돼요. ‘이 조건으로 변경’을 눌러야 바뀌어요. ‘저장 해제’로 지울 수 있어요. 이전에 직접 잰 발 치수와 매장 카드는 별도 기록이에요.
+[내 조건 저장](src/ui/answer-fit.ts)은 폭·신발 사이즈·제조사 필터만 이 브라우저에 기억해요. 공유 링크의 조건은 이번 화면에만 적용돼요. ‘이 조건으로 변경’을 눌러야 바뀌어요. ‘저장 해제’로 지울 수 있어요. 이전에 직접 잰 발 치수와 매장 카드는 별도 기록이에요. [두 탭에서 번갈아 저장·삭제하고 쓰기 차단을 재현하는 검사](scripts/check-storage.py)는 빌드 후 `python3 scripts/check-storage.py`로 실행해요.
 
 [오류 처리 코드](src/ui/status.ts#L217-L303)에서 주차 확인이 [늦어질 때](docs/screenshots/14-slow-notice.png), [연결이 끊겼을 때](docs/screenshots/10-offline-notice.png), [응답이 503일 때](docs/screenshots/17-error-notice.png) 저장본과 안내를 함께 보여 줘요. `if (!res.ok)`에서 `showFailure`를 호출하며 ‘다시 확인’으로 복구할 수 있어요.
 
@@ -228,7 +228,7 @@ npm run build                                                # 메타·sitemap·
 
 ```
 Test Files  34 passed (34)
-Tests       471 passed | 49 skipped (520)
+Tests       474 passed | 49 skipped (523)
 ```
 
 (2026-12-29 당시에는 32 files · 406 passed + 48 skipped(454)였어요.)
@@ -627,7 +627,7 @@ widefit/
 
 ```
 Test Files  34 passed (34)
-Tests       471 passed | 49 skipped (520)
+Tests       474 passed | 49 skipped (523)
 ```
 
 (2026-12-29 당시에는 32 files · 406 passed + 48 skipped(454)였어요.)

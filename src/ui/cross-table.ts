@@ -58,7 +58,7 @@ export interface CrossTableState {
 export interface CrossTableCallbacks {
   onToggleFilter: (mine: boolean) => void;
   onSelect: (modelId: string) => void;
-  onToggleFavorite?: (modelId: string) => void;
+  onToggleFavorite?: (modelId: string) => boolean;
   /** 브랜드 필터를 해제해 전체 브랜드를 본다 */
   onClearBrand?: () => void;
 }
@@ -282,7 +282,10 @@ export function mountCrossTable(
     const fav = (ev.target as HTMLElement).closest<HTMLButtonElement>('.fav-btn');
     if (fav) {
       const favId = fav.dataset.modelId;
-      if (favId) callbacks.onToggleFavorite?.(favId);
+      if (favId && callbacks.onToggleFavorite?.(favId) === false) {
+        noticeEl.hidden = false;
+        noticeEl.textContent = '찜 목록을 변경하지 못했어요. 이 브라우저의 저장 권한을 확인해 주세요.';
+      }
       return;
     }
     const target = (ev.target as HTMLElement).closest<HTMLButtonElement>('.model-select');

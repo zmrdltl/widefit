@@ -115,17 +115,22 @@ function isSeen(v: unknown): v is SeenSnapshot {
 
 /** localStorage에 저장된 기록을 읽는다. 없거나 깨졌으면 빈 기록. */
 export function readStore(storage: StorageLike | null | undefined): StoreData {
-  if (!storage) return emptyStore();
+  return readLatestStore(storage) ?? emptyStore();
+}
+
+/** 쓰기 직전 읽기 실패와 정말로 빈 저장소를 구별한다. */
+export function readLatestStore(storage: StorageLike | null | undefined): StoreData | null {
+  if (!storage) return null;
   let raw: string | null = null;
   try {
     raw = storage.getItem(STORE_KEY);
   } catch {
-    return emptyStore();
+    return null;
   }
-  if (!raw) return emptyStore();
+  if (raw == null) return emptyStore();
   try {
     const parsed = JSON.parse(raw) as Partial<StoreData> | null;
-    if (!parsed || typeof parsed !== 'object') return emptyStore();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     const measurements = Array.isArray(parsed.measurements) ? parsed.measurements.filter(isMeasurement) : [];
     const cards = Array.isArray(parsed.cards) ? parsed.cards.filter(isCard) : [];
     const favorites = asStringArray(parsed.favorites);
@@ -148,8 +153,16 @@ export function readStore(storage: StorageLike | null | undefined): StoreData {
       seen,
     };
   } catch {
-    return emptyStore();
+    return null;
   }
+}
+
+// 다른 탭이 직전에 쓴 기록도 반영한다. 성공해야만 화면에 적용할 새 값을 반환한다.
+export function changeStore(storage: StorageLike | null | undefined, change: (latest: StoreData) => StoreData): StoreData | null {
+  const latest = readLatestStore(storage);
+  if (!latest) return null;
+  const next = change(latest);
+  return next === latest || writeStore(next, storage) ? next : null;
 }
 
 /** 기록을 저장한다. 저장 공간이 막혀 있으면 false. */

@@ -4,6 +4,7 @@ import {
   addCard,
   addMeasurement,
   clearStore,
+  changeStore,
   compareMeasurements,
   diffSeen,
   emptyStore,
@@ -497,5 +498,39 @@ describe('다음 방문에 쓸 폭과 사이즈', () => {
     const saved = read(value);
     expect(saved.watchFit).toBeUndefined();
     expect(saved.favorites).toEqual(['m1']);
+  });
+});
+
+describe('저장 동작마다 최신 기록을 다시 읽는다', () => {
+  it('찜과 조건을 번갈아 저장하고 조건을 해제해도 다른 기록을 그대로 둔다', () => {
+    const mem = new MemoryStorage();
+    changeStore(mem, s => toggleFavorite(s, 'first'));
+    changeStore(mem, s => ({...s, watchFit:'4E-265-official'}));
+    changeStore(mem, s => addMeasurement(s, measurementInput()).data);
+    changeStore(mem, s => toggleFavorite(s, 'second'));
+    expect(readStore(mem).watchFit).toBe('4E-265-official');
+    changeStore(mem, s => { const next = {...s}; delete next.watchFit; return next; });
+    expect(readStore(mem).watchFit).toBeUndefined();
+    expect(readStore(mem).favorites.sort()).toEqual(['first','second']);
+    expect(readStore(mem).measurements).toHaveLength(1);
+  });
+  it('쓰기 금지 상태에서 전체 삭제에 실패하면 기존 기록과 바이트를 보존한다', () => {
+    const mem = new MemoryStorage();
+    writeStore({...emptyStore(), watchFit:'2E-280'},mem);
+    const original = mem.getItem(STORE_KEY);
+    mem.setItem = () => { throw Error('blocked'); };
+    expect(changeStore(mem, () => emptyStore())).toBeNull();
+    expect(mem.getItem(STORE_KEY)).toBe(original);
+  });
+  it('읽기 오류와 손상된 기록을 빈 저장소로 덮지 않는다', () => {
+    const mem = new MemoryStorage();
+    mem.setItem(STORE_KEY, '{');
+    expect(changeStore(mem, s => toggleFavorite(s,'m1'))).toBeNull();
+    expect(mem.getItem(STORE_KEY)).toBe('{');
+    let writes = 0;
+    mem.getItem = () => { throw Error('blocked'); };
+    mem.setItem = () => { writes++; };
+    expect(changeStore(mem, s => toggleFavorite(s,'m1'))).toBeNull();
+    expect(writes).toBe(0);
   });
 });
