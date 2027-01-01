@@ -4,7 +4,7 @@ import type { Snapshot } from '../data/types';
 import { classifyWidth, suggestShoeSizes } from '../lib/grade';
 import { isPlausibleMeasurement } from '../lib/measure';
 import type { FootFitSpec } from '../lib/recommend';
-import type { StoredMeasurement } from '../lib/storage';
+import { validFitFilter, type StoredMeasurement } from '../lib/storage';
 import { SITE_BASE_PATH } from '../lib/url-state';
 import { el } from './dom';
 import { copyToClipboard } from './store-card-view';
@@ -63,7 +63,9 @@ function gradeComparison(snap: Snapshot, result: Fit, mm: number, narrowFirst: b
   const comparison = compareGradeFilter(result);
   const { broad, narrow, missed } = comparison;
   const view = el('details', { class: 'fit-discovery' }, [
-    el('summary', {}, [comparisonTitle(comparison)]),
+    el('summary', {}, [comparisonTitle(comparison),
+      ...(missed.length ? [el('span', {class:'fit-missing-name'}, [missed[0]!.hit.model.name + (missed.length > 1 ? ` 외 ${missed.length-1}개` : '')])] : []),
+    ]),
     el('p', {}, ['같은 답변을 두 방식으로 골라 보세요. 폭 표기는 답변 전체에서 찾아요.']),
   ]);
   const all = el('button', { type: 'button' }, [`발볼 언급 ${broad.answers}편`]);
@@ -121,7 +123,9 @@ function changes(prev: Snapshot | null, now: Snapshot, before: Fit | null, after
   ]);
 }
 
-export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | null) {
+type FitMemory = { read(): string | undefined; save(next?: string): boolean };
+
+export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | null, memory?: FitMemory) {
   const status = answerStatus(snap);
   if (status !== 'ok') {
     root.textContent = status === 'inconsistent'
@@ -135,7 +139,35 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
   for (let mm = 210; mm <= 350; mm += 5) size.add(new Option(`${mm}mm`, String(mm)));
   size.value = '270';
   const official = el('input', { type: 'checkbox' });
-  const preset = new URLSearchParams(location.search).get('fit')?.match(/^(2E|4E)-(\d{3})(-official)?$/);
+  const preset = new URLSearchParams(location.search).get('fit');
+  const pin = el('button', {type:'button', class:'fit-pin'});
+  const tip = el('span', {role:'status'});
+  const savedFilter = el('div', {class:'fit-watch'}, [pin, tip]);
+  function condition() {
+    return `${code.value}-${size.value}${official.checked ? '-official' : ''}`;
+  }
+  function formatCondition(saved: string) {
+    const [width, mm, strict] = saved.split('-');
+    return `${width} ${mm}mm${strict ? ' 제조사만' : ''}`;
+  }
+  function updatePin() {
+    const saved = memory?.read();
+    const same = saved === condition();
+    pin.textContent = same ? '저장 해제' : saved ? '이 조건으로 변경' : '내 조건 저장';
+    tip.textContent = !saved ? '다음 주에도 이 기기에서 바로 비교' : same
+      ? '이 기기에 저장됨 · 다음 방문 때 자동 비교'
+      : `저장된 조건 · ${formatCondition(saved)}`;
+  }
+  pin.onclick = () => {
+    const clear = memory?.read() === condition();
+    if (!memory?.save(clear ? undefined : condition())) {
+      tip.textContent = '저장 공간을 사용할 수 없어요. 변경되지 않았어요.';
+      return;
+    }
+    if (basis.textContent === '저장한 조건 · 남성') basis.textContent = '직접 선택 · 남성';
+    updatePin();
+    if (clear) tip.textContent = '저장한 조건을 지웠어요.';
+  };
   const basis = el('span');
   const live = el('div', { 'aria-live': 'polite', 'aria-atomic': 'true' });
   const body = el('div');
@@ -144,10 +176,11 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
   root.replaceChildren(
     el('div', { class: 'fit-cap' }, [basis, link(GENRANK_RUNNING_CATEGORY_URL, `${snap.meta.edition} · GenRank ↗`)]),
     el('div', { class: 'fit-controls' }, [code, size, el('label', {}, [official, '제조사만'])]),
-    live, note, body, detail,
+    live, note, body, detail, savedFilter,
   );
 
   function draw() {
+    updatePin();
     const width = code.value as WidthCode;
     const mm = Number(size.value);
     const result = answerFit(snap, width, mm, official.checked);
@@ -165,7 +198,7 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
         el('span', {}, [`발볼 미언급 ${result.rows.length-result.mentioned}`]),
       ]),
     );
-    note.textContent = `전체 러닝화 질문 ${snap.stats!.shoeQuestionCount}개 · ${result.rows.length}편(한 칸에 한 편). ${official.checked ? '제조사' : '제조사·판매처'} 기록 기준 · 재고 미확인`;
+    note.textContent = `전체 러닝화 질문 ${snap.stats!.shoeQuestionCount}개 · ${result.rows.length}편 · 한 칸에 한 편\n${official.checked ? '제조사' : '제조사·판매처'} 기록 기준 · 현재 재고 미확인`;
     const weekOpen = body.querySelector<HTMLDetailsElement>('.fit-week')?.open ?? false;
     const old = body.querySelector<HTMLDetailsElement>('.fit-discovery');
     const discovery = gradeComparison(snap, result, mm, old?.querySelector('button:last-child')?.getAttribute('aria-pressed') === 'true');
@@ -200,8 +233,7 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
     );
     if (!result.matches.length) proofList.append(el('li', {}, ['이 조건의 범위 기록을 못 찾았어요. ', el('a', {href:'#cross'}, ['다른 폭과 미확인 모델 보기'])]));
   }
-  code.onchange = size.onchange = () => { basis.textContent = '직접 선택 · 남성'; draw(); };
-  official.onchange = draw;
+  code.onchange = size.onchange = official.onchange = () => { basis.textContent = '직접 선택 · 남성'; draw(); };
   let last = '';
   return {
     update(current: FootFitSpec | null, saved?: StoredMeasurement | null) {
@@ -214,17 +246,24 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
       const label = !supported ? (spec ? '남성 예시 · 측정값 제외' : '사이즈 예시 · 남성')
         : stored ? '지난 측정 · 남성' : '화면 측정값 · 남성';
       const key = [label, spec?.grade, spec?.sex, spec?.requestedSizeMm].join('/');
-      if (last === key) return;
-      const useLink = !last && !current && preset && Array.from(size.options).some(o => o.value === preset[2]);
-      last = key;
-      if (useLink && preset) {
-        code.value = preset[1]!;
-        size.value = preset[2]!;
-        official.checked = Boolean(preset[3]);
-        basis.textContent = '공유 조건 · 남성';
+      if (last === key) {
+        if (!memory?.read() && basis.textContent === '저장한 조건 · 남성') basis.textContent = '직접 선택 · 남성';
+        updatePin();
+        return;
+      }
+      const useLink = validFitFilter(preset);
+      const initial = useLink ? preset : memory?.read();
+      if (!last && !current && validFitFilter(initial)) {
+        last = key;
+        const parts = initial.split('-');
+        code.value = parts[0]!;
+        size.value = parts[1]!;
+        official.checked = parts[2] === 'official';
+        basis.textContent = useLink ? '공유 조건 · 남성' : '저장한 조건 · 남성';
         draw();
         return;
       }
+      last = key;
       basis.textContent = label;
       code.value = supported && spec.grade === 'extraWide' ? '4E' : '2E';
       size.value = supported ? String(spec.requestedSizeMm) : '270';

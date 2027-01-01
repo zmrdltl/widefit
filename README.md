@@ -1,8 +1,18 @@
 # 한치수 (widefit)
 
-**내일 뛸 러닝화 주문하기 전날 밤, “이 신발 270mm에 2E도 있나?”** 카드 옆에 발을 두고 사진 한 장을 찍거나 직접 치수를 넣어 보세요. 발볼에 맞는 후보를 골라 매장에서 보여 줄 질문을 만들어요.
+**내일 뛸 러닝화 주문하기 전날 밤, 270mm에도 2E가 있을까요?** 발볼과 사이즈를 고르면 해당 규격의 기록이 있는 신발과 매장에 보낼 질문이 나와요. 첫 화면에서 조건을 저장하면 다음 주 같은 기기에서 바뀐 모델을 바로 볼 수 있어요.
 
-[한치수 열기](https://zmrdltl.github.io/widefit/) · [새 비교 시연 34초](https://zmrdltl.github.io/widefit/fit-53.mp4) · [발 재기 시연](https://youtu.be/NBOwdLsorUw) · [저장소](https://github.com/zmrdltl/widefit) · MIT
+[한치수 열기](https://zmrdltl.github.io/widefit/) · [비교와 저장 37초](https://zmrdltl.github.io/widefit/fit-watch.mp4) · [발 재기 시연](https://youtu.be/NBOwdLsorUw) · [저장소](https://github.com/zmrdltl/widefit) · MIT
+
+| 내 발볼로 고르는 AI 추천 러닝화 | 놓친 신발의 품번과 두 질문 | 저장한 4E 265mm로 다시 열기 |
+|---|---|---|
+| ![첫 화면에서 남성 2E·270mm와 제조사만 선택](docs/screenshots/01-first-screen.png) | ![답변 6편으로 좁히면 빠지는 신발 한 켤레](docs/screenshots/21-discovery.png) | ![같은 조건을 두 주에 대입](docs/screenshots/22-watch.png) |
+
+**390×844 화면**에서 좌우 여백은 18px이고 발볼과 신발 사이즈 입력은 위에서 245px 지점부터 높이 44px예요. [첫 화면의 신발과 눈금](index.html)은 SVG로 그렸고 Pretendard를 사용해요. 흰 바탕에 먹색(`#111318`) 제목, 코발트(`#1D4ED8`) 러닝화와 막대를 놓았어요. [막대 높이](src/style.css)는 일치 100%, 미확인 60%, 발볼 미언급 22%예요. 색을 구분하지 않아도 읽을 수 있게 아래에 수치도 적었어요. [1440×900](docs/screenshots/desktop-01-first.png)에서는 예시 라벨이 오른쪽에 있어요.
+
+[내 조건 저장](src/ui/answer-fit.ts)은 폭·신발 사이즈·제조사 필터만 이 브라우저에 기억해요. 공유 링크의 조건은 이번 화면에만 적용돼요. ‘이 조건으로 변경’을 눌러야 바뀌어요. ‘저장 해제’로 지울 수 있어요. 이전에 직접 잰 발 치수와 매장 카드는 별도 기록이에요.
+
+[오류 처리 코드](src/ui/status.ts#L217-L303)에서 주차 확인이 [늦어질 때](docs/screenshots/14-slow-notice.png), [연결이 끊겼을 때](docs/screenshots/10-offline-notice.png), [응답이 503일 때](docs/screenshots/17-error-notice.png) 저장본과 안내를 함께 보여 줘요. `if (!res.ok)`에서 `showFailure`를 호출하며 ‘다시 확인’으로 복구할 수 있어요.
 
 **‘2E’나 ‘4E’가 적힌 답만 보면 놓치는 신발이 있어요.** [남성 2E 270mm](https://zmrdltl.github.io/widefit/?fit=2E-270#fit)로 열고 [답변을 고르는 두 기준](docs/screenshots/21-discovery.png)을 번갈아 눌러 보세요. 2026-53주에 발볼을 언급한 27편 중 7편에서 4개 모델을 찾았어요. 2E나 4E가 적힌 6편만 보면 2편에서 3개가 남아요.
 
@@ -10,7 +20,7 @@
 
 - [GenRank 질문과 AI별 발췌](data/genrank-2026-12-27.snapshot.json)에서 답변 전체의 폭 표기를 봐요. 그 표기가 특정 신발을 가리킨다고 가정하지 않아요. 다른 답에 같은 모델이 남으면 놓친 모델에서 빼요. [4E 270mm](https://zmrdltl.github.io/widefit/?fit=4E-270#fit)에서는 4편이 1편으로 줄어도 두 모델이 모두 남아요.
 - [53주 전수 검증](scripts/check-53.py) · 저장소 루트에서 `npm ci`, `npm run build` 후 Python Playwright와 Chromium으로 `python3 scripts/check-53.py`를 실행하세요. 116가지 조건의 모델·답변·누락 모델과 696건의 질문별 집계, 브랜드와 질문 페이지의 모수, 46개 주소의 제목·설명·대표 주소·공유 그림·없는 페이지 처리를 확인해요. 같은 주 배포본은 `--live`로 확인할 수 있어요.
-- [모바일 조작 영상 원본](public/fit-53.mp4) · 390px 너비에서 예시 값을 입력하고 답변 필터를 바꾼 뒤 질문을 복사하고 다시 방문하는 과정이에요. Playwright로 로컬 빌드를 조작하고 자막과 터치 위치를 표시해 FFmpeg로 인코딩했어요. 음성은 없어요.
+- [모바일 조작 영상 원본](public/fit-watch.mp4) · 390px 너비에서 예시 값을 입력하고 답변 필터를 바꾼 뒤 질문을 복사하고 조건을 저장한 뒤 다시 방문하는 과정이에요. Playwright로 로컬 빌드를 조작하고 자막과 터치 위치를 표시해 FFmpeg로 인코딩했어요. 음성은 없어요.
 
 | 첫 화면 | 같은 사이즈로 두 주 비교 | 모델별 근거와 매장 질문 | 카본화 답변 대조 |
 |---|---|---|---|
@@ -30,7 +40,7 @@
 
 - [API 답변](data/genrank-2026-12-27.snapshot.json)에서 [질문 ID와 AI ID로 답변을 구분](scripts/lib/adapt.mjs)해요. AI 둘 이상이 언급한 모델 30개만 추적하고 별칭을 제외해요. 한 답에 모델이 여럿이어도 한 번만 세요.
 - [별도로 조사한 폭 기록](data/wide-options.json)은 모델에 연결한 뒤 [해당 성별·폭의 최소·최대 사이즈](scripts/lib/answer-fit.mjs)를 대조해요. 일반 ‘와이드’, 다른 폭, 종료·차단된 링크는 제외해요. 직접 링크가 없는 판매처 기록은 화면에 표시하고 ‘제조사만’으로 걸러 볼 수 있어요.
-- **다시 방문하면** 이 브라우저의 지난 직접 측정값으로 두 주를 비교해요. 남성 2E 270mm 기록은 3개에서 4개로 바뀌었고 Brooks Adrenaline GTS가 추가됐어요. 2026-52주 (2026-12-20 기준)와 53주는 측정 기준도 7.2에서 7.3으로 바뀌었어요. 신상품·품절이나 추세로 해석하지 마세요.
+- **다시 방문하면** 직접 저장한 조건을 우선 사용하고, 저장한 조건이 없다면 지난 직접 측정값으로 두 주를 비교해요. 남성 2E 270mm 기록은 3개에서 4개로 바뀌었고 Brooks Adrenaline GTS가 추가됐어요. 2026-52주 (2026-12-20 기준)와 53주는 측정 기준도 7.2에서 7.3으로 바뀌었어요. 신상품·품절이나 추세로 해석하지 마세요.
 - **직접 확인** [제조사·판매처가 나오는 모델](https://zmrdltl.github.io/widefit/model/asics-novablast-6-2/) · [브랜드](https://zmrdltl.github.io/widefit/brand/asics/) · [질문](https://zmrdltl.github.io/widefit/question/sports-running-best-general/) · [발볼](https://zmrdltl.github.io/widefit/width/4e/) · [전체 주소](https://zmrdltl.github.io/widefit/sitemap.xml)
 - **실행** `npm ci` → `npm run dev`. 검증은 `npm run typecheck`, `npm test`, `npm run build`, `npm run screenshots` 순서예요. 화면 검증에는 Python Playwright와 Chromium이 필요해요.
 - **주간 갱신** [월요일 09시 작업](.github/workflows/weekly-genrank-refresh.yml)이 [GenRank.com API v2](scripts/fetch-genrank.mjs)의 `GET /runs?language=ko&weeks=4`에서 최근 완료 주를 골라요. 같은 주면 수집을 멈춰요. 새로 받은 `GET /categories/products-sports-running/questions?limit=200`과 `GET /questions/{slug}/results?week=2026-12-27` 응답은 [검증 후 저장](scripts/weekly-refresh.mjs)해요. [질문 목록](scripts/lib/question-coverage.mjs)에 다음 페이지나 누락이 있거나 지난주 ID가 명시적 종료 없이 사라지면 기존 자료를 유지해요. API 키는 환경변수로만 읽어요.
@@ -218,7 +228,7 @@ npm run build                                                # 메타·sitemap·
 
 ```
 Test Files  34 passed (34)
-Tests       460 passed | 49 skipped (509)
+Tests       471 passed | 49 skipped (520)
 ```
 
 (2026-12-29 당시에는 32 files · 406 passed + 48 skipped(454)였어요.)
@@ -442,9 +452,9 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 
 ## 6. 핵심 3 — 화면과 디자인
 
-순서: **01 발 재기 → 02 내 발에 맞는 신발 → 03 구매 전 꼭 확인할 것 → 04 매장 말하기 카드 → AI 추천에 빠진 것 → 비교 카드(AI별 비교 | 브랜드별 비교 | 지난주 변화 전환 탭) → 다시 오면 이어서**. 첫 화면 바로 아래에서 발 재기와 데모 체험을 먼저 하고, 데이터 카드는 그 아래 근거로 둬요. 이전 빌드의 모바일 390×844 첫 방문 길이는 **8,566px(10.2화면)** — 이전 13,440px(15.9화면)에서 약 5.8화면 줄였어요(탭 통합 · 교차표 상위 4개 + `더 보기` · 셈 기준·출처 접기 · 첫 방문 다시 오기 한 줄 · 02 상단 풀이 한 줄).
+순서: **01 발 재기 → 02 내 발에 맞는 신발 → 03 구매 전 꼭 확인할 것 → 04 매장 말하기 카드 → AI 추천에 빠진 것 → 비교 카드(AI별 비교 | 브랜드별 비교 | 지난주 변화 전환 탭) → 다시 오면 이어서**. 첫 화면에서 폭과 신발 사이즈를 고르고, 폭을 모를 때 발 재기와 데모를 쓸 수 있어요. 이전 빌드의 모바일 390×844 첫 방문 길이는 **8,566px(10.2화면)** — 이전 13,440px(15.9화면)에서 약 5.8화면 줄였어요(탭 통합 · 교차표 상위 4개 + `더 보기` · 셈 기준·출처 접기 · 첫 방문 다시 오기 한 줄 · 02 상단 풀이 한 줄).
 
-- **디자인(2026-12-30 R3b 순백·코발트 블루)**: 순백 `#FFFFFF` 바탕 · 먹 `#111318` · 코발트 `#1D4ED8`(호버·진한 강조 `#1E40AF`) · 보조 표면 `#F4F6FA` · 선 `#E5E7EB` · 보조 글자 `#4B5563` · 강조 보조 `#E9F1FF` · 경고 배너 슬레이트 `#F1F5F9`/`#64748B`. Pretendard 가변 폰트 자체 호스팅, 큰 모서리 반경은 4px·알약 0개·그라데이션 0 · 유리 효과 0 · 이모지 0(실측: `qa-r3b-final/scripts/audit_design.py`). WCAG 2.1 AA 명도 대비는 390·1440·320px 각각 화면에 보이는 글자 790개와 503 배너 상태 792개를 전부 실측해 미달 0건(최저 6.05:1), 탭 대상 44px 미만 0건. 글자 12px 미만은 8개(인라인 SVG 라벨)뿐이에요. 새 디자인 캡처(`docs/screenshots/*`·`public/og/*`·`public/og-image.png`)는 같은 후보 로컬 빌드에서 다시 찍었어요(`scripts/screenshots.py`·`npm run og:pages`).
+- **이전 디자인 검증 기록(2026-12-30 R3b 순백·코발트 블루)**: 순백 `#FFFFFF` 바탕 · 먹 `#111318` · 코발트 `#1D4ED8`(호버·진한 강조 `#1E40AF`) · 보조 표면 `#F4F6FA` · 선 `#E5E7EB` · 보조 글자 `#4B5563` · 강조 보조 `#E9F1FF` · 경고 배너 슬레이트 `#F1F5F9`/`#64748B`. Pretendard 가변 폰트 자체 호스팅, 큰 모서리 반경은 4px·알약 0개·그라데이션 0 · 유리 효과 0 · 이모지 0(실측: `qa-r3b-final/scripts/audit_design.py`). WCAG 2.1 AA 명도 대비는 390·1440·320px 각각 화면에 보이는 글자 790개와 503 배너 상태 792개를 전부 실측해 미달 0건(최저 6.05:1), 탭 대상 44px 미만 0건. 글자 12px 미만은 8개(인라인 SVG 라벨)뿐이에요. 새 디자인 캡처(`docs/screenshots/*`·`public/og/*`·`public/og-image.png`)는 같은 후보 로컬 빌드에서 다시 찍었어요(`scripts/screenshots.py`·`npm run og:pages`).
 - **첫 화면** 발 재기와 데모를 먼저 두고, 버튼 바로 아래에서 남성 2E·4E와 사이즈를 바꿔 볼 수 있어요. 막대 하나는 답변 한 편이고 높이와 색으로 구분해요. 펼치면 두 주의 차이, 모델별 근거, 매장 질문 복사와 질문별 답변이 나와요.
 - **AI 추천에 빠진 것(`06-insight.png` 2026-53주 로컬 캡처)**: 답변 36편 중 발볼 언급 **27/36(75%)** vs 2E·4E 표기 **6/36(17%)** 막대 2개, 추천 **30개** = 제조사 공식 4 · 판매처 참고 3 · 과거 확인 1 · 확인 못 함 17 · 없음 5 누적 막대. 제목 바로 아래에 `2E = 넓음 · 4E = 아주 넓음 — 신발 회사 발볼 폭 표기예요.` 한 줄 풀이를 붙여요(같은 풀이가 02 상단 — 모델 행 배지보다 위 — 과 03 안내 문단에도 고정으로 있어요). 두 숫자(`발볼·넓은 사이즈를 말한 답`, `그중 2E·4E 폭 표기까지 말한 답`)를 누르면 그 숫자를 만든 실제 답변 목록(27편·6편)이 근거 드로어로 열려요. 출처 `GenRank.com`은 러닝화 카테고리로 바로 가는 링크예요.
 - **비교 카드 — `AI별 비교` | `브랜드별 비교` | `지난주 변화` 전환 탭**: AI별 발볼 추천 비교·브랜드별 비교·지난주 변화를 한 카드의 탭 3개로 묶어 한 번에 한 패널만 보여요(기본 `AI별 비교`, 탭 버튼은 `role=tab`·방향키 이동, 패널 ID `#ai-report-root`·`#brand-report-root`·`#week-diff-root`). 세 패널의 `출처: GenRank.com`은 실제 GenRank.com 러닝화 카테고리 클릭 링크예요.
@@ -500,6 +510,7 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 | `19-proof.png` | 사이즈 범위와 매장 문구 |
 | `20-question.png` | 카본화 질문과 답변별 발췌 |
 | `21-discovery.png` | 발볼 언급과 등급 표기를 비교해 찾은 모델 한 개와 근거 |
+| `22-watch.png` | 저장한 4E 265mm 제조사 조건으로 새로 열어 두 주 비교 |
 | `card-export.png` | 매장 말하기 카드 PNG 파일 (1440×1454 · 268,930B · 개인화 한 줄 포함) |
 | `desktop-01-first.png` | 데스크톱 첫 화면 (1440×900) |
 | `desktop-02-insight.png` | 데스크톱 인사이트 2단 |
@@ -515,7 +526,7 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 |---|---|
 | 콘솔 오류 / 페이지 오류 / 실패 요청 | **0 / 0 / 0** |
 | 가로 넘침 (320·360·390·430px 로컬 · 320~1440px 라이브) | **0건** (scrollWidth = innerWidth) |
-| 모바일 390×844 첫 방문 전체 길이 | **8,566px = 10.2화면** (이전 13,440px = 15.92화면) |
+| 모바일 390×844 첫 방문 전체 길이 | **12,855px = 15.2화면** (비교·저장 기능 포함) |
 | 폰트 | Pretendard 로드 확인 |
 | 데모 측정 | 268mm · 107mm · `2E · 넓음` · `발 길이 ±6mm · 발볼 ±5mm` |
 | 데모 착지 | `데모 사진으로 바로 해보기` → 발 재기 결과 readout top 12px (뷰포트 안) |
@@ -616,7 +627,7 @@ widefit/
 
 ```
 Test Files  34 passed (34)
-Tests       460 passed | 49 skipped (509)
+Tests       471 passed | 49 skipped (520)
 ```
 
 (2026-12-29 당시에는 32 files · 406 passed + 48 skipped(454)였어요.)

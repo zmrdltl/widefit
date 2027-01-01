@@ -4495,3 +4495,32 @@ html.evidence-open body {
   .fit h2 { margin-top: 8px; }
   .fit-bars { margin-top: 8px; height: 36px; }
 }
+
+/* 사이즈 선택을 첫 동작으로 둔다. 구분선과 실측 막대를 신발 상자 표기처럼 읽게 한다. */
+.masthead .hero { padding-top: 12px; }
+.hero .fit { border-top: 2px solid var(--ink); padding-top: 12px; }
+.hero .fit-cap { font-size: 13px; }
+.fit-controls select { border: 1.5px solid var(--ink); font-size: 16px; }
+.fit-discovery { background: #f0f5ff; }
+.fit-discovery > summary { padding: 12px; font-size: 15px; letter-spacing: -.02em; }
+.fit-discovery[open] { padding: 0 12px 8px; }
+.fit-discovery[open] > summary { padding-inline: 0; }
+.fit-discovery .fit-switch button:not([aria-pressed=true]) { background: var(--bg); }
+.fit-trail b { line-height: 1.25; }
+.fit-watch { display:flex; gap:10px; align-items:center; border-top:1px solid var(--ink); padding: 10px 0; }
+.fit-watch span { font-size: 13px; line-height: 1.4; color:var(--ink-soft); }
+.fit-pin { min-height:44px; background: var(--ink); color:white; font:inherit; font-weight:700; padding:0 14px; border:0; border-radius:4px; cursor:pointer; flex:none; }
+.fit-pin:hover { background:var(--accent-strong); }
+.hero .hero-lede { margin: 8px 0 10px; font-size:14px; }
+@media (max-width: 370px) {
+  .fit-discovery > summary { font-size: 14px; padding-inline: 8px; }
+  .fit-controls select { font-size: 14px; }
+  .fit-pin { padding-inline: 9px; }
+}
+
+.fit .fit-note { white-space: pre-line; }
+.fit-discovery .fit-missing-name { display:block; font-size: 19px; font-weight: 800; line-height: 1.35; padding-left: 15px; color: var(--ink); overflow-wrap:anywhere; }
+.fit-discovery[open] .fit-missing-name { display:none; }
+@media (max-width: 370px) {
+  .meta-strip .source-line { font-size:12px; letter-spacing:-.025em; }
+}

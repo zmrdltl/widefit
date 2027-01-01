@@ -219,7 +219,18 @@ function applyStore(next: StoreData): boolean {
 
 // ── 뷰 ────────────────────────────────────────────────
 const weekPair = pickWeekPair(dataSnapshots, snapshot.meta.weekStart);
-const fitView = mountFit(qs(document, '#fit'), snapshot, weekPair?.previous ?? null);
+const fitView = mountFit(qs(document, '#fit'), snapshot, weekPair?.previous ?? null, {
+  read: () => state.store.watchFit,
+  save: (watchFit) => {
+    const next = { ...state.store };
+    if (watchFit) next.watchFit = watchFit;
+    else delete next.watchFit;
+    if (!writeStore(next, storage)) return false;
+    state.store = next;
+    render();
+    return true;
+  },
+});
 
 const crossView = mountCrossTable(qs(document, '#cross-table-root'), snapshot, {
   onToggleFilter: (mine) => {

@@ -55,7 +55,17 @@ export interface SeenSnapshot {
   at: string;
 }
 
+// 사진이나 실측치 대신 사용자가 선택한 판매 규격만 보관한다.
+export function validFitFilter(v: unknown): v is string {
+  if (typeof v !== 'string') return false;
+  const match = /^(2E|4E)-(\d{3})(-official)?$/.exec(v);
+  if (!match) return false;
+  const mm = Number(match[2]);
+  return mm >= 210 && mm <= 350 && mm % 5 === 0;
+}
+
 export interface StoreData {
+  watchFit?: string;
   version: 1;
   measurements: StoredMeasurement[];
   favorites: string[];
@@ -131,6 +141,7 @@ export function readStore(storage: StorageLike | null | undefined): StoreData {
       : null;
     return {
       version: 1,
+      ...(validFitFilter(parsed.watchFit) ? { watchFit: parsed.watchFit } : {}),
       measurements: measurements.slice(0, MAX_MEASUREMENTS),
       favorites: [...new Set(favorites)],
       cards: cards.slice(0, MAX_CARDS),

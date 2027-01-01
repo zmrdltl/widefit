@@ -138,7 +138,7 @@ export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): Re
     ]);
 
     // ── 최근 측정 ───────────────────────────────────────────
-    const hasAny = store.measurements.length > 0 || store.favorites.length > 0 || store.cards.length > 0;
+    const hasAny = !!store.watchFit || store.measurements.length > 0 || store.favorites.length > 0 || store.cards.length > 0;
     // 첫 방문에 저장한 기록이 하나도 없으면 빈 카드 4장을 쌓지 않고 한 줄로 압축한다(모바일 길이 절약).
     // 새 주·충돌·구버전 안내가 있거나 저장한 기록이 생기면 아래 전체 카드 그리드를 그린다.
     if (!hasAny && !seenDiff.newWeek && !seenDiff.hasPrevious) {
@@ -148,7 +148,7 @@ export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): Re
             el('p', { class: 'overline' }, ['다시 오면 이어서']),
             el('h2', { id: 'revisit-title', class: 'revisit-title' }, ['지난 측정 · 찜한 모델 · 저장한 카드']),
             el('p', { class: 'revisit-sub' }, [
-              '사진은 저장하거나 보내지 않아요. 이 브라우저에 측정 숫자·찜·저장한 카드·비교용 모델 목록이 남아요.',
+              '사진은 저장하거나 보내지 않아요. 이 브라우저에 측정 숫자·선택해 저장한 조건·찜·매장 카드·비교용 모델 목록이 남아요.',
             ]),
             el('p', { class: 'revisit-line' }, [
               '아직 저장한 기록이 없어요. 발을 재면 숫자만 이 기기에 남아, 다음에 왔을 때 바로 이어 볼 수 있어요.',
@@ -244,7 +244,7 @@ export function mountRevisit(root: HTMLElement, callbacks: RevisitCallbacks): Re
           el('p', { class: 'overline' }, ['다시 오면 이어서']),
           el('h2', { id: 'revisit-title', class: 'revisit-title' }, ['지난 측정 · 찜한 모델 · 저장한 카드']),
           el('p', { class: 'revisit-sub' }, [
-            '사진은 저장하거나 보내지 않아요. 이 브라우저에 측정 숫자·찜·저장한 카드·비교용 모델 목록이 남아요.',
+            '사진은 저장하거나 보내지 않아요. 이 브라우저에 측정 숫자·선택해 저장한 조건·찜·매장 카드·비교용 모델 목록이 남아요.',
           ]),
         ]),
         el('div', { class: 'revisit-grid' }, [weekCard, measureCard, favCard, cardsCard]),

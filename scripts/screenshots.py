@@ -60,6 +60,7 @@ DOCS_COPY = {
     "mobile-390x844-19-proof.png": "19-proof.png",
     "mobile-390x844-20-question.png": "20-question.png",
     "mobile-390x844-21-discovery.png": "21-discovery.png",
+    "mobile-390x844-22-watch.png": "22-watch.png",
     "card-export.png": "card-export.png",
     "desktop-1440x900-01-first.png": "desktop-01-first.png",
     "desktop-1440x900-02-insight.png": "desktop-02-insight.png",
@@ -280,6 +281,38 @@ def main() -> int:
             raise AssertionError("비교 링크의 공개 조건이 잘못됐어요")
         fit.locator(".fit-more > summary").click()
         fit.locator(".fit-week > summary").click()
+
+        # 직접 고른 규격은 요청할 때만 저장하고 공유 링크로 덮어쓰지 않는다.
+        watch = page.context.new_page()
+        watch.goto(base, wait_until="networkidle")
+        watch_fit = watch.locator("#fit")
+        watch_fit.get_by_label("남성 발볼 옵션").select_option("4E")
+        watch_fit.get_by_label("신발 사이즈").select_option("265")
+        watch_fit.get_by_role("checkbox").check()
+        pin = watch_fit.locator(".fit-pin")
+        pin.click()
+        watch.reload(wait_until="networkidle")
+        assert watch_fit.locator(".fit-cap span").inner_text() == '저장한 조건 · 남성'
+        assert watch_fit.get_by_label("남성 발볼 옵션").input_value() == "4E"
+        assert watch_fit.get_by_label("신발 사이즈").input_value() == "265"
+        assert watch_fit.get_by_role("checkbox").is_checked()
+        watch_fit.locator(".fit-week summary").click()
+        watch_fit.evaluate("node => node.scrollIntoView({behavior:'instant'})")
+        watch.screenshot(path=str(OUT / "mobile-390x844-22-watch.png"))
+        watch.goto(base + "?fit=2E-270#fit", wait_until="networkidle")
+        assert watch_fit.get_by_label("남성 발볼 옵션").input_value() == "2E"
+        assert not watch_fit.get_by_role("checkbox").is_checked()
+        saved = "() => JSON.parse(localStorage.getItem('hanchisu.v1')).watchFit || ''"
+        assert watch.evaluate(saved) == '4E-265-official'
+        pin.click()
+        assert watch.evaluate(saved) == '2E-270'
+        pin.click()
+        assert not watch.evaluate(saved)
+        pin.click()
+        watch.locator('[data-act="clear-all"]').click()
+        assert not watch.evaluate(saved)
+        watch.close()
+        report["savedFilter"] = "save, restore, shared link, change, remove, clear"
 
         # 06 인사이트 카드 (첫 흐름)
         page.evaluate("() => document.getElementById('insight-root').scrollIntoView({block: 'start'})")

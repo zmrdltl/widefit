@@ -485,3 +485,17 @@ describe('storage — 새 주 측정 비교 (diffSeen)', () => {
     expect(formatSavedAt('2026-12-27T09:42:00.000Z')).toBe('12월 27일 18:42');
   });
 });
+
+describe('다음 방문에 쓸 폭과 사이즈', () => {
+  function read(watchFit: unknown) {
+    return readStore({getItem: () => JSON.stringify({version:1, watchFit, favorites:['m1']}), setItem() {}, removeItem() {}});
+  }
+  it.each(['2E-210','4E-350-official','2E-265-official'])('유효한 조건 %s만 복원한다', value => {
+    expect(read(value).watchFit).toBe(value);
+  });
+  it.each(['4E-205','4E-355','2E-271','2E-270-x','2E-270?len=267','3E-250',null,{}])('지원하지 않는 값 %j은 버리고 찜은 보존한다', value => {
+    const saved = read(value);
+    expect(saved.watchFit).toBeUndefined();
+    expect(saved.favorites).toEqual(['m1']);
+  });
+});
