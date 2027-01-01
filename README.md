@@ -2,7 +2,19 @@
 
 **내일 뛸 러닝화 주문하기 전날 밤, 270mm에도 2E가 있을까요?** 발볼과 사이즈를 고르면 해당 규격의 기록이 있는 신발과 매장에 보낼 질문이 나와요. 첫 화면에서 조건을 저장하면 다음 주 같은 기기에서 바뀐 모델을 바로 볼 수 있어요.
 
-[한치수 열기](https://zmrdltl.github.io/widefit/) · [비교와 저장 37초](https://zmrdltl.github.io/widefit/fit-watch.mp4) · [발 재기 시연](https://youtu.be/NBOwdLsorUw) · [저장소](https://github.com/zmrdltl/widefit) · MIT
+[한치수 열기](https://zmrdltl.github.io/widefit/) · [내 사이즈에서 사라지는 신발 45초](https://zmrdltl.github.io/widefit/fit-watch.mp4) · [발 재기 시연](https://youtu.be/NBOwdLsorUw) · [저장소](https://github.com/zmrdltl/widefit) · MIT
+
+## 같은 신발이 왜 사라졌을까요?
+
+**내 사이즈에서 시작해, 후보가 달라진 이유까지 보여 줍니다.** 예를 들어 [남성 2E 270mm](https://zmrdltl.github.io/widefit/fit/2E-270/#fit)에서 ‘+5’를 다섯 번 눌러 보세요. 눈금 위에서 파란 선은 내가 고른 사이즈, 가로선은 모델별 제품 기록 범위예요. 295mm에서 두 모델이 범위를 벗어나도 이름과 기록은 그대로 남겨 두었어요.
+
+| 사이즈를 295mm로 바꿨을 때 | 270mm에서 등급을 적은 답만 봤을 때 | 친구에게 보낼 이미지 |
+|---|---|---|
+| ![295mm는 두 신발의 290mm 기록 끝을 지나갑니다](docs/screenshots/25-cutoff.png) | ![노바블라스트 6이 빠지는 이유와 출처](docs/screenshots/21-discovery.png) | ![남성 2E 270mm 비교 이미지](docs/screenshots/27-image.png) |
+
+‘비교 이미지’로 지금 본 주의 PNG를 저장하고 지원되는 기기에서는 공유할 수 있어요. ‘링크 복사’는 같은 조건을 **최신 자료**로 열어요. 두 경우 모두 고른 신발 규격과 공개 기록만 사용해요. 사진·발 실측치·이전 선택·찜은 보내지 않아요. [제조사만 볼 때](https://zmrdltl.github.io/widefit/fit/2E-270-official/#fit)와 [4E로 바꿀 때](https://zmrdltl.github.io/widefit/fit/4E-270/#fit) 결과가 달라요.
+
+[측정값으로 비교할 근거가 부족하면](docs/screenshots/26-unavailable.png) 이유를 밝히고 예시를 따로 열어요. 브룩스는 AI가 언급한 시리즈와 [국내 판매처의 GTS 25 남성 2E 기록](https://m.fleetrunner.co.kr/goods/goods_view.php?goodsNo=11129)을 구분해요. 다른 세대나 현재 재고는 매장에 확인하세요.
 
 **2E는 11개 사이즈 중 9개에서 같은 모델 한 종이 빠졌어요. 4E는 11개 모두 그대로였어요.** 2026년 12월 27일 주에 발볼을 언급한 답에서 ‘2E’나 ‘4E’까지 적힌 답만 남겼을 때예요. [치수별 비교표](docs/screenshots/23-sizes.png)에서 2E 270mm는 4종에서 3종으로 줄고 4E 270mm는 2종을 유지해요. 비교표의 숫자를 누르면 해당 조건으로 이동해요.
 
@@ -25,7 +37,7 @@
 - [GenRank 질문과 AI별 발췌](data/genrank-2026-12-27.snapshot.json)에서 답변 전체의 폭 표기를 봐요. 그 표기가 특정 신발을 가리킨다고 가정하지 않아요. 다른 답에 같은 모델이 남으면 놓친 모델에서 빼요. [4E 270mm](https://zmrdltl.github.io/widefit/?fit=4E-270#fit)에서는 4편이 1편으로 줄어도 두 모델이 모두 남아요.
 - [53주 전수 검증](scripts/check-53.py) · 저장소 루트에서 `npm ci`, `npm run build` 후 Python Playwright와 Chromium으로 `python3 scripts/check-53.py`를 실행하세요. 116가지 조건의 모델·답변·누락 모델과 696건의 질문별 집계, 브랜드와 질문 페이지의 모수, 46개 주소의 제목·설명·대표 주소·공유 그림·없는 페이지 처리를 확인해요. 같은 주 배포본은 `--live`로 확인할 수 있어요. 치수별 눈금과 버튼의 전후 수치, 키보드로 이동한 뒤 저장 조건을 복원하는 과정도 확인해요.
 - [입력칸 표시 검사](scripts/check-fields.py) · 발볼 옵션, 신발 사이즈, 발 길이, 발볼은 선택해도 테두리가 항상 한 겹이에요. 배포 전에 Chromium으로 280~1440px의 여섯 화면 폭에서 기본·강제 색상 모드의 포커스와 글자 잘림을 검사해요. 빌드 후 `python3 scripts/check-fields.py`를 실행하세요. 배포본은 `--live`, 다른 엔진은 `--engine webkit` 또는 `--engine firefox`로 검사해요.
-- [모바일 조작 영상 원본](public/fit-watch.mp4) · 390px 너비에서 예시 값을 입력하고 두 조건의 답변과 치수별 표를 비교해요. 매장 질문을 복사하고 조건을 저장한 뒤 다시 열어 추가된 모델을 확인해요. Playwright로 로컬 빌드를 조작하고 자막과 터치 위치를 표시해 FFmpeg로 인코딩했어요. 음성은 없어요.
+- [모바일 조작 영상 원본](public/fit-watch.mp4) · 390px 너비에서 예시 값을 입력하고 5mm씩 옮겨 사이즈 범위 밖의 두 모델과, 등급 필터에서 빠진 한 모델을 구분해요. 선택한 조건을 이미지와 링크로 공유할 수 있어요. 매장 질문을 복사하고 조건을 저장한 뒤 다시 열어 추가된 모델을 확인해요. Playwright로 로컬 빌드를 조작하고 자막과 터치 위치를 표시해 FFmpeg로 인코딩했어요. 음성은 없어요.
 
 | 첫 화면 | 같은 사이즈로 두 주 비교 | 모델별 근거와 매장 질문 | 카본화 답변 대조 |
 |---|---|---|---|
@@ -234,7 +246,7 @@ npm run build                                                # 메타·사이트
 
 ```
 Test Files  34 passed (34)
-Tests       479 passed | 49 skipped (528)
+Tests       482 passed | 49 skipped (531)
 ```
 
 (2026-12-29 당시에는 32 files · 406 passed + 48 skipped(454)였어요.)
@@ -383,6 +395,8 @@ npm run preview      # http://127.0.0.1:4173/widefit/ (dist 미리보기)
 npm run refresh:weekly  # GENRANK_API_KEY=<키> 필요 — 최신 주 확인 후 새 주일 때만 스냅샷 교체
 npm run screenshots  # 헤드리스 Chromium 390×844 · 1440×900 캡처 + 검증 (Playwright Python 필요)
 npm run og           # public/og-image.png (1200×630) 다시 만들기
+npm run og:fit       # npm run build 후 공유 전용 주소 116개의 그림 생성 (Python Playwright와 Chromium)
+python3 scripts/check-ruler.py  # 주소, 5mm 이동, PNG, 저장·공유 분리, 미지원 측정 확인
 ```
 
 빌드는 `base: '/widefit/'` 루트 기준 자산 경로라 GitHub Pages 프로젝트 주소(`/widefit/`)의 하위 정적 페이지(`/widefit/model/<slug>/` 등)에서도 자산·`snapshot-meta.json` 조회가 깨지지 않아요. `.github/workflows/deploy-pages.yml`이 있어 `main`에 푸시하면 `npm test` → `npm run build` → GitHub Pages 배포가 자동으로 돌아요.
@@ -457,6 +471,11 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 ---
 
 ## 6. 핵심 3 — 화면과 디자인
+
+모바일에서는 사이즈 선택 바로 밑에, 데스크톱에서는 오른쪽 신발 상자 라벨 위에 같은 눈금을 둬요. 가로 막대의 양 끝과 범위 숫자가 모델별 기록을 보여 주고, 체크와 곱표로 범위 안팎을 구분해요. 선택을 바꾼 직후에는 이전 선택과의 차이를 표기해요. 저장한 조건으로 다시 들어오면 주간 변화를 따로 표시하고 측정 기준이 달라진 경우 함께 알려요. 첫 화면에 모델 이름을 남기기 위해 긴 설명과 원문은 펼쳐서 읽게 했어요. 280px에서는 일부 모델명이 두 줄로 표시됩니다.
+
+배포할 때마다 `npm run build`가 폭 2개 × 치수 29개 × 출처 2개에 해당하는 `fit/` 경로를 만들고 `npm run og:fit`이 1200×630 그림을 연결해요. 색인용 46개 주소와 중복되지 않게 공유 주소에는 `noindex,follow`를 적용해요. 메신저에서 이전 미리보기를 캐시할 수 있으니 실제 링크에서 측정 주를 확인하세요. 기존 `?fit=2E-270#fit` 주소도 계속 열립니다.
+
 
 순서: **01 발 재기 → 02 내 발에 맞는 신발 → 03 구매 전 꼭 확인할 것 → 04 매장 말하기 카드 → AI 추천에 빠진 것 → 비교 카드(AI별 비교 | 브랜드별 비교 | 지난주 변화 전환 탭) → 다시 오면 이어서**. 첫 화면에서 폭과 신발 사이즈를 고르고, 폭을 모를 때 발 재기와 데모를 쓸 수 있어요. 이전 빌드의 모바일 390×844 첫 방문 길이는 **8,566px(10.2화면)** — 이전 13,440px(15.9화면)에서 약 5.8화면 줄였어요(탭 통합 · 교차표 상위 4개 + `더 보기` · 셈 기준·출처 접기 · 첫 방문 다시 오기 한 줄 · 02 상단 풀이 한 줄).
 
@@ -635,7 +654,7 @@ widefit/
 
 ```
 Test Files  34 passed (34)
-Tests       479 passed | 49 skipped (528)
+Tests       482 passed | 49 skipped (531)
 ```
 
 (2026-12-29 당시에는 32 files · 406 passed + 48 skipped(454)였어요.)

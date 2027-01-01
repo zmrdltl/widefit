@@ -82,18 +82,24 @@ export function answerFit(snap, code, mm, officialOnly = false) {
   return matchSize(snap, code, mm, officialOnly);
 }
 
-function matchSize(snap, code, mm, officialOnly) {
+function rangeRecords(snap, code, officialOnly) {
   const matches = [];
   for (const model of snap.models) {
     const w = model.wide;
     const range = w?.optionRanges?.[code];
     if (w?.verified !== true || !Array.isArray(w.options) || !w.options.includes(code) || !Number.isFinite(range?.minMm) || !Number.isFinite(range?.maxMm) ||
-        range.minMm > mm || range.maxMm < mm) continue;
+        range.minMm <= 0 || range.maxMm < range.minMm) continue;
     const record = resolveOptionEvidence(w, code, 'men');
     if (!record.fromOptionEvidence || record.unavailable || !['official','retailer'].includes(record.tier) ||
         (record.tier === 'official' ? !record.url?.startsWith('https://') : officialOnly)) continue;
     matches.push({ model, range, record });
   }
+  return matches;
+}
+
+function matchSize(snap, code, mm, officialOnly) {
+  const matches = rangeRecords(snap, code, officialOnly)
+    .filter(({range}) => range.minMm <= mm && mm <= range.maxMm);
   const rows = snap.answers.map(answer => ({
     answer,
     matches: matches.filter(hit => answer.modelSlugs.includes(hit.model.entitySlug)),
@@ -163,4 +169,20 @@ export function coverageLabel(row) {
   if (!row.comparable) return `${row.code}는 비교할 사이즈가 없어요`;
   if (!row.affected) return `${row.code}는 비교한 ${row.comparable}개 사이즈 모두 같은 모델이 남아요`;
   return `${row.code}는 ${row.comparable}개 사이즈 중 ${row.affected}개에서 모델이 빠져요`;
+}
+
+// 선택 밖의 모델도 같은 축에 남겨, 범위 밖과 폭 표기가 없는 답을 구별한다.
+// 화면과 PNG가 같은 판정, 순서, 축을 사용한다. 범위 사이의 재고는 추론하지 않는다.
+export function modelRuler(snap, code, mm, officialOnly = false) {
+  if (!fitSizes.includes(mm) || !['2E','4E'].includes(code) || answerStatus(snap) !== 'ok') return null;
+  const entries = rangeRecords(snap, code, officialOnly).map(({model,range,record}) => {
+    const answers = snap.answers.filter(a => a.wideMention && a.modelSlugs.includes(model.entitySlug));
+    const inside = range.minMm <= mm && mm <= range.maxMm;
+    const grade = answers.some(a => a.gradeMention);
+    return { id:model.id, name:model.name, ...range, inside, grade, wide:answers.length > 0,
+      source:record.tier, missed:inside && answers.length > 0 && !grade };
+  });
+  const start = Math.floor(Math.min(mm, ...entries.map(e=>e.minMm)) / 5) * 5 - 5;
+  const end = Math.ceil(Math.max(mm, ...entries.map(e=>e.maxMm)) / 5) * 5 + 5;
+  return { entries, start, end, mm, code, officialOnly, edition:snap.meta.edition };
 }

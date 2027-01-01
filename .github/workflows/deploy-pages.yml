@@ -43,6 +43,8 @@ jobs:
           python -m pip install playwright==1.62.0
           python -m playwright install chromium --only-shell
           python scripts/check-fields.py
+          npm run og:fit
+          python scripts/check-ruler.py
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

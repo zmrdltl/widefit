@@ -14,7 +14,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { assertRenderableSnapshot } from './lib/answer-fit.mjs';
+import { assertRenderableSnapshot, fitSizes, modelRuler } from './lib/answer-fit.mjs';
 import { fileURLToPath } from 'node:url';
 import {
   BRAND_ALIASES,
@@ -454,6 +454,38 @@ export function renderBrandAliasPage(targetSlug, targetBrand) {
   );
 }
 
+// 검색용 상세 페이지와 구분한 공유 전용 주소. 계정·발 사진·발 치수·찜을 받지 않는다.
+export function fitShareSpecs(snap) {
+  if (snap.meta.mode !== 'LIVE') return [];
+  const specs = [];
+  for (const code of ['2E','4E']) for (const mm of fitSizes) for (const official of [false,true]) {
+    const {edition,entries} = modelRuler(snap,code,mm,official);
+    const filter = `${code}-${mm}${official ? '-official' : ''}`;
+    const source = official ? '제조사만' : '제조사·판매처';
+    const inside = entries.filter(e=>e.inside);
+    const broad = inside.filter(e=>e.wide);
+    const lost = broad.filter(e=>e.missed).map(e=>e.name);
+    const result = broad.length
+      ? `발볼 언급 답 ${broad.length}종 → 등급 표기 답 ${broad.length-lost.length}종`
+      : '발볼을 언급한 답에서 비교할 모델이 없어요';
+    const finding = lost.length ? `빠짐 · ${lost.join(', ')}`
+      : broad.length ? '두 기준에서 같은 모델이 남아요' : '해당 규격의 판매 여부는 매장에 확인하세요';
+    const title = `한치수 · 남성 ${code} ${mm}mm · ${source}`;
+    const description = `${edition} · 범위 안 ${inside.length}종 · ${result}. ${finding}. 재고 미확인.`;
+    specs.push({filter,code,mm,edition,source,result,finding,title,description,inside:inside.length,
+      canonical:new URL(`fit/${filter}/`,SITE_URL).href});
+  }
+  return specs;
+}
+
+function fitPage(html, {filter,title,description,canonical}) {
+  const out = applyHead(html, {title,description,canonical,robots:'noindex,follow',
+    jsonLd:{'@context':'https://schema.org','@type':'WebPage',name:title,description,url:canonical}});
+  return replaceOne(out, /<!-- answer-fit:start -->[\s\S]*?<!-- answer-fit:end -->/,
+    `<h2>${escapeHtml(title)}</h2><p>${escapeHtml(description)}</p><a href="${GENRANK_RUNNING_CATEGORY_URL}">출처 GenRank.com</a>`,
+    '공유 조건').replace('</head>', `<meta name="fit-filter" content="${filter}" /></head>`);
+}
+
 export function buildStaticPages(distDir = DIST, snapshotPath = SNAPSHOT) {
   const rootHtml = readFileSync(path.join(distDir, 'index.html'), 'utf8');
   if (!rootHtml.includes('/widefit/assets/')) {
@@ -461,9 +493,14 @@ export function buildStaticPages(distDir = DIST, snapshotPath = SNAPSHOT) {
   }
   const snapshot = JSON.parse(readFileSync(snapshotPath, 'utf8'));
   assertRenderableSnapshot(snapshot);
-  for (const dir of ['model', 'question', 'width', 'brand']) {
+  for (const dir of ['model', 'question', 'width', 'brand', 'fit']) {
     const target = path.join(distDir, dir);
     if (existsSync(target)) rmSync(target, { recursive: true, force: true });
+  }
+  for (const spec of fitShareSpecs(snapshot)) {
+    const folder=path.join(distDir, 'fit', spec.filter);
+    mkdirSync(folder, {recursive:true});
+    writeFileSync(path.join(folder,'index.html'),fitPage(rootHtml,spec),'utf8');
   }
   let pages = 0;
   for (const model of snapshot.models ?? []) {

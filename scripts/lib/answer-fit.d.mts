@@ -38,3 +38,15 @@ export interface SizeCoverage {
 }
 export function sizeCoverage(snap: Snapshot, officialOnly?: boolean): SizeCoverage[] | null;
 export function coverageLabel(row: SizeCoverage): string;
+
+export interface ModelRuler {
+  entries: {id:string; name:string; minMm:number; maxMm:number; inside:boolean;
+    wide:boolean; grade:boolean; missed:boolean; source:string}[];
+  start:number;
+  end:number;
+  mm:number;
+  code:WidthCode;
+  officialOnly:boolean;
+  edition:string;
+}
+export function modelRuler(snap: Snapshot, code: WidthCode, mm: number, officialOnly?: boolean): ModelRuler | null;

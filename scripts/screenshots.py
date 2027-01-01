@@ -63,6 +63,9 @@ DOCS_COPY = {
     "mobile-390x844-22-watch.png": "22-watch.png",
     "mobile-390x844-23-sizes.png": "23-sizes.png",
     "mobile-390x844-24-return.png": "24-return.png",
+    "mobile-390x844-25-cutoff.png": "25-cutoff.png",
+    "mobile-390x844-26-unavailable.png": "26-unavailable.png",
+    "fit-image.png": "27-image.png",
     "card-export.png": "card-export.png",
     "desktop-1440x900-01-first.png": "desktop-01-first.png",
     "desktop-1440x900-02-insight.png": "desktop-02-insight.png",
@@ -229,6 +232,24 @@ def main() -> int:
         size = fit.get_by_label("신발 사이즈")
         official = fit.get_by_role("checkbox")
         report["fit"] = {}
+        # 저장된 치수와 URL은 건드리지 않고 별도 탭에서 시험한다.
+        probe = browser.new_page(viewport={'width':390,'height':844}, device_scale_factor=2, locale='ko-KR', reduced_motion='reduce')
+        probe.goto(base, wait_until="networkidle")
+        probe.locator(".fit-image-toggle").click()
+        with probe.expect_download() as exported:
+            probe.locator(".ruler-download").click()
+        exported.value.save_as(OUT / "fit-image.png")
+        probe.locator(".fit-controls select").last.select_option("295")
+        probe.locator("#fit").evaluate("el=>el.scrollIntoView({behavior:'instant'})")
+        probe.screenshot(path=str(OUT / "mobile-390x844-25-cutoff.png"))
+        probe.locator(".manual-entry summary").click()
+        probe.locator("input[name=lengthMm]").fill("268")
+        probe.locator("input[name=widthMm]").fill("96")
+        probe.locator(".manual-entry button").click()
+        probe.locator(".fit-unavailable").wait_for()
+        probe.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+        probe.screenshot(path=str(OUT / "mobile-390x844-26-unavailable.png"))
+        probe.close()
         for width, mm, strict in [("2E", 270, False), ("2E", 270, True), ("4E", 270, False), ("2E", 320, False)]:
             code.select_option(width)
             size.select_option(str(mm))
@@ -301,7 +322,7 @@ def main() -> int:
         if total and "별도로 조사한 사이즈 범위" not in shared_comparison:
             raise AssertionError("공유 문구에 제품 범위의 출처가 없습니다")
         public_link = shared_comparison.split()[-1]
-        if not public_link.endswith("/widefit/?fit=2E-270#fit"):
+        if not public_link.endswith("/widefit/fit/2E-270/#fit"):
             raise AssertionError("비교 링크의 공개 조건이 잘못됐어요")
         fit.locator(".fit-more > summary").click()
         fit.locator(".fit-week > summary").click()

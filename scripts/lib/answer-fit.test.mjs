@@ -1,9 +1,9 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { buildStaticPages } from '../build-static-pages.mjs';
+import { buildStaticPages, fitShareSpecs } from '../build-static-pages.mjs';
 import { describe, expect, it } from 'vitest';
-import { coverageLabel, fitSizes, sizeCoverage, compareGradeFilter, comparisonTitle, answerFit, answerStatus, fitChange, fitHeadline, panelStatus } from './answer-fit.mjs';
+import { modelRuler, coverageLabel, fitSizes, sizeCoverage, compareGradeFilter, comparisonTitle, answerFit, answerStatus, fitChange, fitHeadline, panelStatus } from './answer-fit.mjs';
 import { buildAnswerFitHtml, buildHeroFindingHtml, syncIndexHtmlMeta, writeSeoFiles } from '../write-seo-files.mjs';
 import { mountFit } from '../../src/ui/answer-fit.ts';
 import { readQuestionPage } from './question-coverage.mjs';
@@ -265,5 +265,36 @@ describe('폭별로 모델이 사라진 사이즈를 계산한다', () => {
     expect(changed.sizes.filter(s => s.missing.length).map(s => s.mm)).toEqual([265,270,275]);
     expect(changed.affected).toBe(3);
     expect(sizeCoverage(current)[0].affected).toBe(9);
+  });
+});
+
+describe('제품 눈금과 개인 조건 공유', () => {
+  it('두 주와 두 출처의 모든 치수에서 범위·폭 표기·고유 주소가 답변별 계산과 같다',()=>{
+    for (const snap of [prior,current]) {
+      const specs=fitShareSpecs(snap);
+      expect(new Set(specs.map(row=>row.canonical)).size).toBe(116);
+      for (const {filter,code,mm,inside,finding} of specs) {
+        const official=filter.endsWith('-official');
+        const fit=answerFit(snap,code,mm,official);
+        const ruler=modelRuler(snap,code,mm,official);
+        expect(inside).toBe(fit.matches.length);
+        expect(ruler.entries.filter(x=>x.inside).map(x=>x.id)).toEqual(fit.matches.map(x=>x.model.id));
+        const lost=compareGradeFilter(fit).missed.map(x=>x.hit.model.name);
+        expect(ruler.entries.filter(x=>x.missed).map(x=>x.name)).toEqual(lost);
+        for (const name of lost) expect(finding).toContain(name);
+        expect(ruler.start).toBeLessThan(mm);
+        expect(ruler.end).toBeGreaterThan(mm);
+      }
+    }
+  });
+  it('범위 밖인 신발을 폭 등급 때문에 누락된 신발로 세지 않는다',()=>{
+    const ruler=modelRuler(current,'2E',295);
+    expect(ruler.entries.find(x=>x.name==='ASICS Novablast 6')).toMatchObject({inside:false,missed:false});
+    expect(ruler.entries.filter(x=>x.inside)).toHaveLength(2);
+  });
+  it('제조사 외 기록과 잘못된 규격을 거른다',()=>{
+    expect(modelRuler(current,'2E',270,true).entries.every(e=>e.source==='official')).toBe(true);
+    expect(modelRuler(current,'2E',271)).toBeNull();
+    expect(modelRuler(current,'D',270)).toBeNull();
   });
 });

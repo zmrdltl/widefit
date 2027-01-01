@@ -1,3 +1,4 @@
+import { SITE_BASE_PATH } from './lib/url-state';
 import './style.css';
 import { snapshot, mockLabelOf } from './data/snapshot';
 import type { RecommendationModel, Snapshot } from './data/types';
@@ -316,6 +317,8 @@ function updateDocMeta(): void {
   const brand = activeBrand();
   const widthDef = activeWidthDef();
   const title = model || question ? routeTitle(state.route, model?.name ?? null, question?.text ?? null) : brand ? buildBrandTitle(brand) : widthDef ? buildWidthTitle(widthDef, modelsForGrade(snapshot.models, 'men', widthDef.grade).length) : null;
+  // 공유 전용 정적 주소는 선택 조건과 이미지가 이미 생성돼 있다.
+  if (!title && location.pathname.startsWith(SITE_BASE_PATH+'fit/') && document.querySelector('meta[name=fit-filter]')) return;
   document.title = title ?? BASE_TITLE;
   const descText = model
     ? buildModelDescription(model, snapshot)

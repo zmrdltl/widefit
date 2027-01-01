@@ -1,4 +1,6 @@
-import { coverageLabel, fitSizes, sizeCoverage, type SizeCoverage, compareGradeFilter, comparisonTitle, answerFit, answerStatus, fitChange, fitHeadline, type Fit, type Match, type WidthCode } from '../../scripts/lib/answer-fit.mjs';
+import { createRuler } from './model-ruler';
+import { imageTools } from './fit-image';
+import { modelRuler, coverageLabel, fitSizes, sizeCoverage, type SizeCoverage, compareGradeFilter, comparisonTitle, answerFit, answerStatus, fitChange, fitHeadline, type Fit, type Match, type WidthCode } from '../../scripts/lib/answer-fit.mjs';
 import { GENRANK_RUNNING_CATEGORY_URL, OPTION_TIER_LABELS, SITE_URL } from '../../scripts/lib/page-meta.mjs';
 import type { Snapshot } from '../data/types';
 import { classifyWidth, suggestShoeSizes } from '../lib/grade';
@@ -21,13 +23,17 @@ function proof(row: Match, mm: number) {
   copy.onclick = async () => {
     status.textContent = (await copyToClipboard(say)) ? '복사했어요' : say;
   };
+  // 주간 응답의 모델명은 시리즈다. 국내 기록이 입증하는 세대와 폭만 별도로 표시한다.
+  const koreanRange = model.entitySlug === 'brooks-adrenaline-gts' && record.option === '2E'
+    && range.minMm === 250 && range.maxMm === 300
+    ? [link('https://m.fleetrunner.co.kr/goods/goods_view.php?goodsNo=11129', 'GTS 25 국내 치수 ↗')] : [];
   const source = record.url?.startsWith('https://')
     ? link(record.url, `${OPTION_TIER_LABELS[record.tier]} ↗`)
     : '판매처 기록 · 직접 링크 미확인';
   return el('li', {}, [
     el('strong', {}, [model.name]),
     ` · ${record.option} ${range.minMm}–${range.maxMm}mm`,
-    el('div', { class: 'fit-actions' }, [source, link(model.url, 'GenRank ↗'), copy]),
+    el('div', { class: 'fit-actions' }, [...koreanRange, source, link(model.url, 'GenRank ↗'), copy]),
     status,
   ]);
 }
@@ -78,6 +84,10 @@ function gradeComparison(snap: Snapshot, result: Fit, mm: number, narrowFirst: b
     delta.replaceChildren(
       el('b', {}, [`${slice.answers}편 중 ${slice.hits}편 일치 · 중복을 뺀 모델 ${slice.models.length}개`]),
       el('p', {}, [slice.models.map(m => m.model.name).join(' · ') || '이 답변들에서 조건에 맞는 범위 기록을 찾지 못했어요.']),
+      ...(missed.length ? [el('div', {class:'filter-diff'}, [
+        strict ? '빠짐 · ' : '등급 표기가 없어도 포함 · ',
+        missed.map(m=>m.hit.model.name).join(', '),
+      ])] : []),
     );
   }
   all.onclick = () => show(false);
@@ -127,6 +137,11 @@ function sizeGuide(rows: SizeCoverage[], width: WidthCode, mm: number, official:
   }
   summary.append(el('span', {class:'size-axis', 'aria-hidden':'true'}, [
     el('span',{},['210']), el('span',{},['280']), el('span',{},['350']),
+  ]));
+  const missing = rows.map(row => row.sizes.length-row.comparable);
+  summary.append(el('span',{class:'size-key'},[
+    missing[0]===missing[1] ? `빠진 치수 / 비교 가능한 치수 · 폭별 ${missing[0]}개는 자료 부족` :
+      `빠진 치수 / 비교 가능한 치수 · 자료 부족 2E ${missing[0]}개, 4E ${missing[1]}개`,
   ]));
   const lens = official ? '제조사' : '제조사·판매처';
   guide.append(el('p', {}, [
@@ -183,10 +198,12 @@ function changes(prev: Snapshot | null, now: Snapshot, before: Fit | null, after
     diff.dropped.length ? `제외 · ${short(diff.dropped)}` : ''].filter(Boolean).join(' / ') || '모델 변동 없음';
   const title = el('summary', {}, [`${a.edition} → ${b.edition} · ${before.matches.length} → ${after.matches.length}개`]);
   if (returning) title.append(el('strong', {}, [delta]));
+  title.append(el('span', {class:'week-key'}, [note ? `답변·기록 변화 · 측정 기준 ${a.methodologyVersion} → ${b.methodologyVersion}` : 'AI 답변과 제품 기록의 변화 · 재고 미확인']));
   return el('details', { class: 'fit-week' }, [
     title,
     el('p', {}, ['같은 폭·사이즈로 비교했어요. 모델 ID를 기준으로 세요.']),
     el('p', {}, [`새로 포함 · ${names(diff.entered)}`]),
+    el('p', {}, [`그대로 · ${names(after.matches.filter(row=>before.matches.some(prior=>prior.model.id===row.model.id)))}`]),
     el('p', {}, [`목록에서 빠짐 · ${names(diff.dropped)}`]),
     el('small', {}, [note + '표기나 추천 목록이 달라질 수 있어요. 신상품이나 품절 여부는 매장에 확인하세요.']),
   ]);
@@ -208,11 +225,13 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
   for (const mm of fitSizes) size.add(new Option(`${mm}mm`, String(mm)));
   size.value = '270';
   const official = el('input', { type: 'checkbox' });
-  const preset = new URLSearchParams(location.search).get('fit');
+  const preset = document.querySelector<HTMLMetaElement>('meta[name=fit-filter]')?.content
+    ?? new URLSearchParams(location.search).get('fit');
   const pin = el('button', {type:'button', class:'fit-pin'});
   const tip = el('span', {role:'status'});
   const share = el('div', {class:'fit-share'});
-  const savedFilter = el('div', {class:'fit-watch'}, [pin, tip, share]);
+  const image = imageTools();
+  const savedFilter = el('div', {class:'fit-watch'}, [pin, tip, share, image.trigger]);
   function condition() {
     return `${code.value}-${size.value}${official.checked ? '-official' : ''}`;
   }
@@ -246,11 +265,27 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
   const body = el('div');
   const detail = el('details', { class: 'fit-more' });
   const note = el('p', { class: 'fit-note' });
-  root.replaceChildren(
+  const unavailable = el('div', {class:'fit-unavailable',role:'status'});
+  unavailable.hidden=true;
+  const area=el('div', {class:'fit-area'}, [
     el('div', { class: 'fit-cap' }, [basis, link(GENRANK_RUNNING_CATEGORY_URL, `${snap.meta.edition} · GenRank ↗`)]),
     el('div', { class: 'fit-controls' }, [code, size, el('label', {}, [official, '제조사만'])]),
-    live, note, body, detail, savedFilter,
-  );
+    live, note, body, detail,
+  ]);
+  root.replaceChildren(unavailable,area);
+  const ruler = createRuler(mm => {
+    size.value = String(mm);
+    basis.textContent = '직접 선택 · 남성';
+    draw();
+  });
+  const aside = document.querySelector('.hero-example');
+  const desktop = window.matchMedia('(min-width:900px)');
+  function placeRuler(){
+    if (desktop.matches && aside) aside.prepend(ruler.panel);
+    else note.after(ruler.panel);
+  }
+  desktop.addEventListener('change', placeRuler);
+  placeRuler();
 
   const guides = new Map<boolean, SizeCoverage[]>();
   function choose(width: WidthCode, mm: number) {
@@ -262,11 +297,18 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
     root.scrollIntoView({block:'start', behavior:'instant'});
   }
   function draw() {
+    unavailable.hidden=true;
+    unavailable.replaceChildren();
+    area.hidden=false;
+    ruler.panel.hidden=false;
     updatePin();
     const width = code.value as WidthCode;
     const mm = Number(size.value);
     const result = answerFit(snap, width, mm, official.checked);
-    if (!result) return;
+    const records = modelRuler(snap,width,mm,official.checked);
+    if (!result || !records) return;
+    ruler.render(records);
+    image.update(records);
     const bars = el('div', { class: 'fit-bars', 'aria-hidden': 'true' });
     for (const r of result.rows) {
       bars.append(el('i', { class: !r.answer.wideMention ? 'skip' : r.matches.length ? 'hit' : 'miss' }));
@@ -284,7 +326,7 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
     note.textContent = `전체 러닝화 질문 ${snap.stats!.shoeQuestionCount}개 · ${result.rows.length}편 · ${official.checked ? '제조사' : '제조사·판매처'} 기록 · 재고 미확인`;
     const weekOpen = body.querySelector<HTMLDetailsElement>('.fit-week')?.open ?? false;
     const old = body.querySelector<HTMLDetailsElement>('.fit-discovery');
-    const discovery = gradeComparison(snap, result, mm, old?.querySelector('button:last-child')?.getAttribute('aria-pressed') === 'true');
+    const discovery = gradeComparison(snap, result, mm, old?.querySelector('.fit-switch button:last-child')?.getAttribute('aria-pressed') === 'true');
     discovery.open = old?.open ?? false;
     const prior = prev ? answerFit(prev, width, mm, official.checked) : null;
     const returning = basis.textContent === '저장한 조건 · 남성';
@@ -293,7 +335,8 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
     if (!guides.has(official.checked)) guides.set(official.checked, sizeCoverage(snap, official.checked)!);
     const rows = guides.get(official.checked)!;
     const guide = sizeGuide(rows, width, mm, official.checked, choose);
-    body.replaceChildren(...(returning ? [week, discovery, guide] : [discovery, guide, week]));
+    body.replaceChildren(...(returning ? [week, discovery] : [discovery]), savedFilter, image.preview, guide);
+    if (!returning) body.append(week);
     const copy = el('button', {type:'button', 'aria-label':'폭·사이즈와 비교 링크 복사'}, ['링크 복사']);
     const copyNote = el('span', {role:'status', class:'fit-copy-status'});
     share.replaceChildren(copy);
@@ -302,14 +345,17 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
     copy.onclick = async () => {
       // 발 길이·발볼 원측정값, 찜, 기존 주소 파라미터를 복사하지 않는다.
       const url = new URL(SITE_URL);
-      url.searchParams.set('fit', `${width}-${mm}${official.checked ? '-official' : ''}`);
+      const filter = condition();
+      if (import.meta.env.DEV) url.searchParams.set('fit', filter);
+      else url.pathname += `fit/${filter}/`;
       url.hash = 'fit';
       const comparison = compareGradeFilter(result);
       const lost = comparison.missed.map(m => m.hit.model.name).join(', ');
       const finding = lost ? `폭 등급이 적힌 답만 보면 빠지는 모델 · ${lost}` : comparisonTitle(comparison);
       const stats = rows.map(coverageLabel).join('. ');
-      const summary = result.mentioned
+      const summary = result.hits
         ? `${fitHeadline(result)}이 별도로 조사한 사이즈 범위에 드는 모델을 언급했어요.`
+        : result.mentioned ? `발볼을 언급한 ${result.mentioned}편에서 별도로 조사한 사이즈 범위에 드는 모델을 찾지 못했어요.`
         : fitHeadline(result);
       const text = [
         `남성 ${width} ${mm}mm · ${official.checked ? '제조사만' : '제조사·판매처'} · ${snap.meta.edition}`,
@@ -375,6 +421,26 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
         return;
       }
       last = key;
+      if (spec && !supported) {
+        const reason = spec.sex !== 'men' ? '여성용 사이즈를 대조할 제품 기록이 부족해요.'
+          : spec.grade !== 'wide' && spec.grade !== 'extraWide' ? '측정한 발볼은 남성 2E·4E에 해당하지 않아요.'
+          : '신발 사이즈가 비교 범위인 210~350mm에 들지 않아요.';
+        const example=el('button',{type:'button',class:'btn'},['남성 2E 270mm 예시 열기']);
+        unavailable.replaceChildren(el('h2',{},['이 측정값으로는 비교를 보류해요']),el('p',{},[reason]),
+          el('a',{href:'#cross'},['측정 결과로 신발 확인하기']),example);
+        unavailable.hidden=false;
+        area.hidden=true;
+        ruler.panel.hidden=true;
+        example.onclick=()=>{
+          code.value='2E';
+          size.value='270';
+          official.checked=false;
+          basis.textContent='남성 예시 · 측정값 제외';
+          draw();
+          code.focus();
+        };
+        return;
+      }
       basis.textContent = label;
       code.value = supported && spec.grade === 'extraWide' ? '4E' : '2E';
       size.value = supported ? String(spec.requestedSizeMm) : '270';

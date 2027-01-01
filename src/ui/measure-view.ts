@@ -422,10 +422,22 @@ export function mountMeasureView(
       } else {
         ctx.font = `700 ${11.5 * s}px Pretendard, "Noto Sans KR", sans-serif`;
         const labelOnLeft = h.key === 'heel' || h.key === 'ballInner';
-        const lx = p.x + (labelOnLeft ? -r - 4 * s : r + 4 * s);
-        const alignLeft = labelOnLeft;
-        ctx.textAlign = alignLeft ? 'right' : 'left';
-        const ly = p.y;
+        // 다른 점을 가리지 않는 쪽에 글자를 둔다. 양옆에 카드가 있으면 위·아래도 살핀다.
+        const half = ctx.measureText(h.glyph).width / 2;
+        const gap = r + 5 * s + half;
+        const left = {x:p.x-gap, y:p.y}, right = {x:p.x+gap, y:p.y};
+        const candidates = [labelOnLeft ? left : right,
+          {x:p.x,y:p.y+r+14*s}, {x:p.x,y:p.y-r-14*s}, labelOnLeft ? right : left];
+        const place = candidates.find(({x,y}) =>
+          x-half>=3*s && x+half<=canvas.width-3*s && y>=10*s && y<=canvas.height-10*s &&
+          HANDLES.every(other=>{
+            const pt = getHandle(other.key);
+            const radius = other.key === dragKey ? 15 : 12;
+            return Math.abs(pt.x-x)>=half+(radius+3)*s || Math.abs(pt.y-y)>=(radius+10)*s;
+          }));
+        if (!place) continue;
+        const {x:lx,y:ly}=place;
+        ctx.textAlign = 'center';
         ctx.lineJoin = 'round';
         ctx.strokeStyle = 'rgba(255,255,255,0.92)';
         ctx.lineWidth = 4.5 * s;

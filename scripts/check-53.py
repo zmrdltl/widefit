@@ -85,6 +85,15 @@ with sync_playwright() as p:
                 fit.get_by_label("신발 사이즈").select_option(str(mm))
                 slugs = {k for k in names if should_match(k, code, mm, strict)}
                 models = sorted(names[s] for s in slugs)
+                chart = page.locator('.model-ruler')
+                assert chart.locator('.ruler-steps strong').inner_text() == f'{mm}mm'
+                assert sorted(chart.locator('[data-in=true] .ruler-name').all_text_contents()) == models
+                expected_ranges = sorted((names[k],f"{rng['minMm']}–{rng['maxMm']}") for k in names
+                    if (rng:=ledger.get(k,{}).get('optionRanges',{}).get(code))
+                    and should_match(k,code,rng['minMm'],strict))
+                got_ranges = chart.locator('.ruler-model').evaluate_all(
+                    "rows=>rows.map(r=>[r.querySelector('.ruler-name').innerText,r.querySelector('.ruler-value').firstChild.textContent])")
+                assert sorted(map(tuple,got_ranges)) == expected_ranges
                 wide = [a for a in week["answers"] if a["wideMention"]]
                 hits = [a for a in wide if slugs.intersection(a["modelSlugs"])]
                 coded = [a for a in wide if a["gradeMention"]]
