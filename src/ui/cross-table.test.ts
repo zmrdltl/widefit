@@ -60,9 +60,13 @@ describe("첫 화면·메타 문구 — 어려운 '와이드 없는 / 와이드 
     expect(hero).toContain('신발 상자 라벨');
     expect(hero).toContain('사진 한 장');
     expect(hero).not.toContain('AI 6곳');
-    expect(hero).not.toContain('28개');
+    // 첫 제목에는 고정 수를 넣지 않는다. 예시의 분모는 주별로 28개일 수도 있다.
+    expect(hero.slice(0, hero.indexOf('</h1>'))).not.toMatch(/\d+개/);
+    expect(hero).toContain(`AI 추천 ${live.models.length}개 중`);
     expect(hero).not.toContain('width-key');
-    expect(hero).not.toContain('여성');
+    // 남성 근거로 쓰지 않는다고 밝힌 다른 옵션의 참고 링크는 보존한다.
+    const primary = hero.replace(/<a [^>]*>다른 옵션 참고: [^<]*<\/a>/g, '');
+    expect(primary).not.toContain('여성');
   });
 });
 

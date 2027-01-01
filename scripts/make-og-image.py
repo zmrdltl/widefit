@@ -7,7 +7,10 @@ Pretendard 가변 글꼴을 그대로 넣고, 화면과 같은 순백 #FFFFFF·�
 from __future__ import annotations
 
 import base64
+import json
 import os
+import re
+import subprocess
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -36,18 +39,18 @@ body { font-family: 'Pretendard', sans-serif; color: #111318; padding: 54px 64px
 .top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #111318; padding-bottom: 18px; }
 .brand { font-size: 34px; font-weight: 860; letter-spacing: -0.03em; }
 .url { font-size: 19px; font-weight: 600; color: #4B5563; letter-spacing: 0.01em; }
-h1 { font-size: 64px; font-weight: 850; line-height: 1.16; letter-spacing: -0.04em; margin-top: 26px; }
+h1 { font-size: 76px; font-weight: 890; line-height: 1.08; letter-spacing: -0.046em; }
 h1 mark { background: transparent; color: #1D4ED8; }
-.sub { font-size: 23px; line-height: 1.5; color: #4B5563; margin-top: 16px; max-width: 1000px; font-weight: 500; word-break: keep-all; }
-.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 26px; }
-.stat { background: #F4F6FA; border: 1px solid #E5E7EB; border-radius: 4px; padding: 18px 22px; }
-.stat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.stat-label { font-size: 20px; font-weight: 700; }
-.stat-num { font-size: 30px; font-weight: 850; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-.track { height: 12px; border-radius: 0; background: #E6EAF1; margin-top: 12px; overflow: hidden; }
-.fill { display: block; height: 100%; border-radius: 0; }
-.fill-ink { background: #111318; width: 75%; }
-.fill-accent { background: #1D4ED8; width: 17%; }
+.head { display:flex; align-items:center; justify-content:space-between; margin:28px 0; }
+.shoe-print { width: 296px; color: #1D4ED8; }
+h2 { font-size: 29px; font-weight: 780; letter-spacing:-.03em; }
+.scale { display:grid; grid-template-columns: 70px 1fr 136px; gap: 12px; align-items: center; font-size: 30px; font-weight:800; margin-top:6px; }
+.scale strong { text-align:right; font-variant-numeric:tabular-nums; }
+.strip { display:flex; align-items:end; gap:6px; height:30px; }
+.strip i { flex:1; height: 4px; background:#aeb5bf; }
+.strip .lost { background:#1d4ed8; height:30px; }
+.strip .kept { background:#111318; height:15px; }
+.note { font-size:20px; color:#4b5563; font-weight:600; margin-top:14px; }
 .foot { display: flex; justify-content: space-between; align-items: center; font-size: 18px; color: #4B5563; font-weight: 600; border-top: 1px solid #E5E7EB; padding-top: 16px; }
 </style>
 </head>
@@ -57,21 +60,13 @@ h1 mark { background: transparent; color: #1D4ED8; }
       <div class="brand">한치수</div>
       <div class="url">widefit · zmrdltl.github.io/widefit</div>
     </div>
-    <h1>신용카드로 발볼 재고,<br><mark>발볼 넓은 사이즈</mark> 있는 신발만 골라 줘요</h1>
-    <p class="sub">사진 한 장으로 발 길이·발볼을 재서, AI가 추천한 러닝화 30개 중 발볼 넓은 사이즈(2E·4E)가 확인된 8개만 골라요.</p>
-    <div class="stats">
-      <div class="stat">
-        <div class="stat-head"><span class="stat-label">발볼·넓은 사이즈를 말한 답</span><span class="stat-num">75%</span></div>
-        <div class="track"><span class="fill fill-ink"></span></div>
-      </div>
-      <div class="stat">
-        <div class="stat-head"><span class="stat-label">2E·4E 폭 표기까지 말한 답</span><span class="stat-num">17%</span></div>
-        <div class="track"><span class="fill fill-accent"></span></div>
-      </div>
-    </div>
+    <div class="head"><h1>내 발볼로 고르는<br><mark>AI 추천 러닝화</mark></h1>__SHOE__</div>
+    <h2>폭 등급이 적힌 답만 보면 몇 개 치수에서 모델이 빠질까?</h2>
+    <div id="scales"></div>
+    <p class="note">남성 210~350mm · 5mm 간격 · 발볼 관련 답에서 범위 기록을 찾은 치수만 비교</p>
   </div>
   <div class="foot">
-    <span>출처: GenRank.com · 2026년 12월 27일 주 측정</span>
+    <span id="source"></span>
     <span>무료 웹앱 · 사진은 기기 안에서만 처리</span>
   </div>
 </body>
@@ -80,14 +75,49 @@ h1 mark { background: transparent; color: #1D4ED8; }
 
 
 def main() -> None:
+    # 본문의 집계 함수와 러닝화 그림을 공유해 새 주에 숫자와 날짜가 남지 않게 한다.
+    script = """
+      import { readFileSync } from 'node:fs';
+      import { sizeCoverage } from './scripts/lib/answer-fit.mjs';
+      const data = JSON.parse(readFileSync('src/data/snapshot.json', 'utf8'));
+      const rows = sizeCoverage(data);
+      if (!rows) throw Error('답변과 기록을 대조할 수 없어요.');
+      console.log(JSON.stringify({ week: data.meta.weekLabel, rows }));
+    """
+    data = json.loads(subprocess.check_output(
+        ["node", "--input-type=module", "-e", script], cwd=ROOT, text=True))
+    shoe = re.search(r'<svg class="shoe-print".*?</svg>', (ROOT / "index.html").read_text(), re.S)
+    if not shoe:
+        raise ValueError("첫 화면의 러닝화 그림을 찾지 못했어요.")
     html = HTML.replace("__FONT__", base64.b64encode(FONT.read_bytes()).decode("ascii"))
+    html = html.replace("__SHOE__", shoe.group())
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, env=browser_env())
         page = browser.new_page(viewport={"width": 1200, "height": 630}, device_scale_factor=1)
         page.set_content(html, wait_until="load")
         page.evaluate("() => document.fonts.ready.then(() => true)")
-        page.wait_for_timeout(200)
+        page.evaluate("""({week, rows}) => {
+          document.getElementById("source").textContent = "출처: GenRank.com · " + week;
+          for (const row of rows) {
+            const line = document.createElement("div");
+            line.className = "scale";
+            const strip = document.createElement("span");
+            strip.className = "strip";
+            for (const point of row.sizes) {
+              const tick = document.createElement("i");
+              tick.className = point.missing.length ? "lost" : point.before ? "kept" : "";
+              strip.append(tick);
+            }
+            const counts = document.createElement("strong");
+            counts.textContent = row.comparable ? row.affected + " / " + row.comparable : "자료 없음";
+            line.append(row.code, strip, counts);
+            document.getElementById("scales").append(line);
+          }
+        }""", data)
+        page.evaluate("document.fonts.ready")
+        if page.evaluate("document.body.scrollHeight > 630 || document.body.scrollWidth > 1200"):
+            raise RuntimeError("대표 공유 그림의 크기를 초과했어요.")
         page.screenshot(path=str(OUT), clip={"x": 0, "y": 0, "width": 1200, "height": 630})
         browser.close()
     print(f"{OUT} · {OUT.stat().st_size} bytes")

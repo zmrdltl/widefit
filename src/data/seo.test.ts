@@ -19,6 +19,7 @@ import {
   buildModelTitle,
   buildQuestionDescription,
   buildQuestionTitle,
+  ROOT_TITLE,
   buildSiteDescription,
   buildWidthDescription,
   buildWidthTitle,
@@ -176,6 +177,13 @@ describe('스냅샷 와이드 옵션 수치 — 직접 센 값과 집계가 맞�
 });
 
 describe('index.html — 검색·공유 메타', () => {
+  it('검색·공유 제목 5곳이 실제 발볼 비교 화면과 일치한다', () => {
+    expect(html).toContain(`<title>${ROOT_TITLE}</title>`);
+    for (const tag of ['og:title','og:image:alt','twitter:title','twitter:image:alt']) {
+      expect(html).toContain(`"${tag}" content="${ROOT_TITLE}"`);
+    }
+  });
+
   it('description · og:description · twitter:description · JSON-LD 4곳이 스냅샷 기반 같은 문구다 [일반]', () => {
     const desc = buildSiteDescription(live);
     const metaDesc = html.match(/<meta\s+name="description"\s+content="([^"]*)"\s*\/>/)?.[1];

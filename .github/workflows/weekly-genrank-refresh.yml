@@ -69,6 +69,16 @@ jobs:
             node scripts/weekly-refresh.mjs
           fi
 
+      - name: 새 주의 대표 그림과 주소별 공유 그림 갱신
+        if: steps.refresh.outputs.changed == 'true'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/og"
+          source "$RUNNER_TEMP/og/bin/activate"
+          python -m pip install playwright==1.62.0
+          python -m playwright install chromium --only-shell
+          npm run og
+          npm run og:pages
+
       - name: 빌드 (prebuild 메타·sitemap → vite → postbuild 정적 페이지)
         if: steps.refresh.outputs.changed == 'true'
         run: npm run build
@@ -98,6 +108,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add src/data/snapshot.json data/genrank-*.snapshot.json public/sitemap.xml public/snapshot-meta.json public/robots.txt index.html
+          git add public/og-image.png public/og/*.png scripts/og-manifest.json scripts/page-og-manifest.json
           if git diff --cached --quiet; then
             echo "커밋할 변경 없음"
             echo "pushed=false" >> "$GITHUB_OUTPUT"

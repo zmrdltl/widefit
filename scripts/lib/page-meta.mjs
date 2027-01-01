@@ -5,7 +5,7 @@
  */
 
 export const SITE_URL = 'https://zmrdltl.github.io/widefit/';
-export const ROOT_TITLE = '한치수 — 신용카드로 발볼 재고, 발볼 넓은 사이즈 있는 신발만 골라 줘요';
+export const ROOT_TITLE = '한치수 — 내 발볼로 고르는 AI 추천 러닝화 · 2E와 4E 사이즈 비교';
 
 const RE_2E = /(^|[^a-z0-9])2e([^a-z0-9]|$)/i;
 const RE_4E = /(^|[^a-z0-9])4e([^a-z0-9]|$)/i;
@@ -427,9 +427,9 @@ export function evidenceCountsLine(ev) {
 export function buildSiteDescription(snapshot) {
   const s = wideOptionStats(snapshot);
   return (
-    `신용카드로 발볼을 재서 내 발볼 등급을 확인하고, AI가 추천한 러닝화 ${s.total}개 중 ` +
+    `발볼과 사이즈로 AI 답변과 제조사·판매처 기록을 대조해요. AI가 추천한 러닝화 ${s.total}개 중 ` +
     `발볼 넓은 사이즈 옵션이 있는 ${s.wideYes}개 모델(제조사 공식 ${s.official}개·판매처 참고 ${s.retailer}개·과거 확인 ${s.pastRecord}개, ` +
-    `이 중 2E ${s.exact2E}개·4E ${s.exact4E}개 중복 포함)만 골라 주는 무료 웹앱. ` +
+    `이 중 2E ${s.exact2E}개·4E ${s.exact4E}개 중복 포함)의 근거를 확인하세요. ` +
     `매장 말하기 카드 문구 복사까지. 출처: GenRank.com`
   );
 }

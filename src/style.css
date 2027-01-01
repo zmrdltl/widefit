@@ -4636,12 +4636,19 @@ html.evidence-open body {
   text-decoration:underline; text-underline-offset:4px;
 }
 .size-guide button.lost { color:var(--accent-strong); font-weight:800; }
-.size-guide button:is(:hover,[aria-current]) { background:var(--accent); color:white; }
+.size-guide button:hover { background:var(--accent-soft); color:var(--accent-strong); }
+.size-guide button[aria-current] { background:var(--accent); color:white; text-decoration:none; font-weight:850; }
+
 .size-guide button:focus-visible { outline-offset:-3px; outline-color:currentColor; }
 @media (forced-colors: active) {
   .size-scale i, .size-scale i[data-current]::before { forced-color-adjust:none; background:CanvasText; }
   .size-scale .lost { background:Highlight; }
   .size-scale .unknown::after { background:CanvasText; }
+  .size-guide button[aria-current] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 
 .fit-discovery .fit-missing-name { display:block; font-size: 19px; font-weight: 800; line-height: 1.35; margin-top: 2px; overflow-wrap:anywhere; }

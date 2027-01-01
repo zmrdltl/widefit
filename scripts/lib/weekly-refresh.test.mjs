@@ -249,6 +249,14 @@ describe('weekly-genrank-refresh.yml — 주간 자동 갱신 워크플로', () 
     expect(workflow).toContain('index.html');
   });
 
+  it('새 주의 주소별 공유 그림을 빌드 전에 갱신하고 매핑과 함께 커밋한다', () => {
+    const step = workflow.split('      - name: ').find(chunk => chunk.includes('npm run og:pages'));
+    expect(step).toContain("if: steps.refresh.outputs.changed == 'true'");
+    expect(step).toContain('npm run og\n');
+    expect(workflow.indexOf('npm run og:pages')).toBeLessThan(workflow.indexOf('npm run build'));
+    expect(workflow).toContain('git add public/og-image.png public/og/*.png scripts/og-manifest.json scripts/page-og-manifest.json');
+  });
+
   it('main 브랜치(github.ref == refs/heads/main)일 때만 HEAD:main push를 허용한다', () => {
     // 커밋·푸시 단계 if에 main 브랜치 조건이 있다
     expect(workflow).toContain("steps.refresh.outputs.changed == 'true' && github.ref == 'refs/heads/main'");

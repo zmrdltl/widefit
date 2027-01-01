@@ -248,6 +248,15 @@ def main() -> int:
         guide = fit.locator(".size-guide")
         guide.locator("summary").click()
         guide.evaluate("el => el.scrollIntoView({behavior:'instant'})")
+        current_size = guide.locator("button[aria-current=true]")
+        other_size = guide.locator("button:not([aria-current])")
+        if current_size.count() and other_size.count():
+            other_size.first.hover()
+            colors = "(el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]"
+            if current_size.evaluate(colors) == other_size.first.evaluate(colors):
+                raise AssertionError("선택한 치수와 마우스를 올린 치수가 같게 보입니다")
+            page.mouse.move(1, 1)
+            guide.evaluate("el => el.scrollIntoView({behavior:'instant'})")
         page.screenshot(path=str(OUT / "mobile-390x844-23-sizes.png"))
         guide.locator("summary").click()
         discovery = fit.locator(".fit-discovery")
@@ -288,7 +297,10 @@ def main() -> int:
             page.screenshot(path=str(OUT / "mobile-390x844-20-question.png"))
             carbon.locator("summary").click()
         fit.locator(".fit-share button").click()
-        public_link = page.evaluate("navigator.clipboard.readText()").split()[-1]
+        shared_comparison = page.evaluate("navigator.clipboard.readText()")
+        if total and "별도로 조사한 사이즈 범위" not in shared_comparison:
+            raise AssertionError("공유 문구에 제품 범위의 출처가 없습니다")
+        public_link = shared_comparison.split()[-1]
         if not public_link.endswith("/widefit/?fit=2E-270#fit"):
             raise AssertionError("비교 링크의 공개 조건이 잘못됐어요")
         fit.locator(".fit-more > summary").click()

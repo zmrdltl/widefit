@@ -308,7 +308,15 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
       const lost = comparison.missed.map(m => m.hit.model.name).join(', ');
       const finding = lost ? `폭 등급이 적힌 답만 보면 빠지는 모델 · ${lost}` : comparisonTitle(comparison);
       const stats = rows.map(coverageLabel).join('. ');
-      const text = `남성 ${width} ${mm}mm · ${official.checked ? '제조사만' : '제조사·판매처'} · ${snap.meta.edition}\n${fitHeadline(result)} · 해당 규격의 신발을 언급한 답변 수(재고 미확인)\n${finding}\n2E나 4E가 적힌 답만 보면 ${stats}.\n최신 주로 다시 보기 ${url}`;
+      const summary = result.mentioned
+        ? `${fitHeadline(result)}이 별도로 조사한 사이즈 범위에 드는 모델을 언급했어요.`
+        : fitHeadline(result);
+      const text = [
+        `남성 ${width} ${mm}mm · ${official.checked ? '제조사만' : '제조사·판매처'} · ${snap.meta.edition}`,
+        summary, 'AI의 사이즈 추천이나 현재 재고를 뜻하지 않아요.', finding,
+        `2E나 4E가 적힌 답만 보면 ${stats}.`,
+        `최신 주로 다시 보기 ${url}`,
+      ].join('\n');
       copyNote.textContent = (await copyToClipboard(text)) ? '링크를 복사했어요' : text;
     };
     const proofList = el('ul');
