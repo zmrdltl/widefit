@@ -4,11 +4,15 @@
 
 [한치수 열기](https://zmrdltl.github.io/widefit/) · [비교와 저장 37초](https://zmrdltl.github.io/widefit/fit-watch.mp4) · [발 재기 시연](https://youtu.be/NBOwdLsorUw) · [저장소](https://github.com/zmrdltl/widefit) · MIT
 
-| 내 발볼로 고르는 AI 추천 러닝화 | 놓친 신발의 품번과 두 질문 | 저장한 4E 265mm로 다시 열기 |
-|---|---|---|
-| ![남성 2E·270mm와 제조사·판매처 기록을 함께 본 첫 화면](docs/screenshots/01-first-screen.png) | ![답변 6편으로 좁히면 빠지는 신발 한 켤레](docs/screenshots/21-discovery.png) | ![같은 조건을 두 주에 대입](docs/screenshots/22-watch.png) |
+**2E는 11개 사이즈 중 9개에서 신발 한 켤레가 빠졌어요. 4E는 11개 모두 그대로였어요.** 2026년 12월 27일 주에 발볼을 언급한 답에서 ‘2E’나 ‘4E’까지 적힌 답만 남겼을 때예요. [치수별 비교표](docs/screenshots/23-sizes.png)에서 2E 270mm는 4종에서 3종으로 줄고 4E 270mm는 2종을 유지해요. 비교표의 숫자를 누르면 해당 조건으로 이동해요.
 
-**390×844 화면**에서 좌우 여백은 18px이고 발볼과 신발 사이즈 입력은 위에서 245px 지점부터 높이 44px예요. [첫 화면의 신발과 눈금](index.html)은 SVG로 그렸고 Pretendard를 사용해요. 흰 바탕에 먹색(`#111318`) 제목, 코발트(`#1D4ED8`) 러닝화와 막대를 놓았어요. [막대 높이](src/style.css)는 일치 100%, 미확인 60%, 발볼 미언급 22%예요. 색을 구분하지 않아도 읽을 수 있게 아래에 수치도 적었어요. [1440×900](docs/screenshots/desktop-01-first.png)에서는 예시 라벨이 오른쪽에 있어요.
+| 첫 화면에서 규격 선택 | 등급 표기를 요구했을 때 모델 수 변화 | 저장한 2E 270mm로 다시 열기 |
+|---|---|---|
+| ![남성 2E·270mm와 제조사·판매처 기록을 함께 본 첫 화면](docs/screenshots/01-first-screen.png) | ![두 폭의 치수별 비교표](docs/screenshots/23-sizes.png) | ![저장한 조건에서 새로 포함된 신발 이름](docs/screenshots/24-return.png) |
+
+[치수별 집계](scripts/lib/answer-fit.mjs)는 남성 210~350mm를 5mm 간격으로 살펴요. 폭마다 29개 중 발볼 관련 답과 조사한 범위가 함께 확인되는 11개만 비교했어요. 2E에서 달라진 9개는 250~290mm예요. 모두 같은 모델의 기록 범위이므로 9켤레가 사라졌다는 뜻은 아니에요. 기록이 없는 18개 치수와 현재 재고는 판단하지 않아요. [두 질문과 품번 확인](docs/screenshots/21-discovery.png) · [116조건 독립 계산](scripts/check-53.py)
+
+**390×844 화면**에서 좌우 여백은 18px이고 발볼과 신발 사이즈 입력은 위에서 245px 지점부터 높이 44px예요. [첫 화면의 신발과 눈금](index.html)은 SVG로 그렸고 Pretendard를 사용해요. 흰 바탕에 먹색(`#111318`) 제목, 코발트(`#1D4ED8`) 러닝화와 두 줄의 눈금을 놓았어요. 긴 선은 누락, 짧은 선은 유지, 점은 비교 자료가 없는 치수예요. ‘범위에 든 모델’을 펼치면 답변 한 편당 막대 하나가 보여요. [막대 높이](src/style.css)는 일치 100%, 미확인 60%, 발볼 미언급 22%예요. 색을 구분하지 않아도 읽을 수 있게 아래에 수치도 적었어요. [1440×900](docs/screenshots/desktop-01-first.png)에서는 예시 라벨이 오른쪽에 있어요.
 
 [내 조건 저장](src/ui/answer-fit.ts)은 폭·신발 사이즈·제조사 필터만 이 브라우저에 기억해요. 공유 링크의 조건은 이번 화면에만 적용돼요. ‘이 조건으로 변경’을 눌러야 바뀌어요. ‘저장 해제’로 지울 수 있어요. 이전에 직접 잰 발 치수와 매장 카드는 별도 기록이에요. [두 탭에서 번갈아 저장·삭제하고 쓰기 차단을 재현하는 검사](scripts/check-storage.py)는 빌드 후 `python3 scripts/check-storage.py`로 실행해요.
 
@@ -19,9 +23,9 @@
 차이는 **ASICS Novablast 6** 한 모델이에요. 이 모델을 언급한 발볼 관련 답 4편 모두 폭 등급을 적지 않았어요. [제조사의 남성 2E 제품](https://www.asics.co.kr/p/22796)과 [12월 26일에 기록한 250~290mm 범위](data/wide-options.json)를 대조해야 270mm가 범위 안이라는 걸 알 수 있어요. 품번은 `1011C242.002`예요. 실제 재고와 꼭 맞는지는 매장에서 확인하세요.
 
 - [GenRank 질문과 AI별 발췌](data/genrank-2026-12-27.snapshot.json)에서 답변 전체의 폭 표기를 봐요. 그 표기가 특정 신발을 가리킨다고 가정하지 않아요. 다른 답에 같은 모델이 남으면 놓친 모델에서 빼요. [4E 270mm](https://zmrdltl.github.io/widefit/?fit=4E-270#fit)에서는 4편이 1편으로 줄어도 두 모델이 모두 남아요.
-- [53주 전수 검증](scripts/check-53.py) · 저장소 루트에서 `npm ci`, `npm run build` 후 Python Playwright와 Chromium으로 `python3 scripts/check-53.py`를 실행하세요. 116가지 조건의 모델·답변·누락 모델과 696건의 질문별 집계, 브랜드와 질문 페이지의 모수, 46개 주소의 제목·설명·대표 주소·공유 그림·없는 페이지 처리를 확인해요. 같은 주 배포본은 `--live`로 확인할 수 있어요.
+- [53주 전수 검증](scripts/check-53.py) · 저장소 루트에서 `npm ci`, `npm run build` 후 Python Playwright와 Chromium으로 `python3 scripts/check-53.py`를 실행하세요. 116가지 조건의 모델·답변·누락 모델과 696건의 질문별 집계, 브랜드와 질문 페이지의 모수, 46개 주소의 제목·설명·대표 주소·공유 그림·없는 페이지 처리를 확인해요. 같은 주 배포본은 `--live`로 확인할 수 있어요. 치수별 눈금과 버튼의 전후 수치, 키보드로 이동한 뒤 저장 조건을 복원하는 과정도 확인해요.
 - [입력칸 표시 검사](scripts/check-fields.py) · 발볼 옵션, 신발 사이즈, 발 길이, 발볼은 선택해도 테두리가 항상 한 겹이에요. 배포 전에 Chromium으로 280~1440px의 여섯 화면 폭에서 기본·강제 색상 모드의 포커스와 글자 잘림을 검사해요. 빌드 후 `python3 scripts/check-fields.py`를 실행하세요. 배포본은 `--live`, 다른 엔진은 `--engine webkit` 또는 `--engine firefox`로 검사해요.
-- [모바일 조작 영상 원본](public/fit-watch.mp4) · 390px 너비에서 예시 값을 입력하고 답변 필터를 바꾼 뒤 질문을 복사하고 조건을 저장한 뒤 다시 방문하는 과정이에요. Playwright로 로컬 빌드를 조작하고 자막과 터치 위치를 표시해 FFmpeg로 인코딩했어요. 음성은 없어요.
+- [모바일 조작 영상 원본](public/fit-watch.mp4) · 390px 너비에서 예시 값을 입력하고 두 조건의 답변과 치수별 표를 비교해요. 매장 질문을 복사하고 조건을 저장한 뒤 다시 열어 추가된 모델을 확인해요. Playwright로 로컬 빌드를 조작하고 자막과 터치 위치를 표시해 FFmpeg로 인코딩했어요. 음성은 없어요.
 
 | 첫 화면 | 같은 사이즈로 두 주 비교 | 모델별 근거와 매장 질문 | 카본화 답변 대조 |
 |---|---|---|---|

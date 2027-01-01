@@ -79,6 +79,10 @@ export function assertRenderableSnapshot(snap) {
 // 다른 성별·다른 폭·모델 공통 범위·과거 기록은 이 비교에서 모두 제외한다.
 export function answerFit(snap, code, mm, officialOnly = false) {
   if (!['2E','4E'].includes(code) || !Number.isFinite(mm) || mm <= 0 || answerStatus(snap) !== 'ok') return null;
+  return matchSize(snap, code, mm, officialOnly);
+}
+
+function matchSize(snap, code, mm, officialOnly) {
   const matches = [];
   for (const model of snap.models) {
     const w = model.wide;
@@ -135,4 +139,28 @@ export function comparisonTitle({broad, missed}) {
   return missed.length
     ? `2E나 4E가 적힌 답만 보면 놓치는 모델 ${missed.length}개`
     : '2E나 4E가 적힌 답만 봐도 같은 모델이 남아요';
+}
+
+// 화면에서 고를 수 있는 치수마다 같은 두 답변 집합을 대조한다.
+// 기록 범위에 포함됐다고 해서 판매 중이거나 재고가 있다는 뜻은 아니다.
+export const fitSizes = Object.freeze(Array.from({length: 29}, (_, i) => 210 + i * 5));
+
+export function sizeCoverage(snap, officialOnly = false) {
+  if (answerStatus(snap) !== 'ok') return null;
+  return ['2E', '4E'].map(code => {
+    const sizes = fitSizes.map(mm => {
+      const { broad, narrow, missed } = compareGradeFilter(matchSize(snap, code, mm, officialOnly));
+      return { mm, before: broad.models.length, after: narrow.models.length,
+        missing: missed.map(({hit}) => hit.model.name) };
+    });
+    const comparable = sizes.filter(point => point.before > 0).length;
+    const affected = sizes.filter(point => point.missing.length > 0).length;
+    return {code, sizes, comparable, affected};
+  });
+}
+
+export function coverageLabel(row) {
+  if (!row.comparable) return `${row.code}는 비교할 사이즈가 없어요`;
+  if (!row.affected) return `${row.code}는 비교한 ${row.comparable}개 사이즈 모두 같은 모델이 남아요`;
+  return `${row.code}는 ${row.comparable}개 사이즈 중 ${row.affected}개에서 모델이 빠져요`;
 }

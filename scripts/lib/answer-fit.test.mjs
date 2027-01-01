@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { buildStaticPages } from '../build-static-pages.mjs';
 import { describe, expect, it } from 'vitest';
-import { compareGradeFilter, comparisonTitle, answerFit, answerStatus, fitChange, fitHeadline, panelStatus } from './answer-fit.mjs';
+import { coverageLabel, fitSizes, sizeCoverage, compareGradeFilter, comparisonTitle, answerFit, answerStatus, fitChange, fitHeadline, panelStatus } from './answer-fit.mjs';
 import { buildAnswerFitHtml, buildHeroFindingHtml, syncIndexHtmlMeta, writeSeoFiles } from '../write-seo-files.mjs';
 import { mountFit } from '../../src/ui/answer-fit.ts';
 import { readQuestionPage } from './question-coverage.mjs';
@@ -44,6 +44,7 @@ describe('질문·답변·패널 연결 검증', () => {
       expect.objectContaining({code: 'SNAPSHOT_INCONSISTENT'}));
     expect(answerStatus(bad)).toBe('inconsistent');
     expect(answerFit(bad, '2E', 270)).toBeNull();
+    expect(sizeCoverage(bad)).toBeNull();
     expect(buildAnswerFitHtml(bad)).toContain('비교를 보류');
     expect(buildHeroFindingHtml(bad)).not.toContain('AI별로는');
     const container = { textContent: '' };
@@ -227,5 +228,42 @@ describe('발볼을 언급한 답과 등급이 적힌 답 비교', () => {
     snap.answers.find(a => a.gradeMention).wideMention = false;
     snap.stats.shoeWideAny--;
     expect(answerStatus(snap)).toBe('inconsistent');
+  });
+});
+
+describe('폭별로 모델이 사라진 사이즈를 계산한다', () => {
+  it('2E와 4E의 차이를 재고나 답변 수로 세지 않는다', () => {
+    expect(fitSizes).toEqual(Array.from({length:29}, (_, i) => 210 + i * 5));
+    const [two, four] = sizeCoverage(current);
+    expect([two.comparable, four.comparable]).toEqual([11, 11]);
+    expect([two.affected, four.affected]).toEqual([9, 0]);
+    expect(two.sizes.filter(s => s.missing.length).map(s => s.mm)).toEqual(
+      [250,255,260,265,270,275,280,285,290]);
+    expect(two.sizes.find(s => s.mm === 270)).toEqual({
+      mm:270, before:4, after:3, missing:['ASICS Novablast 6'],
+    });
+    expect(sizeCoverage(current, true)[0].sizes.find(s => s.mm === 270)).toMatchObject({before:2, after:1});
+    for (const row of [two,four]) expect(buildAnswerFitHtml(current)).toContain(coverageLabel(row));
+  });
+
+  it('답변에 폭 단서가 없으면 0/0 대신 비교 보류로 표시한다', () => {
+    const test = structuredClone(current);
+    for (const a of test.answers) a.wideMention = a.gradeMention = false;
+    for (const q of test.questions) if (q.role === 'shoe') q.wideMentionResponses = 0;
+    test.stats.shoeWideAny = test.stats.shoeWideGrade = 0;
+    for (const row of sizeCoverage(test)) {
+      expect(row.comparable).toBe(0);
+      expect(coverageLabel(row)).toContain('비교할 사이즈가 없어요');
+    }
+  });
+
+  it('범위 중간과 끝을 따로 세고 이전 주의 기록을 재사용하지 않는다', () => {
+    const next = structuredClone(current);
+    const range = next.models.find(m => m.name === 'ASICS Novablast 6').wide.optionRanges['2E'];
+    Object.assign(range, {minMm:263, maxMm:276});
+    const changed = sizeCoverage(next)[0];
+    expect(changed.sizes.filter(s => s.missing.length).map(s => s.mm)).toEqual([265,270,275]);
+    expect(changed.affected).toBe(3);
+    expect(sizeCoverage(current)[0].affected).toBe(9);
   });
 });

@@ -142,10 +142,47 @@ with sync_playwright() as p:
                         "mentions": len(wide),
                         "hits": len(hits),
                         "models": models,
+                        "broad": sorted(names[k] for k in groups[0]),
                         "gradeRequired": sorted(names[k] for k in groups[1]),
                         "lost": sorted(names[k] for k in lost),
                     }
                 )
+    # 위에서 원자료로 계산한 116개 결과와 화면의 두 눈금·버튼을 모두 대조한다.
+    for strict in (False, True):
+        check.set_checked(strict)
+        guide = fit.locator(".size-guide")
+        guide.locator("summary").click()
+        for n, code in enumerate(("2E", "4E")):
+            subset = [r for r in rows if r["manufacturerOnly"] == strict and r["width"] == code]
+            expected = ["lost" if r["lost"] else "kept" if r["broad"] else "unknown" for r in subset]
+            scale = guide.locator(".size-row").nth(n)
+            assert scale.locator("i").evaluate_all("ticks => ticks.map(t => t.className)") == expected
+            assert scale.locator("strong").inner_text() == f"{expected.count('lost')} / {len(subset)-expected.count('unknown')}"
+            for row in subset:
+                target = guide.locator(f'[data-size="{code}-{row["sizeMm"]}"]')
+                assert target.count() == int(bool(row["broad"]))
+                if row["broad"]:
+                    assert target.inner_text() == f"{len(row['broad'])} → {len(row['gradeRequired'])}"
+        guide.locator("summary").click()
+    # 저장 후 다른 폭으로 이동해도 기존 저장값과 제조사 필터는 유지돼야 한다.
+    code_input = fit.get_by_label("남성 발볼 옵션")
+    size_input = fit.get_by_label("신발 사이즈")
+    code_input.select_option("2E")
+    size_input.select_option("270")
+    fit.locator(".fit-pin").click()
+    fit.locator(".size-guide summary").click()
+    fit.locator('[data-size="4E-265"]').press("Enter")
+    assert code_input.input_value() == "4E" and size_input.input_value() == "265" and check.is_checked()
+    assert code_input.evaluate("el => el === document.activeElement")
+    assert "2E 270mm 제조사만" in fit.locator(".fit-watch").inner_text()
+    assert page.evaluate("JSON.parse(localStorage.getItem('hanchisu.v1')).watchFit") == "2E-270-official"
+    page.goto(base, wait_until="networkidle")
+    assert fit.locator(".fit-cap span").inner_text() == "저장한 조건 · 남성"
+    assert code_input.input_value() == "2E" and size_input.input_value() == "270" and check.is_checked()
+    assert fit.locator(".fit-week summary strong").inner_text()
+    fit.locator(".fit-pin").click()
+    assert not fit.locator(".fit-week summary strong").count()
+    print("폭별 눈금·치수별 모델 수·키보드 이동·복원 확인")
     for path, official in [
         ("brand/asics/", 2),
         ("question/running-shoes-beginners-ko/", 3),

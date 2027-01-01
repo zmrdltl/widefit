@@ -28,3 +28,13 @@ export interface GradeComparison {
 }
 export function compareGradeFilter(result: Fit): GradeComparison;
 export function comparisonTitle(comparison: GradeComparison): string;
+
+export const fitSizes: readonly number[];
+export interface SizeCoverage {
+  code: WidthCode;
+  sizes: { mm: number; before: number; after: number; missing: string[] }[];
+  comparable: number;
+  affected: number;
+}
+export function sizeCoverage(snap: Snapshot, officialOnly?: boolean): SizeCoverage[] | null;
+export function coverageLabel(row: SizeCoverage): string;

@@ -61,6 +61,8 @@ DOCS_COPY = {
     "mobile-390x844-20-question.png": "20-question.png",
     "mobile-390x844-21-discovery.png": "21-discovery.png",
     "mobile-390x844-22-watch.png": "22-watch.png",
+    "mobile-390x844-23-sizes.png": "23-sizes.png",
+    "mobile-390x844-24-return.png": "24-return.png",
     "card-export.png": "card-export.png",
     "desktop-1440x900-01-first.png": "desktop-01-first.png",
     "desktop-1440x900-02-insight.png": "desktop-02-insight.png",
@@ -233,11 +235,21 @@ def main() -> int:
             official.set_checked(strict)
             hits = fit.locator(".hit").count()
             total = hits + fit.locator(".miss").count()
-            headline = fit.locator("h2").inner_text()
-            if total and f"{total}편 중 {hits}편" not in headline:
+            headline = fit.locator(".fit-response").inner_text()
+            model_count = fit.locator(".fit-more li strong").count()
+            expected = f"범위 일치 {model_count}종" if model_count else "범위 기록 없음"
+            if expected not in fit.locator("h2").inner_text():
+                raise AssertionError("첫 화면 모델 수가 전체 답변 목록과 달라요")
+            expected_hits = f"{total}편 중 {hits}편" if hits else f"{total}편에 일치 모델이 없어요"
+            if total and expected_hits not in headline:
                 raise AssertionError(headline)
             report["fit"][f"{width}-{mm}-{strict}"] = [total, hits, fit.locator("li strong").count()]
         size.select_option("270")
+        guide = fit.locator(".size-guide")
+        guide.locator("summary").click()
+        guide.evaluate("el => el.scrollIntoView({behavior:'instant'})")
+        page.screenshot(path=str(OUT / "mobile-390x844-23-sizes.png"))
+        guide.locator("summary").click()
         discovery = fit.locator(".fit-discovery")
         discovery.locator("summary").click()
         switch = discovery.get_by_role("button")
@@ -296,6 +308,8 @@ def main() -> int:
         assert watch_fit.get_by_label("남성 발볼 옵션").input_value() == "4E"
         assert watch_fit.get_by_label("신발 사이즈").input_value() == "265"
         assert watch_fit.get_by_role("checkbox").is_checked()
+        if watch_fit.locator(".fit-week summary strong").count() != 1:
+            raise AssertionError("저장 조건으로 다시 열었을 때 변동 요약이 없습니다")
         watch_fit.locator(".fit-week summary").click()
         watch_fit.evaluate("node => node.scrollIntoView({behavior:'instant'})")
         watch.screenshot(path=str(OUT / "mobile-390x844-22-watch.png"))
@@ -306,6 +320,12 @@ def main() -> int:
         assert watch.evaluate(saved) == '4E-265-official'
         pin.click()
         assert watch.evaluate(saved) == '2E-270'
+        revisit = watch.context.new_page()
+        revisit.goto(base, wait_until="networkidle")
+        revisit.evaluate("document.fonts.ready")
+        assert revisit.locator(".fit-cap span").inner_text() == '저장한 조건 · 남성'
+        revisit.screenshot(path=str(OUT / "mobile-390x844-24-return.png"))
+        revisit.close()
         pin.click()
         assert not watch.evaluate(saved)
         pin.click()
