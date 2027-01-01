@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""두 탭의 순차 조작 및 쓰기 차단 검증. npm run build 후 저장소 루트에서 실행한다."""
+"""두 탭의 순차 조작과 별도 공유 링크, 쓰기 차단 검증. npm run build 후 저장소 루트에서 실행한다."""
 
 import argparse
 import os
@@ -15,10 +15,10 @@ def check(browser, base):
     ctx.set_default_timeout(6000)
     errors = []
 
-    def tab():
+    def tab(path=""):
         pg = ctx.new_page()
         pg.on("pageerror", lambda e: errors.append(str(e)))
-        pg.goto(base, wait_until="networkidle")
+        pg.goto(base + path, wait_until="networkidle")
         return pg
 
     def get(pg):
@@ -31,6 +31,17 @@ def check(browser, base):
         pg.locator(".fit-pin").click()
 
     a, b = tab(), tab()
+    shared = tab("?fit=2E-270#fit")
+    original_count = shared.locator(".fit-bars .hit").count()
+
+    def same_filter():
+        assert shared.locator(".fit-cap span").inner_text() == "공유 조건 · 남성"
+        assert shared.locator(".fit-controls select").first.input_value() == "2E"
+        assert shared.locator(".fit-controls select").last.input_value() == "270"
+        assert not shared.locator(".fit-controls input").is_checked()
+        assert shared.locator(".fit-bars .hit").count() == original_count
+
+    same_filter()
     favorite = b.locator(".model-row .fav-btn").first
     favorite.click()
     before = get(b)["favorites"]
@@ -38,15 +49,21 @@ def check(browser, base):
     select(a, "4E", 265, True)
     assert get(a)["favorites"] == before
     b.locator(".fit-watch").filter(has_text="4E 265mm 제조사만").wait_for()
+    shared.locator(".fit-watch").filter(has_text="4E 265mm 제조사만").wait_for()
+    same_filter()
     select(a, "2E", 280, False)
     favorite.click()
     assert not get(a)["favorites"] and get(a)["watchFit"] == "2E-280"
     b.locator(".manual-entry summary").click()
     b.locator("input[name=lengthMm]").fill("268")
-    b.locator("input[name=widthMm]").fill("107")
+    b.locator("input[name=widthMm]").fill("110")
     b.locator(".manual-entry button").click()
     b.locator("[data-act=save]").click()
     b.locator(".model-row .fav-btn").first.click()
+    shared.locator("[data-act=card-remove]").first.wait_for()
+    same_filter()
+    assert a.locator(".fit-controls select").last.input_value() == "280"
+    assert b.locator(".fit-controls select").first.input_value() == "4E"
     saved = get(b)
     assert (
         len(saved["measurements"])
@@ -85,9 +102,13 @@ def check(browser, base):
     assert not any(
         get(b).get(k) for k in ("watchFit", "measurements", "cards", "favorites")
     )
+    shared.locator("[data-act=clear-all]").wait_for(state="detached")
+    same_filter()
     assert not errors, errors
     ctx.close()
-    print("저장·찜 양방향 보존, 측정·카드 보존, 쓰기 실패·복구, 삭제 전파 통과")
+    print(
+        "저장·찜 양방향 보존, 측정·카드 보존, 쓰기 실패·복구, 삭제 전파, 공유 화면 유지 통과"
+    )
 
 
 if __name__ == "__main__":

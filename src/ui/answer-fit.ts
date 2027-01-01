@@ -245,9 +245,14 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
         spec.requestedSizeMm != null && spec.requestedSizeMm >= 210 && spec.requestedSizeMm <= 350;
       const label = !supported ? (spec ? '남성 예시 · 측정값 제외' : '사이즈 예시 · 남성')
         : stored ? '지난 측정 · 남성' : '화면 측정값 · 남성';
-      const key = [label, spec?.grade, spec?.sex, spec?.requestedSizeMm].join('/');
+      // 지난 측정은 첫 진입 때만 기본값으로 쓴다. 다른 탭의 측정·삭제로
+      // 현재 보고 있는 공유 링크나 직접 고른 조건을 바꾸지 않는다.
+      const key = current ? [label, current.grade, current.sex, current.requestedSizeMm].join('/') : 'browsing';
       if (last === key) {
-        if (memory?.read() !== condition() && basis.textContent === '저장한 조건 · 남성') basis.textContent = '직접 선택 · 남성';
+        const pinChanged = basis.textContent === '저장한 조건 · 남성' && memory?.read() !== condition();
+        const storedChanged = basis.textContent === '지난 측정 · 남성' && (!supported ||
+          code.value !== (spec.grade === 'extraWide' ? '4E' : '2E') || size.value !== String(spec.requestedSizeMm));
+        if (pinChanged || storedChanged) basis.textContent = '직접 선택 · 남성';
         updatePin();
         return;
       }
