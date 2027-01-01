@@ -119,7 +119,7 @@ def verify(browser,base):
     assert '2E 270mm' in loc('.fit-watch').inner_text()
     assert '4E 265mm' in page.title()
     page.get_by_role('button',name='5mm 크게').click()
-    assert '공유받은 4E 265mm 제조사만' in loc('.fit-note').inner_text()
+    assert '공유받은 조건(4E 265mm 제조사만)으로 돌아가요.' in loc('.fit-note').inner_text()
     visit('')
     assert '저장한 조건' in loc('.fit-cap').inner_text()
     loc('.fit-pin').click()

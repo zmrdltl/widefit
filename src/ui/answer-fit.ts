@@ -327,7 +327,7 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
     );
     note.textContent = `전체 러닝화 질문 ${snap.stats!.shoeQuestionCount}개 · ${result.rows.length}편 · ${official.checked ? '제조사' : '제조사·판매처'} 기록 · 재고 미확인`;
     if (preset && basis.textContent === '직접 선택 · 남성' && preset !== condition()) {
-      note.textContent += ` 새로 열면 공유받은 ${formatCondition(preset)}로 돌아가요. 지금 조건은 ‘링크 복사’로 보낼 수 있어요.`;
+      note.textContent += ` 새로 열면 공유받은 조건(${formatCondition(preset)})으로 돌아가요. 지금 조건은 ‘링크 복사’로 보낼 수 있어요.`;
     }
     const weekOpen = body.querySelector<HTMLDetailsElement>('.fit-week')?.open ?? false;
     const old = body.querySelector<HTMLDetailsElement>('.fit-discovery');
