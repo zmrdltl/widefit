@@ -1,4 +1,5 @@
 import { createRuler } from './model-ruler';
+import sizeEvidence from '../../data/size-evidence.json';
 import { imageTools } from './fit-image';
 import { modelRuler, coverageLabel, fitSizes, sizeCoverage, type SizeCoverage, compareGradeFilter, comparisonTitle, answerFit, answerStatus, fitChange, fitHeadline, type Fit, type Match, type WidthCode } from '../../scripts/lib/answer-fit.mjs';
 import { GENRANK_RUNNING_CATEGORY_URL, OPTION_TIER_LABELS, SITE_URL } from '../../scripts/lib/page-meta.mjs';
@@ -7,7 +8,7 @@ import { classifyWidth, suggestShoeSizes } from '../lib/grade';
 import { isPlausibleMeasurement } from '../lib/measure';
 import type { FootFitSpec } from '../lib/recommend';
 import { validFitFilter, type StoredMeasurement } from '../lib/storage';
-import { SITE_BASE_PATH } from '../lib/url-state';
+import { questionPagePath, sharedFitFrom, withSharedFit } from '../lib/url-state';
 import { el } from './dom';
 import { copyToClipboard } from './store-card-view';
 
@@ -24,9 +25,10 @@ function proof(row: Match, mm: number) {
     status.textContent = (await copyToClipboard(say)) ? '복사했어요' : say;
   };
   // 주간 응답의 모델명은 시리즈다. 국내 기록이 입증하는 세대와 폭만 별도로 표시한다.
-  const koreanRange = model.entitySlug === 'brooks-adrenaline-gts' && record.option === '2E'
-    && range.minMm === 250 && range.maxMm === 300
-    ? [link('https://m.fleetrunner.co.kr/goods/goods_view.php?goodsNo=11129', 'GTS 25 국내 치수 ↗')] : [];
+  const evidence = sizeEvidence.find(item => item.modelUrl === record.url && item.option === record.option
+    && item.sex === record.sex && item.minMm === range.minMm && item.maxMm === range.maxMm
+    && item.url.startsWith('https://'));
+  const koreanRange = evidence ? [link(evidence.url, `${evidence.generation} 국내 치수 ↗`)] : [];
   const source = record.url?.startsWith('https://')
     ? link(record.url, `${OPTION_TIER_LABELS[record.tier]} ↗`)
     : '판매처 기록 · 직접 링크 미확인';
@@ -34,6 +36,7 @@ function proof(row: Match, mm: number) {
     el('strong', {}, [model.name]),
     ` · ${record.option} ${range.minMm}–${range.maxMm}mm`,
     el('div', { class: 'fit-actions' }, [...koreanRange, source, link(model.url, 'GenRank ↗'), copy]),
+    ...(evidence ? [el('small',{},[`${evidence.source} · 품번 ${evidence.sku} · ${evidence.checkedAt} 확인`])] : []),
     status,
   ]);
 }
@@ -49,7 +52,7 @@ function questions(snap: Snapshot, result: Fit) {
         `발볼 언급 ${wide.length}/${rows.length}편 · 그중 범위 일치 ${hits.length}편`,
       ])]),
       link(q.url, 'GenRank 질문 원문 ↗'),
-      el('a', { href: `${SITE_BASE_PATH}question/${encodeURIComponent(q.slug ?? q.id)}/` }, ['질문별 신발 보기']),
+      el('a', { href: withSharedFit(questionPagePath(q.slug ?? q.id),location.href) }, ['질문별 신발 보기']),
     ]);
     for (const {answer, matches} of rows) {
       const ai = snap.panel?.find(p => p.id === answer.aiId);
@@ -225,8 +228,7 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
   for (const mm of fitSizes) size.add(new Option(`${mm}mm`, String(mm)));
   size.value = '270';
   const official = el('input', { type: 'checkbox' });
-  const preset = document.querySelector<HTMLMetaElement>('meta[name=fit-filter]')?.content
-    ?? new URLSearchParams(location.search).get('fit');
+  const preset = sharedFitFrom(new URL(location.href));
   const pin = el('button', {type:'button', class:'fit-pin'});
   const tip = el('span', {role:'status'});
   const share = el('div', {class:'fit-share'});

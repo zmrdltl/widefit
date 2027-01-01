@@ -9,7 +9,23 @@
  * snapshot-meta.json 조회도 같은 루트를 쓴다.
  */
 
+import { validFitFilter } from './storage';
+
 export const SITE_BASE_PATH = '/widefit/';
+
+/** 정적 공유 경로와 예전 쿼리에서 명시적으로 공유된 규격만 받는다. */
+export function sharedFitFrom(url: URL): string | null {
+  const direct = /^\/widefit\/fit\/([^/]+)\/?$/.exec(url.pathname);
+  const values = url.searchParams.getAll('fit');
+  const value = direct ? direct[1] : values.length === 1 ? values[0] : null;
+  return validFitFilter(value) ? value : null;
+}
+
+/** 내부 상세 주소로 공개 규격 하나만 이어 준다. 측정값, 추적 정보와 로컬 저장값은 복사하지 않는다. */
+export function withSharedFit(path: string, currentHref: string): string {
+  const value = sharedFitFrom(new URL(currentHref));
+  return value ? `${path}?fit=${value}` : path;
+}
 
 export interface RouteState {
   modelSlug: string | null;
@@ -155,7 +171,7 @@ export function replaceRoute(
         : width
           ? widthPagePath(width)
           : homePath();
-  const nextUrl = new URL(target, url.origin);
+  const nextUrl = new URL(withSharedFit(target, currentHref), url.origin);
   if (opts.hash !== undefined) nextUrl.hash = opts.hash ?? '';
   else nextUrl.hash = url.hash;
   return nextUrl.toString();

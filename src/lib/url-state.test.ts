@@ -119,3 +119,17 @@ describe('url-state — 모델·질문·브랜드·발볼 등급 전용 정적 �
     expect(routeTitle({ modelSlug: null, questionSlug: null }, null, null)).toBeNull();
   });
 });
+
+describe('공유한 신발 조건으로 상세 보기', () => {
+  const origin = 'https://zmrdltl.github.io/widefit/';
+  it.each(['fit/4E-265-official/?fit=2E-270', '?fit=4E-265-official'])('규격 한 개만 보존한다 %s', path => {
+    const model = replaceRoute(origin+path+'&len=268&width=107&gender=m&favorite=1', { modelSlug:'shoe' });
+    expect(model).toBe(origin+'model/shoe/?fit=4E-265-official');
+    const question = replaceRoute(model, {modelSlug:null, questionSlug:'q1'});
+    expect(question).toBe(origin+'question/q1/?fit=4E-265-official');
+    expect(replaceRoute(question,{questionSlug:null})).toBe(origin+'?fit=4E-265-official');
+  });
+  it.each(['?fit=2E-272','?fit=2E-270&fit=4E-265','fit/4E-265-other/','?len=268&width=107'])('미지원·중복·실측을 전파하지 않는다 %s', path => {
+    expect(replaceRoute(origin+path, { modelSlug:'shoe' })).toBe(origin+'model/shoe/');
+  });
+});

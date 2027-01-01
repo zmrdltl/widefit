@@ -85,7 +85,8 @@ export async function drawFitImage(data:ModelRuler):Promise<HTMLCanvasElement> {
   text('AI 답변 전체에서 2E·4E 표기를 찾고 제품 기록과 대조했어요.',66,foot+65,32,620);
   text('AI의 치수 추천이나 현재 재고를 뜻하지 않아요.',66,foot+113,32,620,grey);
   text('출처  GenRank.com',66,foot+201,33,800);
-  text('zmrdltl.github.io/widefit/',1014,foot+201,32,700,blue,true);
+  const path=`zmrdltl.github.io/widefit/fit/${code}-${mm}${officialOnly?'-official':''}/`;
+  text(path,1014,foot+201,28,700,blue,true,562);
   paper.setAttribute('role','img');
   paper.setAttribute('aria-label',`남성 ${code} ${mm}mm · ${source} · ${edition} · ${title} · ${lost.map(x=>x.name).join(', ')}`);
   return paper;

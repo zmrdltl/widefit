@@ -33,7 +33,7 @@ import {
   modelsForGrade,
   widthDefByKey,
 } from '../../scripts/lib/page-meta.mjs';
-import { modelPagePath, questionPagePath } from '../lib/url-state';
+import { modelPagePath, questionPagePath, withSharedFit } from '../lib/url-state';
 import { modelQuestionLinks } from './genrank-links';
 import { weekBadgeEl } from './week-badge';
 
@@ -250,7 +250,7 @@ export function mountCrossTable(
         rel: 'noopener noreferrer',
       }, [q.text]);
       const share = q.slug
-        ? el('a', { class: 'question-share', href: questionPageHref(q.slug) }, ['이 질문 전용 주소'])
+        ? el('a', { class: 'question-share', href: withSharedFit(questionPageHref(q.slug), location.href) }, ['이 질문 전용 주소'])
         : null;
       const meta = el('p', { class: 'question-meta' }, [
         `${ROLE_LABEL[role] ?? '질문'} · 답변 ${q.responsesTotal}편` +
@@ -431,7 +431,7 @@ export function mountCrossTable(
 
     const share = el('a', {
       class: 'model-share',
-      href: modelPageHref(slug),
+      href: withSharedFit(modelPageHref(slug), location.href),
       title: '이 모델만 따로 여는 주소',
     }, ['모델 전용 주소']);
 

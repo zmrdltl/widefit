@@ -7,6 +7,7 @@ import re
 import struct
 import unicodedata
 import urllib.request
+from urllib.parse import urlsplit
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from screenshots import serve_dist
@@ -47,8 +48,27 @@ def verify(browser,base):
         page.goto(base+route,wait_until='domcontentloaded')
         loc('.ruler-head').wait_for()
         page.evaluate('document.fonts.ready')
-    visit('')
-    loc('.fit-pin').click()
+    for saved in (False, True):
+        visit('')
+        if saved:
+            loc('.fit-pin').click()
+        for entry in ('fit/4E-265-official/#fit','?fit=4E-265-official#fit'):
+            visit(entry)
+            first=loc('.model-row .model-select').first
+            assert loc('.model-row .model-share').first.get_attribute('href').endswith('?fit=4E-265-official')
+            first.click()
+            model_url=urlsplit(page.url)
+            assert '/model/' in model_url.path and model_url.query=='fit=4E-265-official',page.url
+            page.reload(wait_until='domcontentloaded')
+            loc('.ruler-head').wait_for()
+            assert loc('.fit-controls select').first.input_value()=='4E'
+            assert loc('.fit-controls select').last.input_value()=='265'
+            assert loc('.fit-controls input').is_checked()
+            assert '공유 조건' in loc('.fit-cap').inner_text()
+            visit('')
+            assert ('저장한 조건' in loc('.fit-cap').inner_text())==saved
+            assert loc('.fit-controls select').last.input_value()=='270'
+    print('공유 경로 2개 × 저장 유무 → 상세 이동·새로고침·홈 복원 4건 통과')
     visit('fit/4E-265-official/#fit')
     assert loc('.fit-controls select').first.input_value()=='4E'
     assert loc('.fit-controls select').last.input_value()=='265'
@@ -58,6 +78,9 @@ def verify(browser,base):
     visit('')
     assert '저장한 조건' in loc('.fit-cap').inner_text()
     loc('.fit-pin').click()
+    if WEEK=='2026-53주':
+        assert '1104542E189' in loc('.fit-more').text_content()
+        assert loc('.fit-more a[href*="goodsNo=11129"]').count()==1
     size=loc('.fit-controls select').last
     inc=page.get_by_role('button',name='5mm 크게')
     dec=page.get_by_role('button',name='5mm 작게')

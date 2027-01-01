@@ -25,7 +25,7 @@ import {
   type StoredMeasurement,
   type StorageLike,
 } from './lib/storage';
-import { homePath, parseRoute, replaceRoute, routeTitle, type RouteState } from './lib/url-state';
+import { homePath, parseRoute, replaceRoute, routeTitle, withSharedFit, type RouteState } from './lib/url-state';
 import { buildShareUrl, parseShareParams, shouldAutoSaveMeasurement } from './lib/share-link';
 import { buildFindingShareText, FINDING_SHARE_TITLE } from './lib/share-finding';
 import { qs, qsa } from './ui/dom';
@@ -506,7 +506,7 @@ function renderRoutePanel(): void {
 
     const allLink = document.createElement('a');
     allLink.className = 'inline-link';
-    allLink.href = homePath();
+    allLink.href = withSharedFit(homePath(),location.href);
     allLink.textContent = '전체 목록으로';
     allLink.addEventListener('click', (ev) => {
       ev.preventDefault();
@@ -593,7 +593,7 @@ function renderRoutePanel(): void {
 
     const allLink = document.createElement('a');
     allLink.className = 'inline-link';
-    allLink.href = homePath();
+    allLink.href = withSharedFit(homePath(),location.href);
     allLink.textContent = '전체 목록으로';
     allLink.addEventListener('click', (ev) => {
       ev.preventDefault();
@@ -630,7 +630,7 @@ function renderRoutePanel(): void {
     p.textContent = '주소에 적힌 모델을 찾지 못했어요. 측정 주가 바뀌면서 목록이 달라졌을 수 있어요.';
     const a = document.createElement('a');
     a.className = 'inline-link';
-    a.href = homePath();
+    a.href = withSharedFit(homePath(),location.href);
     a.textContent = '전체 목록으로';
     missing.append(p, a);
     root.replaceChildren(missing);
@@ -647,7 +647,7 @@ function renderRoutePanel(): void {
     p.textContent = '주소에 적힌 질문을 찾지 못했어요. 질문 목록은 아래 "이번 주 측정 질문"에서 볼 수 있어요.';
     const a = document.createElement('a');
     a.className = 'inline-link';
-    a.href = homePath();
+    a.href = withSharedFit(homePath(),location.href);
     a.textContent = '전체 목록으로';
     missing.append(p, a);
     root.replaceChildren(missing);
@@ -660,7 +660,7 @@ function renderRoutePanel(): void {
     p.textContent = '주소에 적힌 브랜드를 찾지 못했어요. 측정 주가 바뀌면서 목록이 달라졌을 수 있어요.';
     const a = document.createElement('a');
     a.className = 'inline-link';
-    a.href = homePath();
+    a.href = withSharedFit(homePath(),location.href);
     a.textContent = '전체 목록으로';
     missing.append(p, a);
     root.replaceChildren(missing);

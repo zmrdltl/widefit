@@ -389,7 +389,7 @@ AI가 추천한 러닝화 중 두 곳 이상이 추천한 모델 28개 안에서
 ```bash
 npm ci
 npm run dev          # http://127.0.0.1:5173
-npm test             # Vitest 32 files / 453 tests
+npm test             # Vitest로 계산·화면·경로·자료 검증
 npm run build        # prebuild(메타·sitemap) → tsc --noEmit → vite build → postbuild(정적 페이지 45개: 모델 30·질문 8·발볼 2·브랜드 5 + 404.html) → dist/
 npm run preview      # http://127.0.0.1:4173/widefit/ (dist 미리보기)
 npm run refresh:weekly  # GENRANK_API_KEY=<키> 필요 — 최신 주 확인 후 새 주일 때만 스냅샷 교체
@@ -398,6 +398,10 @@ npm run og           # public/og-image.png (1200×630) 다시 만들기
 npm run og:fit       # npm run build 후 공유 전용 주소 116개의 그림 생성 (Python Playwright와 Chromium)
 python3 scripts/check-ruler.py  # 주소, 5mm 이동, PNG, 저장·공유 분리, 미지원 측정 확인
 ```
+
+공개 배포에는 `mode: LIVE`인 주간 자료를 사용해요. `MOCK`은 API 연결 전 로컬 화면 점검용이며 답변이 없어 규격별 비교와 공유 이미지를 제공하지 않아요. 샘플이나 알 수 없는 모드로 공개 배포를 시도하면 빌드 작업이 중단돼요.
+
+`/fit/4E-265-official/`과 기존 `?fit=4E-265-official`에서 모델을 열고 새로고침해도 공개 조건이 유지돼요. 별도로 홈을 열면 내 기기의 저장 조건을 다시 써요. 상세 경로에 발 실측값과 찜을 복사하지 않아요. PNG 하단에도 선택한 조건의 공개 주소를 넣었어요.
 
 빌드는 `base: '/widefit/'` 루트 기준 자산 경로라 GitHub Pages 프로젝트 주소(`/widefit/`)의 하위 정적 페이지(`/widefit/model/<slug>/` 등)에서도 자산·`snapshot-meta.json` 조회가 깨지지 않아요. `.github/workflows/deploy-pages.yml`이 있어 `main`에 푸시하면 `npm test` → `npm run build` → GitHub Pages 배포가 자동으로 돌아요.
 
