@@ -83,6 +83,8 @@ function gradeComparison(snap: Snapshot, result: Fit, width: WidthCode, mm: numb
       ...(first ? [el('span', {class:'fit-missing-name'}, [
         first.model.name + (missed.length > 1 ? ` 외 ${missed.length-1}개` : ''),
         el('small', {class:'fit-missing-change'}, [
+          // 복수 누락이면 이 이유·근거가 첫 모델만의 것임을 밝힌다(나머지는 펼쳐서 확인).
+          (missed.length > 1 ? `${first.model.name} 기준 · ` : '') +
           `발볼 답 ${missed[0]!.answers.length}편에 2E·4E 표기 없음 · ${OPTION_TIER_LABELS[first.record.tier]} ${first.range.minMm}–${first.range.maxMm}mm`,
         ]),
       ])] : []),

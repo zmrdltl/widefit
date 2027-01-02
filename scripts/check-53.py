@@ -35,6 +35,14 @@ names = {m["entitySlug"]: m["name"] for m in week["models"]}
 assert {k for k, v in votes.items() if len(v) >= 2} == set(names)
 
 
+TIER_LABELS = {
+    "official": "제조사 공식",
+    "retailer": "판매처 참고",
+    "past_record": "과거 확인 · 링크 종료",
+    "unconfirmed": "확인 못 함",
+}
+
+
 def should_match(slug, code, mm, strict):
     w = ledger.get(slug, {})
     record = w.get("optionEvidence", {}).get(code, {}).get("men", {})
@@ -112,11 +120,47 @@ with sync_playwright() as p:
                             d.locator(".fit-delta p").inner_text().split(" · ")
                         ) == sorted(names[k] for k in current)
                 lost = groups[0] - groups[1]
-                # 접힌 요약만 봐도 규격(2E·270mm)과 전후 모델 수(예: 4종 → 3종)를 읽을 수 있어야 한다.
+                # 요약의 규격·답변 모수(27→6)·전후 모델 수·빈 비교 안내를 116조건 모두 대조한다.
+                summary_text = d.locator("summary").inner_text()
+                assert f"{code}·{mm}mm" in summary_text, summary_text
                 if groups[0]:
-                    summary_text = d.locator("summary").inner_text()
-                    assert f"{code}·{mm}mm" in summary_text, summary_text
+                    assert (
+                        f"발볼 {len(wide)}편 → 2E·4E 표기 {len(coded)}편" in summary_text
+                    ), summary_text
                     assert f"{len(groups[0])}종 → {len(groups[1])}종" in summary_text, summary_text
+                else:
+                    assert (
+                        "발볼을 언급한 답에서 일치 기록을 못 찾았어요" in summary_text
+                    ), summary_text
+                    assert "종 → " not in summary_text, summary_text
+                # 펼친 상태: 모델명·이유 줄은 display:none이고, DOM의 첫 누락 근거는 원자료와 같다.
+                if lost:
+                    assert (
+                        d.locator(".fit-missing-name").evaluate(
+                            "el => getComputedStyle(el).display"
+                        )
+                        == "none"
+                    )
+                    missing = d.locator(".fit-missing-name").text_content() or ""
+                    m = re.fullmatch(
+                        r"(.+?)(?: 외 (\d+)개)?(?:\1 기준 · )?발볼 답 (\d+)편에 2E·4E 표기 없음 · (.+?) (\d+)–(\d+)mm",
+                        missing,
+                    )
+                    assert m, (code, mm, strict, missing)
+                    first_name, extra, ans_n, tier_label, lo, hi = m.groups()
+                    assert first_name in {names[k] for k in lost}, (first_name, lost)
+                    slug = next(k for k in lost if names[k] == first_name)
+                    assert int(ans_n) == sum(slug in a["modelSlugs"] for a in wide)
+                    led = ledger[slug]["optionEvidence"][code]["men"]
+                    rng = ledger[slug]["optionRanges"][code]
+                    assert (int(lo), int(hi)) == (rng["minMm"], rng["maxMm"]), (lo, hi, rng)
+                    assert tier_label == TIER_LABELS[led["tier"]], (tier_label, led["tier"])
+                    assert extra == (str(len(lost) - 1) if len(lost) > 1 else None), (
+                        extra,
+                        len(lost),
+                    )
+                else:
+                    assert d.locator(".fit-missing-name").count() == 0, (code, mm, strict)
                 assert sorted(d.locator(".fit-trail b").all_text_contents()) == sorted(
                     names[k] for k in lost
                 )
@@ -161,6 +205,24 @@ with sync_playwright() as p:
                         "lost": sorted(names[k] for k in lost),
                     }
                 )
+    # 닫힌 요약: 2E·270mm에서 규격·답변 범위·4→3·첫 누락 이유·근거가 함께 보인다.
+    fit.get_by_label("남성 발볼 옵션").select_option("2E")
+    fit.get_by_label("신발 사이즈").select_option("270")
+    check.set_checked(False)
+    d.locator("summary").click()  # 닫기
+    closed = d.locator("summary").inner_text()
+    assert "2E·270mm · 발볼 27편 → 2E·4E 표기 6편 · 4종 → 3종" in closed, closed
+    assert "ASICS Novablast 6" in closed, closed
+    assert "발볼 답 4편에 2E·4E 표기 없음 · 제조사 공식 250–290mm" in closed, closed
+    assert d.locator(".fit-missing-name").evaluate("el => getComputedStyle(el).display") == "block"
+    assert d.locator(".fit-missing-change").evaluate("el => getComputedStyle(el).display") == "block"
+    # 제조사만 필터: 같은 2E·270mm에서 2종 → 1종, 첫 누락 이유는 그대로
+    check.set_checked(True)
+    closed = d.locator("summary").inner_text()
+    assert "2E·270mm · 발볼 27편 → 2E·4E 표기 6편 · 2종 → 1종" in closed, closed
+    assert "ASICS Novablast 6" in closed and "제조사 공식 250–290mm" in closed, closed
+    check.set_checked(False)
+    d.locator("summary").click()  # 다시 열기
     # 위에서 원자료로 계산한 116개 결과와 화면의 두 눈금·버튼을 모두 대조한다.
     for strict in (False, True):
         check.set_checked(strict)

@@ -4657,7 +4657,7 @@ html.evidence-open body {
 .fit-discovery .fit-missing-range { display:inline; margin:0; color:inherit; font-size:12px; font-weight:700; letter-spacing:0; }
 .fit-discovery .fit-missing-scope b { font-size:15px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
 .fit-discovery .fit-missing-change { display:block; margin:0; color:inherit; font-size:12px; font-weight:700; line-height:inherit; letter-spacing:-.01em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
-@media (min-width:900px) { .fit-discovery .fit-missing-change { display:inline; margin-left:8px; } }
+@media (min-width:900px) { .fit-discovery .fit-missing-change { display:inline; } .fit-discovery .fit-missing-change::before { content:"· "; } }
 @media (max-width:370px) { .fit-discovery .fit-missing-change { font-size:11px; } }
 @media (max-width: 370px) {
   .meta-strip .source-line { font-size:12px; letter-spacing:-.025em; }
