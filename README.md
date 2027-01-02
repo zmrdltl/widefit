@@ -2,7 +2,7 @@
 
 **내일 뛸 러닝화 주문하기 전날 밤, 270mm에도 2E가 있을까요?** 발볼과 사이즈를 고르면 해당 규격의 기록이 있는 신발과 매장에 보낼 질문이 나와요. 첫 화면에서 조건을 저장하면 다음 주 같은 기기에서 바뀐 모델을 바로 볼 수 있어요.
 
-[한치수 열기](https://zmrdltl.github.io/widefit/) · [내 사이즈에서 사라지는 신발 45초](https://zmrdltl.github.io/widefit/fit-watch.mp4) · [발 재기 시연](https://youtu.be/NBOwdLsorUw) · [저장소](https://github.com/zmrdltl/widefit) · MIT
+[한치수 열기](https://zmrdltl.github.io/widefit/) · [내 사이즈에서 사라지는 신발 45초](https://zmrdltl.github.io/widefit/fit-watch.mp4) · [45초 시연 영상](https://youtu.be/MqRvXs-KWzM) · [저장소](https://github.com/zmrdltl/widefit) · MIT
 
 ## 심사 근거 한눈에 — API 경로·상태·발견·캡처 (2027-01-02)
 
@@ -13,7 +13,7 @@
 | **정상 빈 결과** (오류 아님) | 모델 0개일 때 오류가 아니라 안내만 표시 — [cross-table.ts:629](src/ui/cross-table.ts#L629) `if (shown.length === 0)` 4갈래: 여성 와이드 보류 `?len=240&width=95&gender=w` · 확인 범위 밖 `brand/뉴발란스/?len=320&width=114&gender=m` · 4E 미확인 `brand/아디다스/?len=268&width=110&gender=m` · 일반 `brand/아디다스/?len=268&width=107&gender=m` | 로컬 빌드 390px에서 위 4개 주소를 열어 안내 문구와 `pageerror` 0을 확인했어요 · 아래 「안정성」 절의 r2 실재현 · `python3 scripts/check-53.py` |
 | **핵심 발견 (2026-53주 예시)** | **2E·270mm 범위 일치 4종 → 3종** · 2E·4E 표기 답만 보면 **ASICS Novablast 6** 한 모델이 빠짐 — 발볼 답 4편에 2E·4E 표기 없음 · 제조사 공식 [asics.co.kr/p/22796](https://www.asics.co.kr/p/22796) 250–290mm · **2E 9/11 vs 4E 0/11**은 같은 '비교 가능 11개 치수·자료 없는 18개 제외·제조사·판매처 기록·남성 2E/4E' 기준이고 실제 재고·판매 여부가 아니에요 | [첫 화면 390×844](docs/screenshots/01-first-screen.png) · [놓친 모델 근거](docs/screenshots/21-discovery.png) · [치수별 표](docs/screenshots/23-sizes.png) · [공유 이미지](docs/screenshots/27-image.png) · [데스크톱 1440×900](docs/screenshots/desktop-01-first.png) · [45초 시연 fit-watch.mp4](https://zmrdltl.github.io/widefit/fit-watch.mp4) |
 | **첫 화면 흐름** | 측정 없이 **폭·사이즈 두 값만** 고르고 저장(사진·측정값은 저장하지도, 공유 링크에 넣지도 않아요) → 다음 주 같은 기기에서 바뀐 모델 확인. 누락 모델 요약에는 `2E·270mm · 발볼 27편 → 2E·4E 표기 6편 · 4종 → 3종`과 `발볼 답 4편에 2E·4E 표기 없음 · 제조사 공식 250–290mm`을 펼치지 않아도 보여 줘요 | [한치수 열기](https://zmrdltl.github.io/widefit/) · [다시 오면 이어서](docs/screenshots/24-return.png) · `python3 scripts/check-storage.py`(두 탭 저장·복원, 쓰기 차단) |
-| **캡처·시연 기준** | 390×844·1440×900 캡처(`docs/screenshots/`, 2027-01-02 수정 빌드)는 이 후보의 첫 화면이고, 45초 시연 `public/fit-watch.mp4`(45.0초, 2027-01-01 c790543 빌드 그대로)는 **새 첫 화면 요약(`2E·270mm`·답변 범위·`4종 → 3종`·빠진 이유)과 화면이 달라요** — 최종 승인 후보에서 재녹화하기 전까지 시각 일치를 주장하지 않아요. 둘 다 데이터는 **2026-53주(2026-12-27) 스냅샷**이에요 | [fit-watch.mp4](https://zmrdltl.github.io/widefit/fit-watch.mp4) · 아래 「화면」 절 |
+| **캡처·시연 기준** | 390×844·1440×900 캡처(`docs/screenshots/`, 2027-01-02 수정 빌드)와 45초 시연 `public/fit-watch.mp4`(45.00초·1125프레임·780×1688·25fps·자막 13줄, 2027-01-02 `9b93c9d` 빌드 녹화)는 같은 첫 화면 요약(`2E·270mm · 발볼 27편 → 2E·4E 표기 6편 · 4종 → 3종`·빠진 이유)을 보여 줘요. 같은 영상이 YouTube에도 공개돼 있어요: https://youtu.be/MqRvXs-KWzM . 데이터는 둘 다 **2026-53주(2026-12-27) 스냅샷**이에요 | [fit-watch.mp4](https://zmrdltl.github.io/widefit/fit-watch.mp4) · [YouTube 45초 시연](https://youtu.be/MqRvXs-KWzM) · 아래 「화면」 절 |
 | **검증 결과 (2027-01-02)** | `npm test` **34 files · 488 passed · 49 skipped (537)** · `npm run typecheck` 통과 · `npm run build` 정적 페이지 45개 · 별칭 리다이렉트 4개 · 404 · `python3 scripts/check-53.py` 116조건·696비교 통과 · `npm run screenshots` PASS | 아래 「테스트」 절 |
 
 ## 같은 신발이 왜 사라졌을까요?
@@ -49,7 +49,7 @@
 - [GenRank 질문과 AI별 발췌](data/genrank-2026-12-27.snapshot.json)에서 답변 전체의 폭 표기를 봐요. 그 표기가 특정 신발을 가리킨다고 가정하지 않아요. 다른 답에 같은 모델이 남으면 놓친 모델에서 빼요. [4E 270mm](https://zmrdltl.github.io/widefit/?fit=4E-270#fit)에서는 4편이 1편으로 줄어도 두 모델이 모두 남아요.
 - [53주 전수 검증](scripts/check-53.py) · 저장소 루트에서 `npm ci`, `npm run build` 후 Python Playwright와 Chromium으로 `python3 scripts/check-53.py`를 실행하세요. 116가지 조건의 모델·답변·누락 모델과 696건의 질문별 집계, 브랜드와 질문 페이지의 모수, 46개 주소의 제목·설명·대표 주소·공유 그림·없는 페이지 처리를 확인해요. 같은 주 배포본은 `--live`로 확인할 수 있어요. 치수별 눈금과 버튼의 전후 수치, 키보드로 이동한 뒤 저장 조건을 복원하는 과정도 확인해요.
 - [입력칸 표시 검사](scripts/check-fields.py) · 발볼 옵션, 신발 사이즈, 발 길이, 발볼은 선택해도 테두리가 항상 한 겹이에요. 배포 전에 Chromium으로 280~1440px의 여섯 화면 폭에서 기본·강제 색상 모드의 포커스와 글자 잘림을 검사해요. 빌드 후 `python3 scripts/check-fields.py`를 실행하세요. 배포본은 `--live`, 다른 엔진은 `--engine webkit` 또는 `--engine firefox`로 검사해요.
-- [모바일 조작 영상 원본](public/fit-watch.mp4) · 390px 너비에서 예시 값을 입력하고 5mm씩 옮겨 사이즈 범위 밖의 두 모델과, 등급 필터에서 빠진 한 모델을 구분해요. 선택한 조건을 이미지와 링크로 공유할 수 있어요. 매장 질문을 복사하고 조건을 저장한 뒤 다시 열어 추가된 모델을 확인해요. Playwright로 로컬 빌드를 조작하고 자막과 터치 위치를 표시해 FFmpeg로 인코딩했어요. 음성은 없어요. 이 영상은 2027-01-01 `c790543` 빌드 기준이라 새 첫 화면 요약(답변 범위·`4종 → 3종`·빠진 이유)과 화면이 달라요(재녹화 전까지 시각 일치를 주장하지 않아요).
+- [모바일 조작 영상 원본](public/fit-watch.mp4) · [YouTube 45초 시연](https://youtu.be/MqRvXs-KWzM) · 390px 너비에서 첫 화면 요약(`2E·270mm · 발볼 27편 → 2E·4E 표기 6편 · 4종 → 3종`)부터 시작해 예시 값을 입력하고 5mm씩 옮겨 사이즈 범위 밖의 두 모델과, 등급 필터에서 빠진 한 모델을 구분해요. 선택한 조건을 이미지와 링크로 공유할 수 있어요. 매장 질문을 복사하고 조건을 저장한 뒤 다시 열어 추가된 모델을 확인해요. Playwright로 로컬 빌드를 조작하고 자막과 터치 위치를 표시해 FFmpeg로 인코딩했어요. 음성은 없어요. 이 영상은 2027-01-02 `9b93c9d` 빌드를 로컬에서 다시 빌드해 녹화한 45.00초(1125프레임·780×1688·25fps·자막 13줄) 영상이에요.
 
 | 첫 화면 | 같은 사이즈로 두 주 비교 | 모델별 근거와 매장 질문 | 카본화 답변 대조 |
 |---|---|---|---|

@@ -11,7 +11,7 @@ const intro = readme.slice(0, readme.indexOf('\n---'));
 describe('README — 첫 화면(도입부)에 바로 보여야 할 것', () => {
   it('라이브 주소 · 시연 영상 · 저장소 · 데이터 출처가 맨 위에 있다', () => {
     expect(intro).toContain('https://zmrdltl.github.io/widefit/');
-    expect(intro).toContain('https://youtu.be/NBOwdLsorUw');
+    expect(intro).toContain('https://youtu.be/MqRvXs-KWzM');
     expect(readme).not.toContain('wCvm' + '2zuojsA');
     expect(intro).toContain('https://github.com/zmrdltl/widefit');
     expect(intro).toContain('GenRank.com API v2');
