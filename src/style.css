@@ -4650,8 +4650,15 @@ html.evidence-open body {
   }
 }
 
-.fit-discovery .fit-missing-name { display:block; font-size: 19px; font-weight: 800; line-height: 1.35; margin-top: 2px; overflow-wrap:anywhere; }
+.fit-discovery .fit-missing-name { display:block; font-size: 19px; font-weight: 800; line-height: 1.15; margin-top: 2px; overflow-wrap:anywhere; }
 .fit-discovery[open] .fit-missing-name { display:none; }
+/* 접힌 요약에서도 2E·270mm·답변 범위·4종 → 3종과 빠진 모델 이유·근거 등급을 바로 읽게 둔다. */
+.fit-discovery .fit-missing-scope { display:inline; }
+.fit-discovery .fit-missing-range { display:inline; margin:0; color:inherit; font-size:12px; font-weight:700; letter-spacing:0; }
+.fit-discovery .fit-missing-scope b { font-size:15px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.fit-discovery .fit-missing-change { display:block; margin:0; color:inherit; font-size:12px; font-weight:700; line-height:inherit; letter-spacing:-.01em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+@media (min-width:900px) { .fit-discovery .fit-missing-change { display:inline; margin-left:8px; } }
+@media (max-width:370px) { .fit-discovery .fit-missing-change { font-size:11px; } }
 @media (max-width: 370px) {
   .meta-strip .source-line { font-size:12px; letter-spacing:-.025em; }
 }

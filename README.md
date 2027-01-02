@@ -4,6 +4,18 @@
 
 [한치수 열기](https://zmrdltl.github.io/widefit/) · [내 사이즈에서 사라지는 신발 45초](https://zmrdltl.github.io/widefit/fit-watch.mp4) · [발 재기 시연](https://youtu.be/NBOwdLsorUw) · [저장소](https://github.com/zmrdltl/widefit) · MIT
 
+## 심사 근거 한눈에 — API 경로·상태·발견·캡처 (2027-01-02)
+
+| 항목 | 구현·근거 | 바로 열기·재현 |
+|---|---|---|
+| **GenRank API v2 경로 4종** (전부 GET · `language=ko`) | ① `GET /runs?language=ko&weeks=4` 최신 `completed` 주 — [fetch-genrank.mjs:299](scripts/fetch-genrank.mjs#L299)<br>② `GET /categories/products-sports-running/questions?limit=200` 러닝화 질문 7개 — [325](scripts/fetch-genrank.mjs#L325)<br>③ `GET /categories?q=신발&limit=50` → `GET /categories/{key}/questions?limit=200` 발볼 질문 — [128](scripts/fetch-genrank.mjs#L128) · [147](scripts/fetch-genrank.mjs#L147)<br>④ `GET /questions/{slug}/results?week=2026-12-20` ×8 답 원문·엔티티·인용 — [350](scripts/fetch-genrank.mjs#L350) | 아래 「쓰는 GenRank.com API v2 경로 4종」 절 · 「5. 핵심 2 — GenRank API v2 수집 파이프라인」 절 |
+| **오류 3상태 — 느림 · 오프라인 · 503** | **느림**(1.8초 지연 안내) [14-slow-notice.png](docs/screenshots/14-slow-notice.png) · [status.ts:243–253](src/ui/status.ts#L243-L253) · **오프라인** [10-offline-notice.png](docs/screenshots/10-offline-notice.png) · [status.ts:81–85](src/ui/status.ts#L81-L85)·[319–323](src/ui/status.ts#L319-L323) · **HTTP 503** [17-error-notice.png](docs/screenshots/17-error-notice.png) · [status.ts:258–263](src/ui/status.ts#L258-L263) · 세 상태 모두 `다시 확인` 복구 [status.ts:217–303](src/ui/status.ts#L217-L303) | `npm ci` → `npm run build` → `npm test` (`src/ui/status.test.ts` 지연·오프라인·503 회귀) · `npm run screenshots` (헤드리스 Chromium이 세 배너를 캡처하고 `screenshots/report.json`의 `offline`·`slow`·`recovered503`를 확인해요) |
+| **정상 빈 결과** (오류 아님) | 모델 0개일 때 오류가 아니라 안내만 표시 — [cross-table.ts:629](src/ui/cross-table.ts#L629) `if (shown.length === 0)` 4갈래: 여성 와이드 보류 `?len=240&width=95&gender=w` · 확인 범위 밖 `brand/뉴발란스/?len=320&width=114&gender=m` · 4E 미확인 `brand/아디다스/?len=268&width=110&gender=m` · 일반 `brand/아디다스/?len=268&width=107&gender=m` | 로컬 빌드 390px에서 위 4개 주소를 열어 안내 문구와 `pageerror` 0을 확인했어요 · 아래 「안정성」 절의 r2 실재현 · `python3 scripts/check-53.py` |
+| **핵심 발견 (2026-53주 예시)** | **2E·270mm 범위 일치 4종 → 3종** · 2E·4E 표기 답만 보면 **ASICS Novablast 6** 한 모델이 빠짐 — 발볼 답 4편에 2E·4E 표기 없음 · 제조사 공식 [asics.co.kr/p/22796](https://www.asics.co.kr/p/22796) 250–290mm · **2E 9/11 vs 4E 0/11**은 같은 '비교 가능 11개 치수·자료 없는 18개 제외·제조사·판매처 기록·남성 2E/4E' 기준이고 실제 재고·판매 여부가 아니에요 | [첫 화면 390×844](docs/screenshots/01-first-screen.png) · [놓친 모델 근거](docs/screenshots/21-discovery.png) · [치수별 표](docs/screenshots/23-sizes.png) · [공유 이미지](docs/screenshots/27-image.png) · [데스크톱 1440×900](docs/screenshots/desktop-01-first.png) · [45초 시연 fit-watch.mp4](https://zmrdltl.github.io/widefit/fit-watch.mp4) |
+| **첫 화면 흐름** | 측정 없이 **폭·사이즈 두 값만** 고르고 저장(사진·측정값은 저장하지도, 공유 링크에 넣지도 않아요) → 다음 주 같은 기기에서 바뀐 모델 확인. 누락 모델 요약에는 `2E·270mm · 발볼 27편 → 2E·4E 표기 6편 · 4종 → 3종`과 `발볼 답 4편에 2E·4E 표기 없음 · 제조사 공식 250–290mm`을 펼치지 않아도 보여 줘요 | [한치수 열기](https://zmrdltl.github.io/widefit/) · [다시 오면 이어서](docs/screenshots/24-return.png) · `python3 scripts/check-storage.py`(두 탭 저장·복원, 쓰기 차단) |
+| **캡처·시연 기준** | 390×844·1440×900 캡처(`docs/screenshots/`, 2027-01-02 수정 빌드)와 45초 시연 `public/fit-watch.mp4`(45.0초, 2027-01-01 c790543 빌드 그대로)는 모두 **2026-53주(2026-12-27) 스냅샷** 기준이에요 | [fit-watch.mp4](https://zmrdltl.github.io/widefit/fit-watch.mp4) · 아래 「화면」 절 |
+| **검증 결과 (2027-01-02)** | `npm test` **34 files · 488 passed · 49 skipped (537)** · `npm run typecheck` 통과 · `npm run build` 정적 페이지 45개 · 별칭 리다이렉트 4개 · 404 · `python3 scripts/check-53.py` 116조건·696비교 통과 · `npm run screenshots` PASS | 아래 「테스트」 절 |
+
 ## 같은 신발이 왜 사라졌을까요?
 
 **내 사이즈에서 시작해, 후보가 달라진 이유까지 보여 줍니다.** 예를 들어 [남성 2E 270mm](https://zmrdltl.github.io/widefit/fit/2E-270/#fit)에서 ‘+5’를 다섯 번 눌러 보세요. 눈금 위에서 파란 선은 내가 고른 사이즈, 가로선은 모델별 제품 기록 범위예요. 295mm에서 두 모델이 범위를 벗어나도 이름과 기록은 그대로 남겨 두었어요.
@@ -104,7 +116,7 @@
 - '발볼 언급'은 답변 원문에 '발볼·넓은 사이즈'가 나온 답, '2E·4E 폭 표기'는 2E 또는 4E가 나온 답의 수예요. '발볼 넓은 사람' 질문은 '신발 및 스니커즈' 카테고리에 따로 있어요.
 - (2026-53주 기준 예시) AI별로는 각 AI가 추천한 모델(분모) 중 **남성 발볼 넓은 사이즈(2E·와이드·4E·엑스트라 와이드 등) 근거가 확인된 모델(분자 — 제조사 공식·판매처 참고·과거 확인)**의 비율이 **최고 45%(5/11) ↔ 최저 0%(0/5)**로 갈려요(이름은 아래 'AI 성적표' 표에만 적어요).
 
-## 화면 — 최신 빌드 모바일 390px 4컷 (2026-53주 · 2027-01-01 로컬 캡처)
+## 화면 — 최신 빌드 모바일 390px 4컷 (2026-53주 · 2027-01-02 로컬 캡처)
 
 | 첫 화면 (390×844 로컬 빌드) | 측정 결과 (268mm · 107mm → 2E · 넓음) |
 |---|---|
@@ -242,11 +254,11 @@ npm run build                                                # 메타·사이트
 
 ## 테스트
 
-2027-01-01 로컬 빌드에서 Node 26.0.0으로 확인한 결과예요.
+2027-01-02 로컬 빌드에서 Node 24.24.0으로 확인한 결과예요.
 
 ```
 Test Files  34 passed (34)
-Tests       482 passed | 49 skipped (531)
+Tests       488 passed | 49 skipped (537)
 ```
 
 (2026-12-29 당시에는 32 files · 406 passed + 48 skipped(454)였어요.)
@@ -492,7 +504,7 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 - **답변 근거 드로어(`12-evidence-drawer.png` 2026-53주 로컬 캡처)**: 인사이트의 27편·6편과 AI 성적표의 각 숫자를 누르면 `<dialog>` 하단 드로어가 열려, 스냅샷 `answers`(러닝화 답변 36편 각각의 AI·질문·발볼 언급·2E·4E 표기·언급 모델·원문 발췌)를 보여 줘요. 항목마다 AI 이름·질문과 `GenRank.com 질문 페이지 ↗`·`이 질문 전용 주소`·원문 발췌·언급 모델(근거 등급과 `GenRank.com` 모델 링크·`앱에서 보기`)이 붙어요. 발췌는 지어낸 요약이 아니라 `response_text`에서 2E·4E → 발볼·넓은 사이즈 → 첫 문장 순으로 고른 원문 일부이고, 줄인 부분은 말줄임표로 표시해요.
 - **브랜드별 발볼 사각지대 비교(브랜드별 비교 탭)**: AI가 추천한 러닝화 30개를 브랜드로 나눠 모델 수와 남성 2E 기준 발볼 넓은 사이즈가 확인된 모델 수·비율을 막대로 비교해요 — ASICS 3/9개(33%) · 나이키 2/6개(33%) · 뉴발란스 1/3개(33%) · 호카 1/4개(25%) · 아디다스 0/5개(0%), 1개뿐인 브랜드 3곳(브룩스 1/1 판매처 참고·리복 0/1 없음·미즈노 0/1 확인 못 함)은 비교에서 빼요. 한 줄 인사이트 `이 30개 모델 안에서, 모델이 2개 이상인 브랜드 5곳 중 발볼 넓은 사이즈(남성 2E 기준)가 확인된 비율이 가장 높은 브랜드는 ASICS(9개 중 3개, 33%)이고, 가장 낮은 브랜드는 아디다스(5개 중 0개, 0%)예요. 나머지는 나이키 33% · 뉴발란스 33% · 호카 25%예요.` 줄을 누르면 `내 발에 맞는 신발` 목록이 그 브랜드만 남고, **적용된 브랜드 필터 칩으로 화면을 맞춰 이동**해요. `브랜드 전용 주소: …` 링크로 `/widefit/brand/<slug>/`에 가요.
 - **측정 주 배지**: 인사이트 카드·AI 성적표·교차표 상단·매장 카드의 본문 바로 옆에 `2026-53주 (2026-12-27 기준)`을 선명한 배지로 붙여요(`weekBadgeText` 한 곳에서 만들어요).
-- **매장 카드 PNG 저장**: `카드 이미지 저장 (PNG)` 버튼을 누르면 외부 라이브러리 없이 Canvas 2D로 `한치수-매장카드-2026-53주.png`(268mm 데모 기준 1440×1454, 2배 해상도)를 그려 내려받아요. 화면 카드와 같은 측정값·말해 보세요 문장·확인 질문·근거 한 줄·발볼 표기·`출처: GenRank.com · 2026-53주 (2026-12-27 기준)`에 더해, 측정값 아래 강조 상자에 개인화 한 줄 **`AI 추천 30개 중 내 넓음(2E) 발 기준 후보 8개 · 사이즈 범위 확인 4개, 나머지 4개는 매장에서 확인`** 를 넣어요(발 재기 결과와 같은 필터 기준 · 4E 5개는 확인 2개·나머지 3개 · 사이즈 범위 확인이 0개인 235mm는 `매장 확인 후보 4개 (사이즈 범위 미확인)` · 여성 와이드는 추천 보류 · 보통·좁음은 전체 안내). `docs/screenshots/card-export.png`가 268mm 데모 기준 2026-53주 로컬 캡처(1440×1454·268,930B)이고, 235mm PNG는 1440×1482·242,102B로 같은 문구를 확인했어요.
+- **매장 카드 PNG 저장**: `카드 이미지 저장 (PNG)` 버튼을 누르면 외부 라이브러리 없이 Canvas 2D로 `한치수-매장카드-2026-53주.png`(268mm 데모 기준 1440×1454, 2배 해상도)를 그려 내려받아요. 화면 카드와 같은 측정값·말해 보세요 문장·확인 질문·근거 한 줄·발볼 표기·`출처: GenRank.com · 2026-53주 (2026-12-27 기준)`에 더해, 측정값 아래 강조 상자에 개인화 한 줄 **`AI 추천 30개 중 내 넓음(2E) 발 기준 후보 8개 · 사이즈 범위 확인 4개, 나머지 4개는 매장에서 확인`** 를 넣어요(발 재기 결과와 같은 필터 기준 · 4E 5개는 확인 2개·나머지 3개 · 사이즈 범위 확인이 0개인 235mm는 `매장 확인 후보 4개 (사이즈 범위 미확인)` · 여성 와이드는 추천 보류 · 보통·좁음은 전체 안내). `docs/screenshots/card-export.png`가 268mm 데모 기준 2026-53주 로컬 캡처(1440×1454·234,844B)이고, 235mm PNG는 1440×1482·242,102B로 같은 문구를 확인했어요.
 - **꼬리말 데이터 연결 상태 줄**: 화면 맨 아래에 `정상 연결 · 2026-53주 · 오프라인/지연 시 자동 안내`를 항상 보여 주고, 첫 확인 전에는 `연결 확인 중 · …`, 지연·오프라인·확인 필요 상태면 그 자리에서 `응답 지연 확인 중 · …`·`오프라인 · … · 연결되면 자동으로 다시 확인해요`·`연결 확인 필요 · …`으로 바뀌어요(`connectionLineText`). 오프라인이 되면 진행 중인 확인 요청을 취소하고, 늦게 도착한 이전 응답이 상태를 되돌리지 않아요.
 - **다시 오면 이어서(`07-revisit.png`)**: 첫 방문에 저장한 기록이 하나도 없으면 빈 카드 4장 대신 한 줄 안내로 접어요. 측정 주 배지(`2026-12-27 (2026-53주)`), 최근 측정 5개(각 `이 값 다시 보기`), 지난 측정 대비 변화 문장, 찜한 모델, 저장한 매장 카드, `이 기기의 저장 기록 지우기`. 새 주가 나오면 "새 주 측정이 나왔어요"와 새로 들어온·빠진 모델을 보여 줘요.
 - **상태 안내**: 열릴 때 `snapshot-meta.json`을 확인해요. 응답이 느리면 "응답이 조금 느려요…", 6초 넘게 없으면 "확인하지 못했어요(응답 없음)" + `다시 확인`, 연결 오류·오프라인·화면 오류에도 기준일(`2026-12-27 (2026-53주)`)과 `다시 확인`/`새로고침` 버튼을 띄워요.
@@ -512,7 +524,7 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 
 ### 대표 스크린샷 (`docs/screenshots/` · 2026-53주 로컬 캡처)
 
-아래 파일은 **2026-53주(2026-12-27) 로컬 빌드 화면 캡처**예요(2027-01-01).
+아래 파일은 **2026-53주(2026-12-27) 로컬 빌드 화면 캡처**예요(2027-01-02).
 
 데스크톱 1440×900 대표 컷: `docs/screenshots/desktop-01-first.png` · `desktop-02-insight.png` · `desktop-03-cross-table.png` · `desktop-04-store-card.png` · `desktop-05-revisit.png`.
 모바일 대표 컷 경로: `docs/screenshots/06-insight.png` · `docs/screenshots/07-revisit.png` · `docs/screenshots/02-measure-demo.png` · `docs/screenshots/04-unspoken.png` · `docs/screenshots/12-evidence-drawer.png` · `docs/screenshots/14-slow-notice.png` · `docs/screenshots/16-brand-report.png`.
@@ -542,7 +554,7 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 | `22-watch.png` | 저장한 4E 265mm 제조사 조건으로 새로 열어 두 주 비교 |
 | `23-sizes.png` | 발볼을 언급한 답에서 폭 등급 표기가 있는 답으로 좁힐 때 남는 모델 수 |
 | `24-return.png` | 저장한 2E 270mm에서 이번 주에 새로 포함된 모델 |
-| `card-export.png` | 매장 말하기 카드 PNG 파일 (1440×1454 · 268,930B · 개인화 한 줄 포함) |
+| `card-export.png` | 매장 말하기 카드 PNG 파일 (1440×1454 · 234,844B · 개인화 한 줄 포함) |
 | `desktop-01-first.png` | 데스크톱 첫 화면 (1440×900) |
 | `desktop-02-insight.png` | 데스크톱 인사이트 2단 |
 | `desktop-03-cross-table.png` | 데스크톱 교차표 |
@@ -576,7 +588,7 @@ cp data/genrank-<week>.snapshot.json src/data/snapshot.json && npm run build
 | 오프라인 안내 | 배너 표시 + 기준일 + `다시 확인`, 꼬리말 `오프라인 · 2026-53주 · 연결되면 자동으로 다시 확인해요` |
 | AI 성적표 | 6줄 · 맨 위 `GPT-6 Luna 5/11개 · 45%` · 꼴찌 `Naver AI Tab 0/5개 · 0%` · 실제 스냅샷 계산값 |
 | 답변 근거 드로어 | AI 줄 클릭 → 답변 6편, 인사이트 27편 클릭 → 27편, 6편 클릭 → 6편 · 닫기 동작 · 발췌 문장 사이 공백 정상 |
-| 매장 카드 PNG | `한치수-매장카드-2026-53주.png` 268,930B · 1440×1454 PNG 다운로드 · `AI 추천 30개 중 내 넓음(2E) 발 기준 후보 8개 · 사이즈 범위 확인 4개, 나머지 4개는 매장에서 확인` (235mm 화면은 1440×1482 · 242,102B · `매장 확인 후보 4개 (사이즈 범위 미확인)`) |
+| 매장 카드 PNG | `한치수-매장카드-2026-53주.png` 234,844B · 1440×1454 PNG 다운로드 · `AI 추천 30개 중 내 넓음(2E) 발 기준 후보 8개 · 사이즈 범위 확인 4개, 나머지 4개는 매장에서 확인` (235mm 화면은 1440×1482 · 242,102B · `매장 확인 후보 4개 (사이즈 범위 미확인)`) |
 | 측정 주 배지 | 인사이트 2 · AI 성적표 1 · 교차표 1 · 매장 카드 1 = `2026-53주 (2026-12-27 기준)` |
 | 04 카드 `ASICS` 자간 | `font-feature-settings: "kern" 0` 적용 확인 |
 
@@ -654,11 +666,11 @@ widefit/
 
 ## 8. 테스트
 
-2027-01-01 로컬 빌드에서 Node 26.0.0으로 확인한 결과예요.
+2027-01-02 로컬 빌드에서 Node 24.24.0으로 확인한 결과예요.
 
 ```
 Test Files  34 passed (34)
-Tests       482 passed | 49 skipped (531)
+Tests       488 passed | 49 skipped (537)
 ```
 
 (2026-12-29 당시에는 32 files · 406 passed + 48 skipped(454)였어요.)

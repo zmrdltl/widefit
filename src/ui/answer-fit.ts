@@ -68,12 +68,24 @@ function questions(snap: Snapshot, result: Fit) {
   return list;
 }
 
-function gradeComparison(snap: Snapshot, result: Fit, mm: number, narrowFirst: boolean) {
+function gradeComparison(snap: Snapshot, result: Fit, width: WidthCode, mm: number, narrowFirst: boolean) {
   const comparison = compareGradeFilter(result);
   const { broad, narrow, missed } = comparison;
+  // 접힌 요약만 봐도 규격·답변 범위·전후 모델 수·빠진 이유·근거 등급을 읽게 한다.
+  const first = missed[0]?.hit;
   const view = el('details', { class: 'fit-discovery' }, [
-    el('summary', {}, [comparisonTitle(comparison),
-      ...(missed.length ? [el('span', {class:'fit-missing-name'}, [missed[0]!.hit.model.name + (missed.length > 1 ? ` 외 ${missed.length-1}개` : '')])] : []),
+    el('summary', {}, [
+      el('span', {class:'fit-missing-scope'}, broad.models.length ? [
+        `${width}·${mm}mm · `,
+        el('small', {class:'fit-missing-range'}, [`발볼 ${broad.answers}편 → 2E·4E 표기 ${narrow.answers}편`]),
+        ' · ', el('b', {}, [`${broad.models.length}종 → ${narrow.models.length}종`]),
+      ] : [`${width}·${mm}mm · 발볼을 언급한 답에서 일치 기록을 못 찾았어요`]),
+      ...(first ? [el('span', {class:'fit-missing-name'}, [
+        first.model.name + (missed.length > 1 ? ` 외 ${missed.length-1}개` : ''),
+        el('small', {class:'fit-missing-change'}, [
+          `발볼 답 ${missed[0]!.answers.length}편에 2E·4E 표기 없음 · ${OPTION_TIER_LABELS[first.record.tier]} ${first.range.minMm}–${first.range.maxMm}mm`,
+        ]),
+      ])] : []),
     ]),
     el('p', {}, ['같은 답변을 두 방식으로 골라 보세요. 폭 표기는 답변 전체에서 찾아요.']),
   ]);
@@ -245,7 +257,7 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
     const saved = memory?.read();
     const same = saved === condition();
     pin.textContent = same ? '저장 해제' : saved ? '이 조건으로 변경' : '내 조건 저장';
-    tip.textContent = !saved ? '다음 주에도 바로 비교' : same
+    tip.textContent = !saved ? '이 두 값만 저장하면 다음 주에 바뀐 모델을 비교해요' : same
       ? '이 기기에 저장했어요'
       : `저장된 조건 · ${formatCondition(saved)}`;
   }
@@ -331,7 +343,7 @@ export function mountFit(root: HTMLElement, snap: Snapshot, prev: Snapshot | nul
     }
     const weekOpen = body.querySelector<HTMLDetailsElement>('.fit-week')?.open ?? false;
     const old = body.querySelector<HTMLDetailsElement>('.fit-discovery');
-    const discovery = gradeComparison(snap, result, mm, old?.querySelector('.fit-switch button:last-child')?.getAttribute('aria-pressed') === 'true');
+    const discovery = gradeComparison(snap, result, width, mm, old?.querySelector('.fit-switch button:last-child')?.getAttribute('aria-pressed') === 'true');
     discovery.open = old?.open ?? false;
     const prior = prev ? answerFit(prev, width, mm, official.checked) : null;
     const returning = basis.textContent === '저장한 조건 · 남성';

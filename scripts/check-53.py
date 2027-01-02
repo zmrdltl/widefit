@@ -112,6 +112,11 @@ with sync_playwright() as p:
                             d.locator(".fit-delta p").inner_text().split(" · ")
                         ) == sorted(names[k] for k in current)
                 lost = groups[0] - groups[1]
+                # 접힌 요약만 봐도 규격(2E·270mm)과 전후 모델 수(예: 4종 → 3종)를 읽을 수 있어야 한다.
+                if groups[0]:
+                    summary_text = d.locator("summary").inner_text()
+                    assert f"{code}·{mm}mm" in summary_text, summary_text
+                    assert f"{len(groups[0])}종 → {len(groups[1])}종" in summary_text, summary_text
                 assert sorted(d.locator(".fit-trail b").all_text_contents()) == sorted(
                     names[k] for k in lost
                 )
